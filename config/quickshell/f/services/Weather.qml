@@ -97,6 +97,49 @@ Singleton {
     }
     property bool ready: false
 
+    function kindFor(c) {
+        if (c === 113) return 0;
+        if (c === 116) return 1;
+        if (c === 119 || c === 122) return 2;
+        if (c === 143 || c === 248 || c === 260) return 3;
+        if (c === 200 || (c >= 386 && c <= 395)) return 7;
+        if (root.isSnow(c)) return 6;
+        if (c === 176 || c === 263 || c === 266 || c === 293 || c === 296 || c === 353) return 4;
+        if (root.isRain(c)) return 5;
+        return 2;
+    }
+    function amountFor(c) {
+        if (c === 308 || c === 314 || c === 359 || c === 389 || c === 395 || c === 338) return 1.0;
+        if (c === 302 || c === 305 || c === 356 || c === 332 || c === 335) return 0.8;
+        return 0.6;
+    }
+    readonly property int kind: root.kindFor(root.code)
+    readonly property real amount: root.amountFor(root.code)
+
+    property int nowMin: 0
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            const d = new Date();
+            root.nowMin = d.getHours() * 60 + d.getMinutes();
+        }
+    }
+    readonly property real sunH: {
+        const t = root.forecast.length > 0 ? root.forecast[0] : null;
+        const rise = t && t.rise >= 0 ? t.rise : 6 * 60;
+        const set = t && t.set >= 0 ? t.set : 21 * 60;
+        const m = root.nowMin;
+        if (m >= rise && m <= set)
+            return Math.sin(Math.PI * (m - rise) / Math.max(1, set - rise));
+        const gap = m < rise ? rise - m : m - set;
+        return -Math.min(1, gap / 90);
+    }
+    readonly property real nightK: Math.max(0, Math.min(1, (0.08 - root.sunH) / 0.35))
+    readonly property real warmK: Math.exp(-Math.pow((root.sunH - 0.06) / 0.16, 2))
+
     function clockMin(t) {
         const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(t || "").trim());
         if (!m) return -1;

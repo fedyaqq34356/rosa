@@ -45,7 +45,8 @@ Item {
 
     Loader {
         id: loader
-        sourceComponent: face.variant === "compact" ? compact
+        sourceComponent: face.variant === "live" ? live
+                       : face.variant === "compact" ? compact
                        : face.variant === "hero" ? hero
                        : face.variant === "detail" ? detail
                        : face.variant === "strip" ? strip
@@ -58,18 +59,104 @@ Item {
     }
 
     Component {
+        id: live
+
+        Item {
+            implicitWidth: 360
+            implicitHeight: 210
+
+            WeatherScene {
+                anchors.fill: parent
+                cornerRadius: Shape.card
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Shape.card
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.26) }
+                    GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.0) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.22) }
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Shape.card
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.12)
+            }
+
+            Column {
+                x: 22
+                y: 16
+                spacing: -4
+
+                Text {
+                    text: Weather.city
+                    color: "white"
+                    opacity: 0.9
+                    font.family: Fonts.display
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.6
+                    style: Text.Raised
+                    styleColor: Qt.rgba(0, 0, 0, 0.25)
+                }
+                Text {
+                    text: Weather.ready ? Math.round(Weather.temp) + "°" : "··"
+                    color: "white"
+                    font.family: Fonts.display
+                    font.pixelSize: 64
+                    font.weight: Font.Light
+                    font.features: { "tnum": 1 }
+                    style: Text.Raised
+                    styleColor: Qt.rgba(0, 0, 0, 0.22)
+                }
+            }
+
+            Column {
+                anchors.left: parent.left
+                anchors.leftMargin: 22
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 14
+                spacing: 1
+
+                Text {
+                    text: Weather.text
+                    color: "white"
+                    opacity: 0.92
+                    font.family: Fonts.display
+                    font.pixelSize: 15
+                    font.weight: Font.Medium
+                    style: Text.Raised
+                    styleColor: Qt.rgba(0, 0, 0, 0.25)
+                }
+                Text {
+                    visible: face.today !== null
+                    text: face.today ? "↑ " + face.today.max + "°   ↓ " + face.today.min + "°" : ""
+                    color: "white"
+                    opacity: 0.75
+                    font.family: Fonts.display
+                    font.pixelSize: 13
+                    font.features: { "tnum": 1 }
+                    style: Text.Raised
+                    styleColor: Qt.rgba(0, 0, 0, 0.25)
+                }
+            }
+        }
+    }
+
+    Component {
         id: hero
 
         Column {
             spacing: -10
 
-            Text {
+            WeatherIcon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Weather.glyph
-                color: Weather.tint
-                font.family: face.mono
-                font.pixelSize: 92
-                Behavior on color { ColorAnimation { duration: Colors.morph } }
+                size: 92
             }
 
             Text {
@@ -101,13 +188,9 @@ Item {
         Row {
             spacing: 12
 
-            Text {
+            WeatherIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Weather.glyph
-                color: Weather.tint
-                font.family: face.mono
-                font.pixelSize: 40
-                Behavior on color { ColorAnimation { duration: Colors.morph } }
+                size: 40
             }
 
             Text {
@@ -146,13 +229,9 @@ Item {
                     width: parent.width
                     spacing: 14
 
-                    Text {
+                    WeatherIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Weather.glyph
-                        color: Weather.tint
-                        font.family: face.mono
-                        font.pixelSize: 44
-                        Behavior on color { ColorAnimation { duration: Colors.morph } }
+                        size: 44
                     }
 
                     Column {
@@ -265,13 +344,9 @@ Item {
                 anchors.margins: 20
                 spacing: 16
 
-                Text {
+                WeatherIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Weather.glyph
-                    color: Weather.tint
-                    font.family: face.mono
-                    font.pixelSize: 52
-                    Behavior on color { ColorAnimation { duration: Colors.morph } }
+                    size: 52
                 }
 
                 Column {
@@ -380,13 +455,9 @@ Item {
             Row {
                 spacing: 10
 
-                Text {
+                WeatherIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Weather.glyph
-                    color: Weather.tint
-                    font.family: face.mono
-                    font.pixelSize: 38
-                    Behavior on color { ColorAnimation { duration: Colors.morph } }
+                    size: 38
                 }
 
                 Text {
@@ -468,13 +539,9 @@ Item {
                 anchors.centerIn: parent
                 spacing: -2
 
-                Text {
+                WeatherIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: Weather.glyph
-                    color: Weather.tint
-                    font.family: face.mono
-                    font.pixelSize: 34
-                    Behavior on color { ColorAnimation { duration: Colors.morph } }
+                    size: 34
                 }
 
                 Text {
@@ -519,16 +586,13 @@ Item {
                 }
             }
 
-            Text {
+            WeatherIcon {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.rightMargin: -14
                 anchors.topMargin: -18
-                text: Weather.glyph
-                color: Colors.fg
                 opacity: 0.16
-                font.family: face.mono
-                font.pixelSize: 150
+                size: 150
             }
 
             Column {
@@ -737,14 +801,10 @@ Item {
 
                     Item { width: parent.width - 150; height: 1 }
 
-                    Text {
+                    WeatherIcon {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 8
-                        text: Weather.glyph
-                        color: Weather.tint
-                        font.family: face.mono
-                        font.pixelSize: 30
-                        Behavior on color { ColorAnimation { duration: Colors.morph } }
+                        size: 30
                     }
                 }
 

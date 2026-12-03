@@ -263,6 +263,21 @@ Scope {
 
             MouseArea { anchors.fill: parent }
 
+            WeatherScene {
+                x: 0
+                y: 0
+                width: 430
+                height: parent.height
+                cornerRadius: 34
+                code: root.sky ? root.sky.code : Weather.code
+                nightOverride: root.sky && !root.sameDay(root.sel, root.today) ? 0 : -1
+                fade: Qt.vector4d(0, 0.62, 0, 0.45)
+                paused: !root.shown
+                opacity: root.sky && root.shown ? 0.62 : 0
+                visible: opacity > 0.01
+                Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } }
+            }
+
             Item {
                 id: hero
                 x: 34
@@ -411,13 +426,12 @@ Scope {
                         color: Colors.alpha(root.skyHue, 0.55)
                     }
 
-                    Text {
+                    WeatherIcon {
                         id: skyGlyph
-                        text: root.sky ? Weather.glyphFor(root.sky.code, root.sky.day) : ""
-                        color: Qt.lighter(root.skyHue, 1.15)
-                        font.family: Fonts.glyph
-                        font.pixelSize: Fonts.huge
                         y: root.shown ? 3 * Math.sin(Phase.ts * 0.9) : 0
+                        size: Fonts.huge
+                        code: root.sky ? root.sky.code : Weather.code
+                        day: root.sky ? (root.sky.day ? 1 : 0) : -1
                     }
 
                     Column {

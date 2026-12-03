@@ -64,27 +64,87 @@ notify_shell() {
     command -v qs >/dev/null && qs ipc -c f call dotsUpdate refresh >/dev/null 2>&1 || true
 }
 
+whatsnew_media() {
+    local h=$1 p=$2 cache
+    [[ -z "$p" || "$p" == null ]] && return 0
+    if [[ "$p" =~ ^(/|[a-z]+:) ]]; then
+        printf '%s' "$p"
+        return 0
+    fi
+    if [[ -f "$SRC/$p" ]] && git -C "$SRC" diff --quiet "$h" HEAD -- "$p" 2>/dev/null; then
+        printf '%s' "$SRC/$p"
+        return 0
+    fi
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}/rosa/whatsnew/${h:0:12}"
+    mkdir -p "$cache"
+    if git -C "$SRC" show "$h:$p" > "$cache/${p##*/}" 2>/dev/null; then
+        printf '%s' "$cache/${p##*/}"
+    else
+        rm -f "$cache/${p##*/}"
+    fi
+}
+
 write_whatsnew() {
-    local from=$1 dir out
+    local from=$1 dir out tmp h p abs map rels n=0
     dir="${XDG_STATE_HOME:-$HOME/.local/state}/f"
     out="$dir/whatsnew.json"
     command -v jq >/dev/null || return 0
     mkdir -p "$dir"
-    if [[ -f "$SRC/WHATSNEW.json" ]] && ! git -C "$SRC" diff --quiet "$from" HEAD -- WHATSNEW.json 2>/dev/null; then
-        jq --arg d "$(date +%F)" --arg s "$SRC" '{date: (.date // $d), title: .title,
-            music: (if (.music // "") != "" then $s + "/" + .music else null end),
-            items: [.items[] | if ((.video // "") != "" and (.video | test("^(/|[a-z]+:)") | not))
-                then .video = ($s + "/" + .video) else . end]}' "$SRC/WHATSNEW.json" > "$out.tmp" 2>/dev/null \
-            && mv "$out.tmp" "$out"
-    else
+    tmp=$(mktemp -d) || return 0
+    printf '[]' > "$tmp/rels.json"
+
+    while read -r h; do
+        [[ -n "$h" ]] || continue
+        git -C "$SRC" show "$h:WHATSNEW.json" > "$tmp/w.json" 2>/dev/null || continue
+        jq -e '(.items | length) > 0' "$tmp/w.json" >/dev/null 2>&1 || continue
+        map='{}'
+        while IFS= read -r p; do
+            abs=$(whatsnew_media "$h" "$p")
+            map=$(jq -c --arg k "$p" --arg v "$abs" '. + {($k): $v}' <<<"$map")
+        done < <(jq -r '[.music, (.items[] | .video)] | .[] | select(. != null and . != "")' "$tmp/w.json")
+        jq --arg d "$(git -C "$SRC" log -1 --format=%cs "$h")" --argjson m "$map" \
+            --slurpfile r "$tmp/rels.json" \
+            '$r[0] + [{date: (.date // $d), title: .title,
+                music: (if (.music // "") != "" then ($m[.music] // "") else "" end),
+                cues: (.cues // null),
+                items: [.items[] | if (.video // "") != "" then .video = ($m[.video] // "") else . end]}]' \
+            "$tmp/w.json" > "$tmp/rels.next" && mv "$tmp/rels.next" "$tmp/rels.json"
+        n=$((n + 1))
+        ((n >= 12)) && break
+    done < <(git -C "$SRC" log --format=%H "$from..HEAD" -- WHATSNEW.json 2>/dev/null)
+
+    if ((n == 0)); then
         git -C "$SRC" log --format=%s "$from..HEAD" 2>/dev/null \
             | grep -E '^feat' | sed -E 's/^feat(\([^)]*\))?!?: *//' | head -n 8 \
             | jq -R -s --arg d "$(date +%F)" \
-                '{date: $d, items: [split("\n")[] | select(length > 0) | {en: ((.[0:1] | ascii_upcase) + .[1:])}]}' \
-                > "$out.tmp" 2>/dev/null \
-            && mv "$out.tmp" "$out"
+                '[{date: $d, items: [split("\n")[] | select(length > 0) | {en: ((.[0:1] | ascii_upcase) + .[1:])}]}]
+                 | map(select((.items | length) > 0))' > "$tmp/rels.json" 2>/dev/null || printf '[]' > "$tmp/rels.json"
     fi
-    rm -f "$out.tmp"
+
+    if [[ -f "$out" ]] && jq -e . "$out" >/dev/null 2>&1; then
+        jq '.releases // (if (.items | length) > 0 then [{date, title, music, cues, items}] else [] end)' \
+            "$out" > "$tmp/old.json" 2>/dev/null || printf '[]' > "$tmp/old.json"
+    else
+        printf '[]' > "$tmp/old.json"
+    fi
+
+    jq -n --slurpfile a "$tmp/rels.json" --slurpfile b "$tmp/old.json" '
+        ($a[0] + $b[0])
+        | reduce .[] as $r ([];
+            ($r | [.date, (.items[0] | .ru // .en // .t // "")] | tostring) as $k
+            | if any(.[]; ([.date, (.items[0] | .ru // .en // .t // "")] | tostring) == $k)
+              then . else . + [$r] end)
+        | .[0:12] as $rels
+        | if ($rels | length) == 0 then empty
+          else {releases: $rels, date: $rels[0].date, title: $rels[0].title,
+                music: $rels[0].music, cues: $rels[0].cues, items: $rels[0].items} end' > "$tmp/out.json" 2>/dev/null
+
+    if [[ -s "$tmp/out.json" ]]; then
+        mv "$tmp/out.json" "$out.tmp" && mv "$out.tmp" "$out"
+    fi
+    rm -rf "$tmp"
+    find "${XDG_CACHE_HOME:-$HOME/.cache}/rosa/whatsnew" -mindepth 1 -maxdepth 1 -type d -mtime +90 \
+        -exec rm -rf {} + 2>/dev/null
     command -v qs >/dev/null && qs ipc -c f call whatsNew check >/dev/null 2>&1 || true
 }
 

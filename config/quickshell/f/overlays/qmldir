@@ -41,3 +41,4 @@ SoundGlyph SoundGlyph.qml
 BtGlyph BtGlyph.qml
 Fresh Fresh.qml
 LensScan LensScan.qml
+SnakeGame SnakeGame.qml

@@ -14,7 +14,11 @@ Singleton {
     property string title: ""
     property string date: ""
     property string music: ""
+    property var cues: null
     property var items: []
+    property var releases: []
+    readonly property int maxReleases: 4
+    readonly property int maxItems: 16
 
     signal play()
 
@@ -27,19 +31,42 @@ Singleton {
     function take(raw) {
         let d;
         try { d = JSON.parse(raw); } catch (e) { return false; }
+        const rels = Array.isArray(d.releases) && d.releases.length ? d.releases : [d];
         const out = [];
-        for (const it of (d.items || [])) {
-            const t = root.pick(it.t !== undefined ? it.t : it);
-            if (!t) continue;
-            let v = it.video || "";
-            if (v && v[0] === "/") v = "file://" + v;
-            out.push({ g: it.g || "󰄬", t: t, video: v });
+        const meta = [];
+        let extra = 0;
+        for (const rel of rels) {
+            const items = [];
+            for (const it of (rel.items || [])) {
+                const t = root.pick(it.t !== undefined ? it.t : it);
+                if (!t) continue;
+                let v = it.video || "";
+                if (v && v[0] === "/") v = "file://" + v;
+                items.push({ g: it.g || "󰄬", t: t, video: v });
+            }
+            if (!items.length) continue;
+            if (meta.length >= root.maxReleases
+                    || (meta.length > 0 && out.length + Math.min(items.length, 8) > root.maxItems)) {
+                extra++;
+                continue;
+            }
+            meta.push({ title: root.pick(rel.title), date: rel.date || "" });
+            for (const it of items.slice(0, 8)) {
+                it.rel = meta.length - 1;
+                out.push(it);
+            }
         }
         if (!out.length) return false;
-        root.items = out.slice(0, 8);
-        root.title = root.pick(d.title);
-        root.date = d.date || "";
-        root.music = d.music ? (d.music[0] === "/" ? "file://" + d.music : d.music) : "";
+        if (extra > 0)
+            out.push({ g: "󰋚", t: I18n.t("fresh.more").replace("%1", extra), video: "", rel: meta.length - 1 });
+        root.items = out;
+        root.releases = meta;
+        root.title = meta[0].title;
+        root.date = meta[0].date;
+        const m = rels[0].music || "";
+        root.music = m ? (m[0] === "/" ? "file://" + m : m) : "";
+        const q = rels[0].cues;
+        root.cues = q && q.cues && q.cues.length && q.beat > 0 ? q : null;
         return true;
     }
 
@@ -49,7 +76,12 @@ Singleton {
     }
 
     function demo() {
-        root.take(JSON.stringify({
+        root.take(JSON.stringify({ releases: [{
+            date: "2026-12-09",
+            title: { ru: "Змейка", en: "Snake" },
+            items: [
+                { g: "󱔎", ru: "Змейка на столе и игра по Super+Alt+S", en: "A desk snake and a game on Super+Alt+S" }
+            ] }, {
             date: "2026-12-03",
             items: [
                 { g: "󰝚", ru: "Прогресс трека идёт живой волной и замирает на паузе",
@@ -60,7 +92,7 @@ Singleton {
                           en: "Screenshots can stay in the clipboard only" },
                 { g: "󰔟", ru: "Кольца таймера дышат волной",
                           en: "Timer rings breathe with a wave" }
-            ]
+            ] }]
         }));
         root.play();
     }

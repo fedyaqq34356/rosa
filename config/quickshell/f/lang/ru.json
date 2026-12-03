@@ -1032,5 +1032,22 @@
   "set.shotSaveOff": "только в буфер обмена, на диск ничего не пишется",
   "isle.shot.clip": "в буфере",
   "fresh.title": "Что нового",
-  "lens.fail": "Lens не ответил — проверь сеть"
+  "lens.fail": "Lens не ответил — проверь сеть",
+  "desk.snake": "Змейка",
+  "quick.snake": "змейка",
+  "snake.start": "Стрелки или WASD — поехали",
+  "snake.paused": "Пауза",
+  "snake.again": "Enter — ещё раз",
+  "snake.best": "рекорд",
+  "snake.score": "очки",
+  "snake.hint": "Пробел — пауза · Esc — закрыть",
+  "snake.newBest": "Новый рекорд",
+  "fresh.more": "Ещё обновлений без описания: %1",
+  "set.wallTransition": "Смена обоев",
+  "set.wtPour": "капля",
+  "set.wtInk": "чернила",
+  "set.wtColonies": "колонии",
+  "set.wtHex": "соты",
+  "set.wtRipple": "рябь",
+  "set.wtRandom": "случайно"
 }

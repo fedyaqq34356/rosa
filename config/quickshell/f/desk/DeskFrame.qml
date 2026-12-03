@@ -110,6 +110,7 @@ Item {
                 case "updates": return updatesFace;
                 case "lyrics": return lyricsFace;
                 case "notes": return notesFace;
+                case "snake": return snakeFace;
                 }
                 return null;
             }
@@ -129,6 +130,14 @@ Item {
         Component { id: notifsFace;  DeskNotifs  { variant: frame.entry.face } }
         Component { id: updatesFace; DeskUpdates { variant: frame.entry.face } }
         Component { id: notesFace;   DeskNotes   { variant: frame.entry.face } }
+        Component {
+            id: snakeFace
+            DeskSnake {
+                variant: frame.entry.face
+                boxWidth: frame.stretching ? frame.liveW : (frame.entry.w || 0)
+                boxHeight: frame.stretching ? frame.liveH : (frame.entry.h || 0)
+            }
+        }
         Component {
             id: lyricsFace
             DeskLyrics {

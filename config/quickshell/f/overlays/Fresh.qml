@@ -22,6 +22,24 @@ Scope {
     readonly property bool vid: root.cur.video !== undefined && root.cur.video !== ""
     readonly property int itemMs: root.vid ? 9000 : 4200
 
+    property int relShown: 0
+    property real relK: 1
+    readonly property int relWant: root.cur.rel || 0
+    readonly property var relMeta: WhatsNew.releases[root.relShown]
+        || ({ title: WhatsNew.title, date: WhatsNew.date })
+    onRelWantChanged: {
+        if (root.showing && root.relWant !== root.relShown)
+            relSwap.restart();
+        else if (!root.showing)
+            root.relShown = root.relWant;
+    }
+    SequentialAnimation {
+        id: relSwap
+        NumberAnimation { target: root; property: "relK"; to: 0; duration: 280; easing.type: Easing.InCubic }
+        ScriptAction { script: root.relShown = root.relWant }
+        NumberAnimation { target: root; property: "relK"; to: 1; duration: 620; easing.type: Easing.OutCubic }
+    }
+
     function ease(v, a, b) {
         const x = Math.max(0, Math.min(1, (v - a) / (b - a)));
         return x * x * x * (x * (x * 6 - 15) + 10);
@@ -39,6 +57,130 @@ Scope {
     readonly property real shrink: root.ease(root.out, 0, 0.45)
     readonly property real flyUp: root.ease(root.out, 0.30, 1.0)
 
+    property var cueMap: null
+    readonly property bool cueMode: root.cueMap !== null && Prefs.sfxEnabled
+    property real songT: 0
+    property real refPos: 0
+    property real refAt: 0
+    property bool songStarted: false
+    property int skip: 0
+    property real beatK: 0
+    property real dropK: 0
+    property real dropT: 0
+    property var starts: []
+    property real specT: 0
+    property string specData: ""
+    property int specFps: 30
+    property int specBands: 0
+    property int specBase: 40
+    property real specLevels: 63
+    onCueMapChanged: {
+        const sp = root.cueMap && root.cueMap.spectrum;
+        const ok = !!(sp && typeof sp.data === "string" && sp.bands > 0);
+        root.specData = ok ? sp.data : "";
+        root.specBands = ok ? sp.bands : 0;
+        root.specFps = ok && sp.fps > 0 ? sp.fps : 30;
+        root.specBase = ok && sp.base > 0 ? sp.base : 40;
+        root.specLevels = ok && sp.levels > 0 ? sp.levels : 63;
+    }
+    function level(band) {
+        if (!root.specBands)
+            return 0;
+        const f = root.specT * root.specFps;
+        const i = Math.floor(f);
+        const n = Math.floor(root.specData.length / root.specBands);
+        if (i < 0 || i + 1 >= n)
+            return 0;
+        const a = root.specData.charCodeAt(i * root.specBands + band) - root.specBase;
+        const b = root.specData.charCodeAt((i + 1) * root.specBands + band) - root.specBase;
+        return Math.max(0, Math.min(1, (a + (b - a) * (f - i)) / root.specLevels));
+    }
+    property bool cueDone: false
+    readonly property int count0: WhatsNew.items.filter(it => (it.rel || 0) === 0).length
+
+    function cueAt(k) {
+        const c = root.cueMap.cues;
+        return k < c.length ? c[k] : c[c.length - 1] + (k - c.length + 1) * 3.0;
+    }
+
+    function planSlots() {
+        const out = [];
+        let k = 0;
+        for (const it of WhatsNew.items) {
+            out.push(k);
+            k += it.video ? 2 : 1;
+        }
+        out.push(k);
+        root.starts = out;
+    }
+
+    function syncTick(dt) {
+        if (music.playbackState === MediaPlayer.PlayingState) {
+            const p = music.position / 1000;
+            const now = Date.now() / 1000;
+            if (!root.songStarted || p !== root.refPos) {
+                root.refPos = p;
+                root.refAt = now;
+            }
+            root.songT = root.refPos + (now - root.refAt);
+            root.songStarted = true;
+        } else if (root.songStarted) {
+            root.songT += dt;
+        } else {
+            return;
+        }
+        const t = root.songT;
+        const c = root.cueMap;
+        intro.stop();
+        item.stop();
+        const c0 = c.cues[0];
+        root.ms = t < c0 ? Math.min(2499, t / c0 * 2500) : 2500;
+
+        const ph = ((t - c.phase) / c.beat) % 1;
+        root.beatK = t < c0 ? 0 : Math.exp(-(ph < 0 ? ph + 1 : ph) * 5) * (t >= c.drop ? 1 : 0.35);
+        root.dropK = t >= c.drop ? Math.exp(-(t - c.drop) * 1.4) : 0;
+        root.dropT = t >= c.drop ? Math.min(1, (t - c.drop) / 1.8) : 0;
+        root.specT = t;
+
+        if (t < c0)
+            return;
+        let i = 0;
+        while (i + 1 < root.count && root.cueAt(root.starts[i + 1]) <= t)
+            i++;
+        i = Math.min(root.count0, i + root.skip);
+        if (i >= root.count0 || t >= root.cueAt(root.starts[root.count0])) {
+            if (root.count0 >= root.count) {
+                root.close();
+                return;
+            }
+            root.cueDone = true;
+            root.beatK = 0;
+            root.dropK = 0;
+            musicDown.restart();
+            root.slot = root.count0;
+            root.itemT = 0;
+            item.restart();
+            return;
+        }
+        const a = root.cueAt(root.starts[i]);
+        const b = root.cueAt(root.starts[i + 1]);
+        if (root.slot !== i)
+            root.slot = i;
+        root.itemT = root.skip > 0 ? Math.min(1, root.itemT + dt / Math.max(0.5, b - a))
+                                   : Math.max(0, Math.min(1, (t - a) / Math.max(0.1, b - a)));
+    }
+
+    FrameAnimation {
+        running: root.showing && root.cueMode && !root.cueDone && !outro.running
+        onTriggered: root.syncTick(Math.min(frameTime, 0.05))
+    }
+
+    Timer {
+        id: introWait
+        interval: 700
+        onTriggered: if (!root.songStarted) intro.restart()
+    }
+
     function start() {
         if (root.showing || !root.count)
             return;
@@ -46,16 +188,40 @@ Scope {
         root.out = 0;
         root.slot = 0;
         root.itemT = 0;
+        relSwap.stop();
+        root.relShown = 0;
+        root.relK = 1;
+        root.songT = 0;
+        root.songStarted = false;
+        root.skip = 0;
+        root.cueDone = false;
+        root.beatK = 0;
+        root.dropK = 0;
+        root.dropT = 0;
+        root.planSlots();
         root.showing = true;
         IslandBus.watch += 1;
         Sfx.swoosh();
-        intro.restart();
         findMusic.running = true;
+        if (Prefs.sfxEnabled)
+            introWait.restart();
+        else
+            intro.restart();
     }
 
     function next() {
         if (outro.running)
             return;
+        if (root.cueMode && root.songStarted && !root.cueDone) {
+            if (root.slot + 1 >= root.count) {
+                root.close();
+                return;
+            }
+            Sfx.tap();
+            root.skip += 1;
+            root.itemT = 0;
+            return;
+        }
         if (root.slot + 1 >= root.count) {
             root.close();
             return;
@@ -85,15 +251,30 @@ Scope {
 
     Process {
         id: findMusic
-        command: ["sh", "-c", "for e in mp3 ogg opus m4a flac; do f=\"${XDG_CONFIG_HOME:-$HOME/.config}/rosa/whatsnew.$e\"; [ -f \"$f\" ] && { echo \"$f\"; break; }; done"]
+        command: ["sh", "-c", "for e in mp3 ogg opus m4a flac; do f=\"${XDG_CONFIG_HOME:-$HOME/.config}/rosa/whatsnew.$e\"; [ -f \"$f\" ] && { echo \"$f\"; c=\"${f%.*}.cues.json\"; [ -f \"$c\" ] && cat \"$c\"; break; }; done"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const f = this.text.trim();
+                const lines = this.text.split("\n");
+                const f = (lines[0] || "").trim();
+                root.cueMap = null;
+                if (f) {
+                    try {
+                        const m = JSON.parse(lines.slice(1).join("\n"));
+                        if (m && m.cues && m.cues.length && m.beat > 0)
+                            root.cueMap = m;
+                    } catch (e) {}
+                } else {
+                    root.cueMap = WhatsNew.cues;
+                }
                 const src = f ? "file://" + f : WhatsNew.music;
                 if (!src || !root.showing || !Prefs.sfxEnabled) return;
                 music.source = src;
+                music.loops = root.cueMap ? 1 : MediaPlayer.Infinite;
                 music.play();
-                musicUp.restart();
+                if (root.cueMap)
+                    musicOut.volume = Math.min(0.8, 0.5 * Prefs.sfxVolume / 0.55);
+                else
+                    musicUp.restart();
             }
         }
     }
@@ -245,6 +426,73 @@ Scope {
             }
         }
 
+        Repeater {
+            model: 2
+            Rectangle {
+                required property int index
+                readonly property real t: Math.max(0, Math.min(1, root.dropT * 1.15 - index * 0.15))
+                readonly property real e: 1 - Math.pow(1 - t, 3)
+                visible: root.showing && t > 0.001 && t < 0.999
+                width: win.cardW + (index === 0 ? 1400 : 2000) * e
+                height: win.cardH + (index === 0 ? 900 : 1300) * e
+                x: win.cx - width / 2
+                y: win.cy - height / 2
+                radius: Math.min(width, height) / 2
+                color: "transparent"
+                border.width: 2 - index * 0.6
+                border.color: Colors.alpha(Colors.accent, (index === 0 ? 0.6 : 0.35) * (1 - t))
+            }
+        }
+
+        Item {
+            id: cava
+            readonly property int n: root.specBands
+            readonly property real barW: 9
+            readonly property real gap: 5
+            readonly property real maxH: Math.min(170, win.height * 0.16)
+            property real k: root.showing && root.cueMode && root.songStarted && !root.cueDone && root.out === 0 ? 1 : 0
+            Behavior on k {
+                NumberAnimation { duration: 900; easing.type: Easing.InOutSine }
+            }
+            visible: cava.n > 0 && cava.k > 0.002
+            width: cava.n * 2 * (cava.barW + cava.gap) - cava.gap
+            height: cava.maxH + 20
+            x: win.cx - width / 2
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 18
+            opacity: cava.k * root.veilIn
+            layer.enabled: cava.visible
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: true
+                shadowEnabled: true
+                shadowColor: Colors.alpha(Colors.accent, 0.9)
+                shadowBlur: 0.9
+                shadowVerticalOffset: 0
+                shadowHorizontalOffset: 0
+                blurMax: 40
+            }
+
+            Repeater {
+                model: cava.n * 2
+                Rectangle {
+                    required property int index
+                    readonly property int band: index < cava.n ? cava.n - 1 - index : index - cava.n
+                    readonly property real v: root.level(band)
+                    readonly property real edge: 1 - 0.35 * Math.pow(band / Math.max(1, cava.n - 1), 2)
+                    x: index * (cava.barW + cava.gap)
+                    width: cava.barW
+                    height: cava.barW + (cava.maxH - cava.barW) * v * edge * (0.85 + 0.15 * root.beatK)
+                    anchors.bottom: parent.bottom
+                    radius: cava.barW / 2
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Colors.lightTone }
+                        GradientStop { position: 0.35; color: Colors.accent }
+                        GradientStop { position: 1.0; color: Colors.alpha(Colors.accentAlt, 0.55) }
+                    }
+                }
+            }
+        }
+
         RectangularShadow {
             x: win.cx - width / 2
             y: win.cy - height / 2
@@ -252,7 +500,8 @@ Scope {
             height: win.bodyH + 120
             radius: height / 2
             blur: 120
-            color: Colors.alpha(Colors.accent, 0.20 * root.grow * (1 - root.shrink) * breath.v)
+            color: Colors.alpha(Colors.accent, (0.20 * breath.v + 0.22 * root.beatK + 0.35 * root.dropK)
+                                               * root.grow * (1 - root.shrink))
             QtObject {
                 id: breath
                 property real v: 1
@@ -294,8 +543,16 @@ Scope {
                 radius: Math.min(width, height) / 2 * (1 - win.openK) + 36 * win.openK
                 color: Qt.tint(Colors.accent, Qt.rgba(0.04, 0.04, 0.05, win.openK * 0.94))
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.10 * win.openK)
+                border.color: Qt.rgba(1, 1, 1, (0.10 + 0.16 * root.beatK) * win.openK)
                 clip: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: Colors.lightTone
+                    opacity: 0.16 * root.dropK * win.openK
+                    visible: opacity > 0.003
+                }
 
                 Rectangle {
                     anchors.fill: parent
@@ -335,19 +592,22 @@ Scope {
                         anchors.topMargin: 34
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 4
-                        opacity: root.headIn
-                        scale: 0.94 + 0.06 * root.headIn
-                        layer.enabled: root.headIn < 0.999
+                        readonly property real k: Math.min(root.headIn, root.relK)
+                        opacity: head.k
+                        scale: 0.94 + 0.06 * head.k
+                        layer.enabled: head.k < 0.999
                         layer.effect: MultiEffect {
                             autoPaddingEnabled: true
                             blurEnabled: true
                             blurMax: 24
-                            blur: 1 - root.headIn
+                            blur: 1 - head.k
                         }
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "ROSA" + (WhatsNew.date ? "  ·  " + Qt.formatDate(new Date(WhatsNew.date + "T12:00:00"), "d MMMM").toUpperCase() : "")
+                            text: "ROSA"
+                                + (root.relMeta.date ? "  ·  " + Qt.formatDate(new Date(root.relMeta.date + "T12:00:00"), "d MMMM").toUpperCase() : "")
+                                + (WhatsNew.releases.length > 1 ? "  ·  " + (root.relShown + 1) + "/" + WhatsNew.releases.length : "")
                             color: Colors.alpha(Colors.accent, 0.9)
                             font.family: Fonts.mono
                             font.pixelSize: Fonts.tiny
@@ -356,7 +616,7 @@ Scope {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: WhatsNew.title || I18n.t("fresh.title")
+                            text: root.relMeta.title || I18n.t("fresh.title")
                             color: "white"
                             font.family: Fonts.display
                             font.pixelSize: 34
@@ -373,50 +633,129 @@ Scope {
                         width: 640
                         height: 360
                         visible: win.vidK > 0.01
-                        opacity: Math.pow(win.vidK, 4) * root.bodyIn * (frame.hasFrame && root.vid ? 1 : 0)
+                        opacity: Math.pow(win.vidK, 4) * root.bodyIn
                         scale: 0.94 + 0.06 * win.vidK
-                        Behavior on opacity {
-                            NumberAnimation { duration: 600; easing.type: Easing.OutCubic }
+
+                        property int front: 0
+                        readonly property var layers: [la, lb]
+                        readonly property string want: root.showing ? (root.cur.video || "") : ""
+                        readonly property string upcoming: {
+                            const n = WhatsNew.items[root.slot + 1];
+                            return root.showing && n && n.video ? n.video : "";
+                        }
+                        onWantChanged: Qt.callLater(clip.sync)
+                        onUpcomingChanged: Qt.callLater(clip.preload)
+
+                        function sync() {
+                            if (!root.showing) {
+                                fadeIn.stop();
+                                la.drop();
+                                lb.drop();
+                                return;
+                            }
+                            if (clip.want === "") {
+                                clip.preload();
+                                return;
+                            }
+                            const F = clip.layers[clip.front];
+                            if (F.src === clip.want)
+                                return;
+                            const B = clip.layers[1 - clip.front];
+                            fadeIn.stop();
+                            if (B.src !== clip.want)
+                                B.load(clip.want, false);
+                            else
+                                B.go();
+                            clip.front = 1 - clip.front;
+                            if (B.hasFrame)
+                                clip.reveal(B);
+                        }
+                        function reveal(L) {
+                            if (L !== clip.layers[clip.front] || fadeIn.running && fadeIn.target === L)
+                                return;
+                            L.k = 0;
+                            fadeIn.target = L;
+                            fadeIn.restart();
+                        }
+                        function preload() {
+                            if (!root.showing || fadeIn.running || clip.upcoming === "")
+                                return;
+                            const B = clip.layers[1 - clip.front];
+                            if (B.src !== clip.upcoming && clip.layers[clip.front].src !== clip.upcoming)
+                                B.load(clip.upcoming, true);
                         }
 
-                        property string shown: ""
-                        readonly property string want: root.showing && root.ms >= 1800 ? (root.cur.video || "") : ""
-                        onWantChanged: {
-                            if (clip.want !== "")
-                                Qt.callLater(() => { clip.shown = clip.want; frame.hasFrame = false; });
-                            else if (!root.showing)
-                                clip.shown = "";
+                        NumberAnimation {
+                            id: fadeIn
+                            property: "k"
+                            from: 0; to: 1; duration: 700
+                            easing.type: Easing.InOutSine
+                            onFinished: {
+                                clip.layers[1 - clip.front].drop();
+                                clip.preload();
+                            }
                         }
 
-                        MediaPlayer {
-                            id: player
-                            source: clip.shown
-                            loops: MediaPlayer.Infinite
-                            videoOutput: vo
-                            onSourceChanged: if (source != "") play()
-                        }
-
-                        VideoOutput {
-                            id: vo
+                        component ClipLayer: Item {
+                            id: lay
                             anchors.fill: parent
-                            fillMode: VideoOutput.PreserveAspectCrop
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                maskEnabled: true
-                                maskSource: clipMask
+                            property Item mask
+                            property string src: ""
+                            property bool hasFrame: false
+                            property bool armed: false
+                            property real k: 0
+                            signal ready()
+                            opacity: lay.k
+                            function load(s, hold) {
+                                mp.stop();
+                                lay.k = 0;
+                                lay.hasFrame = false;
+                                lay.armed = hold;
+                                lay.src = s;
+                            }
+                            function go() {
+                                lay.armed = false;
+                                mp.play();
+                            }
+                            function drop() {
+                                mp.stop();
+                                lay.armed = false;
+                                lay.k = 0;
+                                lay.hasFrame = false;
+                                lay.src = "";
+                            }
+                            MediaPlayer {
+                                id: mp
+                                source: lay.src
+                                loops: MediaPlayer.Infinite
+                                videoOutput: vo
+                                onSourceChanged: if (source != "") play()
+                            }
+                            VideoOutput {
+                                id: vo
+                                anchors.fill: parent
+                                fillMode: VideoOutput.PreserveAspectCrop
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    maskEnabled: true
+                                    maskSource: lay.mask
+                                }
+                            }
+                            Connections {
+                                target: vo.videoSink
+                                function onVideoFrameChanged() {
+                                    if (lay.hasFrame || lay.src === "")
+                                        return;
+                                    lay.hasFrame = true;
+                                    if (lay.armed)
+                                        mp.pause();
+                                    lay.ready();
+                                }
                             }
                         }
 
-                        QtObject {
-                            id: frame
-                            property bool hasFrame: false
-                        }
-                        Connections {
-                            target: vo.videoSink
-                            function onVideoFrameChanged() {
-                                if (!frame.hasFrame) frame.hasFrame = true;
-                            }
-                        }
+                        ClipLayer { id: la; mask: clipMask; z: clip.front === 0 ? 1 : 0; onReady: clip.reveal(la) }
+                        ClipLayer { id: lb; mask: clipMask; z: clip.front === 1 ? 1 : 0; onReady: clip.reveal(lb) }
 
                         Rectangle {
                             id: clipMask
@@ -429,6 +768,7 @@ Scope {
 
                         Rectangle {
                             anchors.fill: parent
+                            z: 2
                             radius: 18
                             color: "transparent"
                             border.width: 1
@@ -499,6 +839,19 @@ Scope {
                                 lineHeight: 1.12
                             }
                         }
+                    }
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 26
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 28
+                        visible: root.cueMode && !!root.cueMap.credit
+                        text: "♪  " + (root.cueMap && root.cueMap.credit ? root.cueMap.credit : "")
+                        color: Qt.rgba(1, 1, 1, 0.38)
+                        font.family: Fonts.display
+                        font.pixelSize: Fonts.small
+                        opacity: root.bodyIn
                     }
 
                     Row {

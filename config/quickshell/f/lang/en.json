@@ -1023,5 +1023,22 @@
   "set.shotSaveOff": "clipboard only, nothing written to disk",
   "isle.shot.clip": "clipboard",
   "fresh.title": "What's new",
-  "lens.fail": "Lens did not answer, check the network"
+  "lens.fail": "Lens did not answer, check the network",
+  "desk.snake": "Snake",
+  "quick.snake": "snake",
+  "snake.start": "Arrows or WASD to start",
+  "snake.paused": "Paused",
+  "snake.again": "Enter to play again",
+  "snake.best": "best",
+  "snake.score": "score",
+  "snake.hint": "Space to pause · Esc to close",
+  "snake.newBest": "New best",
+  "fresh.more": "%1 more updates without notes",
+  "set.wallTransition": "Wallpaper change",
+  "set.wtPour": "drop",
+  "set.wtInk": "ink",
+  "set.wtColonies": "colonies",
+  "set.wtHex": "hex",
+  "set.wtRipple": "ripple",
+  "set.wtRandom": "random"
 }

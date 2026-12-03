@@ -22,6 +22,7 @@ Singleton {
         adapter.weatherEveryMin === undefined ? 60 : adapter.weatherEveryMin
     readonly property string barPosition: adapter.barPosition
     readonly property bool shotSave: adapter.shotSave === undefined ? true : adapter.shotSave
+    readonly property string wallTransition: adapter.wallTransition || "pour"
     onShotSaveChanged: root.syncShot()
     onLoadedChanged: if (root.loaded) root.syncShot()
     function syncShot() {
@@ -105,6 +106,7 @@ Singleton {
             property string weatherPlace: ""
             property bool weatherEnabled: true
             property bool shotSave: true
+            property string wallTransition: "pour"
             property int weatherEveryMin: 60
             property string barPosition: "top"
             property string osdStyle: "island"

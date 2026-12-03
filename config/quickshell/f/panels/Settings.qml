@@ -284,6 +284,21 @@ Scope {
                                 onToggled: (value) => Prefs.set(modelData.key, value)
                             }
                         }
+
+                        SettingsChoice {
+                            width: parent.width
+                            label: I18n.t("set.wallTransition")
+                            current: Prefs.wallTransition
+                            options: [
+                                { value: "pour", label: I18n.t("set.wtPour") },
+                                { value: "ink", label: I18n.t("set.wtInk") },
+                                { value: "colonies", label: I18n.t("set.wtColonies") },
+                                { value: "hex", label: I18n.t("set.wtHex") },
+                                { value: "ripple", label: I18n.t("set.wtRipple") },
+                                { value: "random", label: I18n.t("set.wtRandom") }
+                            ]
+                            onPicked: (value) => Prefs.set("wallTransition", value)
+                        }
                     }
 
                     SettingsSection {

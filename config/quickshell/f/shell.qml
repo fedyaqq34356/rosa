@@ -247,6 +247,15 @@ ShellRoot {
         Draw {}
     }
 
+    SnakeGame { id: snakeGame }
+
+    IpcHandler {
+        target: "snake"
+        function toggle(): void { snakeGame.toggle(); }
+        function open(): void { snakeGame.open(); }
+        function close(): void { snakeGame.close(); }
+    }
+
     LazyLoader {
         id: quickLoader
         active: Prefs.quickActionsEnabled
@@ -256,6 +265,7 @@ ShellRoot {
             dock: dockLoader.item
             desk: deskLoader.item
             timerLoader: timerL
+            snake: snakeGame
         }
     }
 
@@ -604,6 +614,12 @@ ShellRoot {
         appid: "quickshell"
         name: "draw"
         onPressed: if (drawLoader.item) drawLoader.item.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "snake"
+        onPressed: snakeGame.toggle()
     }
 
     GlobalShortcut {

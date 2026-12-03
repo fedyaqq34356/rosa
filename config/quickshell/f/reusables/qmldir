@@ -26,3 +26,6 @@ LiquidText LiquidText.qml
 Wavy Wavy.qml
 MorphLoader MorphLoader.qml
 CheckMark CheckMark.qml
+SnakeBody SnakeBody.qml
+WeatherScene WeatherScene.qml
+WeatherIcon WeatherIcon.qml

@@ -18,6 +18,17 @@ Scope {
     property real progress: 0
     property real fade: 1
     property bool dry: false
+    property string style: "pour"
+    readonly property var styles: ["pour", "ink", "colonies", "hex", "ripple"]
+    readonly property var durations: ({ pour: 1900, ink: 2300, colonies: 2500, hex: 2000, ripple: 2100 })
+    property real seed: 0
+
+    function pickStyle(forced) {
+        let s = forced || Prefs.wallTransition;
+        if (s === "random" || root.styles.indexOf(s) < 0)
+            s = root.styles[Math.floor(Math.random() * root.styles.length)];
+        return s;
+    }
     readonly property bool active: root.path !== ""
 
     readonly property string setterPath:
@@ -28,8 +39,10 @@ Scope {
         function onWallPour(path, screen, x, y) { root.pour(path, screen, x, y); }
     }
 
-    function pour(path, screen, x, y) {
+    function pour(path, screen, x, y, forced) {
         root.dry = false;
+        root.style = root.pickStyle(forced);
+        root.seed = Math.random();
         if (root.active) {
             pourRun.stop();
             finish.stop();
@@ -74,7 +87,7 @@ Scope {
     NumberAnimation {
         id: pourRun
         target: root; property: "progress"
-        from: 0; to: 1; duration: 1900
+        from: 0; to: 1; duration: root.durations[root.style] || 1900
         easing.type: Easing.Linear
         onFinished: root.dry ? finish.restart() : root.commit(root.path, true)
     }
@@ -99,6 +112,10 @@ Scope {
         function demo(): void {
             cur.running = true;
         }
+        function demoStyle(style: string): void {
+            cur.forced = style;
+            cur.running = true;
+        }
         function preview(path: string): void {
             const s = Focus.screen;
             root.pour(path, s.name, IslandBus.isleW > 0 ? IslandBus.isleX + IslandBus.isleW / 2 : s.width / 2,
@@ -108,6 +125,7 @@ Scope {
     }
     Process {
         id: cur
+        property string forced: ""
         command: ["cat", Quickshell.env("HOME") + "/.config/hypr/current-wallpaper"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -115,7 +133,8 @@ Scope {
                 const s = Focus.screen;
                 if (p !== "" && s)
                     root.pour(p, s.name, IslandBus.isleW > 0 ? IslandBus.isleX + IslandBus.isleW / 2 : s.width / 2,
-                              IslandBus.isleW > 0 ? IslandBus.isleY + IslandBus.isleH / 2 : 16);
+                              IslandBus.isleW > 0 ? IslandBus.isleY + IslandBus.isleH / 2 : 16, cur.forced);
+                cur.forced = "";
             }
         }
     }
@@ -160,7 +179,26 @@ Scope {
 
             ShaderEffect {
                 anchors.fill: parent
-                visible: img.status === Image.Ready
+                visible: img.status === Image.Ready && root.style !== "pour"
+                opacity: root.fade
+                fragmentShader: "root:/design/shaders/walltrans.frag.qsb"
+                blending: true
+
+                property var source: img
+                property vector2d size: Qt.vector2d(width, height)
+                property vector2d picSize: Qt.vector2d(Math.max(1, img.implicitWidth),
+                                                       Math.max(1, img.implicitHeight))
+                property vector2d sink: Qt.vector2d(root.sx, root.sy)
+                property real progress: root.progress
+                property real mode: root.style === "ink" ? 1 : root.style === "colonies" ? 2
+                                  : root.style === "hex" ? 3 : 4
+                property real seed: root.seed
+                property color tone: Colors.accent
+            }
+
+            ShaderEffect {
+                anchors.fill: parent
+                visible: img.status === Image.Ready && root.style === "pour"
                 opacity: root.fade
                 fragmentShader: "root:/design/shaders/wallpour2.frag.qsb"
                 blending: true

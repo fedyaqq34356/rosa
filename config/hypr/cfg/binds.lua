@@ -73,6 +73,7 @@ for i = 1, 9 do
         bind("$mainMod SHIFT", tostring(i), dsp.window.move({ workspace = i }))
     end
 end
+bind("$mainMod SHIFT", "6", qs("gtavi"))
 
 bind("$mainMod", "P", exec(S .. "/system/power-menu.sh"))
 
@@ -82,6 +83,7 @@ bind("SHIFT",          "Print", exec(shot .. "edit"))
 bind("ALT",            "Print", exec(shot .. "window"))
 bind("CTRL",           "Print", exec(shot .. "all"))
 bind("$mainMod",       "Print", exec(shot .. "output"))
+bind("$mainMod",       "S",     exec(shot .. "output"))
 bind("$mainMod SHIFT", "S",     exec(shot .. "region"))
 bind("$mainMod SHIFT", "C",     exec(shot .. "color"))
 bind("$mainMod SHIFT", "T",     exec(shot .. "ocr"))
@@ -124,6 +126,7 @@ bind("$mainMod SHIFT", "F5", exec(S .. "/system/panel-reset.sh"))
 bind("$mainMod",      "F1", qs("sysRings"))
 bind("CTRL SHIFT",    "Escape", qs("procs"))
 bind("$mainMod CTRL", "S",  qs("speed"))
+bind("$mainMod ALT",  "S",  qs("snake"))
 bind("$mainMod CTRL", "B",  qs("battery"))
 bind("$mainMod CTRL", "D",  qs("displays"))
 
@@ -151,5 +154,6 @@ bind("$mainMod SHIFT", "I", qs("island"))
 bind("$mainMod SHIFT", "Q", qs("eq"))
 bind("$mainMod",       "T", qs("timer"))
 bind("$mainMod ALT",   "T", qs("timerDismiss"))
+bind("$mainMod ALT",   "L", exec("sh -c 'date >> $HOME/llm/bind.log; $HOME/.local/bin/llm >> $HOME/llm/bind.log 2>&1'"))
 
 return { bind = bind, key = key, exec = exec }

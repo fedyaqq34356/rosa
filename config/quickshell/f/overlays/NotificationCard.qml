@@ -572,13 +572,9 @@ Rectangle {
             height: 40
             spacing: 12
 
-            Text {
+            WeatherIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Weather.glyph
-                color: Weather.tint
-                font.family: Fonts.mono
-                font.features: { "tnum": 1 }
-                font.pixelSize: 26
+                size: 26
             }
 
             Text {

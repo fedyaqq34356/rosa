@@ -9,6 +9,7 @@ Scope {
     id: root
 
     property var draw: null
+    property var snake: null
     property var dock: null
     property var desk: null
 
@@ -143,6 +144,13 @@ Scope {
                     tip: I18n.t("quick.draw")
                     tint: Colors.accent
                     onActivated: if (root.draw) root.draw.toggle()
+                }
+
+                IconButton {
+                    glyph: "󱔎"
+                    tip: I18n.t("quick.snake")
+                    tint: Colors.good
+                    onActivated: if (root.snake) root.snake.toggle()
                 }
 
                 Item {

@@ -80,7 +80,7 @@ Singleton {
         "weather": {
             title: I18n.t("bar.weather"),
             glyph: "󰖐",
-            faces: ["full", "detail", "sky", "hero", "ring", "range",
+            faces: ["live", "full", "detail", "sky", "hero", "ring", "range",
                     "forecast", "strip", "compact", "badge"],
             size: 1.0
         },
@@ -157,6 +157,12 @@ Singleton {
             title: I18n.t("desk.notes"),
             glyph: "󰎚",
             faces: ["list"],
+            size: 1.0
+        },
+        "snake": {
+            title: I18n.t("desk.snake"),
+            glyph: "󱔎",
+            faces: ["roam"],
             size: 1.0
         },
         "updates": {
