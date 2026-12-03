@@ -64,6 +64,30 @@ notify_shell() {
     command -v qs >/dev/null && qs ipc -c f call dotsUpdate refresh >/dev/null 2>&1 || true
 }
 
+write_whatsnew() {
+    local from=$1 dir out
+    dir="${XDG_STATE_HOME:-$HOME/.local/state}/f"
+    out="$dir/whatsnew.json"
+    command -v jq >/dev/null || return 0
+    mkdir -p "$dir"
+    if [[ -f "$SRC/WHATSNEW.json" ]] && ! git -C "$SRC" diff --quiet "$from" HEAD -- WHATSNEW.json 2>/dev/null; then
+        jq --arg d "$(date +%F)" --arg s "$SRC" '{date: (.date // $d), title: .title,
+            music: (if (.music // "") != "" then $s + "/" + .music else null end),
+            items: [.items[] | if ((.video // "") != "" and (.video | test("^(/|[a-z]+:)") | not))
+                then .video = ($s + "/" + .video) else . end]}' "$SRC/WHATSNEW.json" > "$out.tmp" 2>/dev/null \
+            && mv "$out.tmp" "$out"
+    else
+        git -C "$SRC" log --format=%s "$from..HEAD" 2>/dev/null \
+            | grep -E '^feat' | sed -E 's/^feat(\([^)]*\))?!?: *//' | head -n 8 \
+            | jq -R -s --arg d "$(date +%F)" \
+                '{date: $d, items: [split("\n")[] | select(length > 0) | {en: ((.[0:1] | ascii_upcase) + .[1:])}]}' \
+                > "$out.tmp" 2>/dev/null \
+            && mv "$out.tmp" "$out"
+    fi
+    rm -f "$out.tmp"
+    command -v qs >/dev/null && qs ipc -c f call whatsNew check >/dev/null 2>&1 || true
+}
+
 leave() {
     notify_shell
     exit "${1:-0}"
@@ -101,6 +125,7 @@ if [[ ! "$reply" =~ ^[YyДд]$ ]]; then
 fi
 
 printf '\n'
+FROM=$(git -C "$SRC" rev-parse HEAD)
 if git -C "$SRC" merge-base --is-ancestor HEAD '@{u}'; then
     git -C "$SRC" merge --ff-only --quiet '@{u}' || leave 1
 else
@@ -109,6 +134,7 @@ else
 fi
 
 if bash "$SRC/install.sh" --update --pulled -y; then
+    write_whatsnew "$FROM"
     printf '\n  %s✓%s %s\n' "$GREEN" "$RESET" "$(t 'готово — окно закроется само' 'done — this window closes by itself')"
     sleep 3
     leave 0

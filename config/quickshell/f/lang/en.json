@@ -1016,5 +1016,12 @@
   "speed.error": "NO CONNECTION",
   "speed.hintStop": "enter — stop",
   "speed.hintAgain": "enter — run again",
-  "speed.last": "last time"
+  "speed.last": "last time",
+  "set.secShot": "screenshots",
+  "set.shotSave": "save screenshots",
+  "set.shotSaveOn": "to ~/Pictures/Screenshots and the clipboard",
+  "set.shotSaveOff": "clipboard only, nothing written to disk",
+  "isle.shot.clip": "clipboard",
+  "fresh.title": "What's new",
+  "lens.fail": "Lens did not answer, check the network"
 }

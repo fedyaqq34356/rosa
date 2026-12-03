@@ -660,7 +660,9 @@ Scope {
                         }
 
                         Rectangle {
-                            visible: cell.onScreen
+                            opacity: cell.onScreen ? 1 : 0
+                            visible: opacity > 0.01
+                            Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                             anchors.top: parent.top
                             anchors.right: parent.right
                             anchors.margins: 16
@@ -671,12 +673,13 @@ Scope {
                             border.width: 1
                             border.color: Qt.rgba(1, 1, 1, 0.3)
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰄬"
+                            CheckMark {
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                checked: cell.onScreen
+                                animateIn: true
                                 color: "white"
-                                font.family: Fonts.glyph
-                                font.pixelSize: Fonts.medium
+                                thickness: 2.2
                             }
                         }
 

@@ -39,3 +39,5 @@ IslandCrab IslandCrab.qml
 WallPour WallPour.qml
 SoundGlyph SoundGlyph.qml
 BtGlyph BtGlyph.qml
+Fresh Fresh.qml
+LensScan LensScan.qml

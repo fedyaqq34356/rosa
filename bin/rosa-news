@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+find_repo() {
+    local d
+    for d in "${ROSA_REPO:-}" "$(dirname "$(readlink -f "$0")")/.." "$(git rev-parse --show-toplevel 2>/dev/null)"; do
+        [[ -n "$d" && -f "$d/install.sh" && -d "$d/config/quickshell" ]] && { (cd "$d" && pwd); return; }
+    done
+    echo "rosa-news: run it inside the Rosa repo or set ROSA_REPO" >&2
+    exit 1
+}
+REPO=$(find_repo)
+FILE="$REPO/WHATSNEW.json"
+CLIPS="$REPO/whatsnew"
+
+usage() {
+    cat <<'EOF'
+rosa-news — the "What's new" card shown after a Rosa update
+
+  rosa-news new                          start a new release: today's date, no items, unused clips removed
+  rosa-news add "ru text" "en text" [-g ICON] [-v clip.mp4] [-n name]
+                                         add a change; -v compresses the clip into whatsnew/NAME.mp4
+  rosa-news video N clip.mp4 [-n name]   attach or replace the clip of item N
+  rosa-news rm N                         remove item N (1-based)
+  rosa-news title "ru" "en"              custom heading instead of "What's new"
+  rosa-news music FILE|none              theme for the card (default whatsnew/theme.ogg)
+  rosa-news list                         show the release
+  rosa-news preview                      play the card on this machine now
+
+Commit WHATSNEW.json and whatsnew/ with the release: rosa-update shows the card
+only when WHATSNEW.json changed in the pulled range, otherwise it falls back to feat: commits.
+EOF
+}
+
+need() { command -v "$1" >/dev/null || { echo "rosa-news: $1 is required" >&2; exit 1; }; }
+need jq
+
+ensure() {
+    [[ -f "$FILE" ]] || printf '{"date":"%s","music":"whatsnew/theme.ogg","items":[]}\n' "$(date +%F)" > "$FILE"
+}
+
+save() {
+    local tmp
+    tmp=$(mktemp)
+    jq "$@" "$FILE" > "$tmp"
+    python3 - "$tmp" "$FILE" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+items = d.pop("items", [])
+head = json.dumps(d, ensure_ascii=False, indent=2)[:-2]
+body = ",\n".join("    " + json.dumps(i, ensure_ascii=False) for i in items)
+sep = "," if d else ""
+out = head + sep + '\n  "items": [\n' + body + ("\n" if body else "") + "  ]\n}\n"
+open(sys.argv[2], "w").write(out)
+PY
+    rm -f "$tmp"
+}
+
+slug() {
+    printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed -E 's/^-+|-+$//g' | cut -c1-32
+}
+
+clip() {
+    local src=$1 name=$2
+    need ffmpeg
+    [[ -f "$src" ]] || { echo "rosa-news: no such file $src" >&2; exit 1; }
+    mkdir -p "$CLIPS"
+    ffmpeg -v error -y -i "$src" -an -t 20 \
+        -vf "scale=960:540:force_original_aspect_ratio=increase,crop=960:540,fps=30,format=yuv420p" \
+        -c:v libx264 -preset slow -crf 27 -movflags +faststart -map_metadata -1 \
+        "$CLIPS/$name.mp4"
+    printf 'whatsnew/%s.mp4' "$name"
+}
+
+cmd=${1:-list}
+shift || true
+
+case "$cmd" in
+new)
+    ensure
+    save --arg d "$(date +%F)" '.date = $d | .items = [] | del(.title)'
+    keep=$(jq -r '.music // empty' "$FILE")
+    for f in "$CLIPS"/*; do
+        [[ -e "$f" ]] || continue
+        [[ "whatsnew/${f##*/}" == "$keep" ]] && continue
+        rm -f "$f"
+    done
+    echo "new release $(date +%F)"
+    ;;
+add)
+    [[ $# -ge 2 ]] || { usage; exit 1; }
+    ru=$1 en=$2
+    shift 2
+    g="󰄬" v="" name=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+        -g) g=$2; shift 2 ;;
+        -v) v=$2; shift 2 ;;
+        -n) name=$2; shift 2 ;;
+        *) usage; exit 1 ;;
+        esac
+    done
+    ensure
+    if [[ -n "$v" ]]; then
+        [[ -n "$name" ]] || name=$(slug "$en")
+        v=$(clip "$v" "$name")
+    fi
+    save --arg g "$g" --arg ru "$ru" --arg en "$en" --arg v "$v" \
+        '.items += [{g: $g, ru: $ru, en: $en} + (if $v != "" then {video: $v} else {} end)]'
+    echo "added #$(jq '.items | length' "$FILE")"
+    ;;
+video)
+    [[ $# -ge 2 ]] || { usage; exit 1; }
+    n=$1 src=$2 name=""
+    [[ "${3:-}" == "-n" ]] && name=${4:-}
+    [[ -n "$name" ]] || name=$(slug "$(jq -r --argjson i "$((n - 1))" '.items[$i].en' "$FILE")")
+    v=$(clip "$src" "$name")
+    save --argjson i "$((n - 1))" --arg v "$v" '.items[$i].video = $v'
+    echo "clip on #$n: $v"
+    ;;
+rm)
+    [[ $# -ge 1 ]] || { usage; exit 1; }
+    save --argjson i "$(($1 - 1))" 'del(.items[$i])'
+    ;;
+title)
+    [[ $# -ge 2 ]] || { usage; exit 1; }
+    save --arg ru "$1" --arg en "$2" '.title = {ru: $ru, en: $en}'
+    ;;
+music)
+    [[ $# -ge 1 ]] || { usage; exit 1; }
+    if [[ "$1" == none ]]; then
+        save 'del(.music)'
+    else
+        mkdir -p "$CLIPS"
+        if [[ "$(readlink -f "$1")" != "$CLIPS/"* ]]; then
+            need ffmpeg
+            ffmpeg -v error -y -i "$1" -vn -c:a libopus -b:a 112k -map_metadata -1 "$CLIPS/theme.ogg"
+            set -- "$CLIPS/theme.ogg"
+        fi
+        save --arg m "whatsnew/${1##*/}" '.music = $m'
+    fi
+    ;;
+list)
+    ensure
+    jq -r '"\(.date)\(if .music then "  ♪ " + .music else "" end)",
+           (.items | to_entries[] | "  \(.key + 1). \(.value.g)  \(.value.ru)\n       \(.value.en)\(if .value.video then "\n       ▶ " + .value.video else "" end)")' "$FILE"
+    ;;
+preview)
+    ensure
+    dir="${XDG_STATE_HOME:-$HOME/.local/state}/f"
+    mkdir -p "$dir"
+    jq --arg s "$REPO" '{date, title,
+        music: (if (.music // "") != "" then $s + "/" + .music else null end),
+        items: [.items[] | if (.video // "") != "" then .video = ($s + "/" + .video) else . end]}' \
+        "$FILE" > "$dir/whatsnew.json"
+    qs -c f ipc call whatsNew check >/dev/null 2>&1 || true
+    echo "the card opens in a few seconds"
+    ;;
+-h|--help|help) usage ;;
+*) usage; exit 1 ;;
+esac

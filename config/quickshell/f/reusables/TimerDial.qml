@@ -83,6 +83,27 @@ Item {
 
     onRingingChanged: if (!dial.ringing) halo.scale = 1
 
+    Wavy {
+        id: arc
+        anchors.centerIn: parent
+        width: dial.width + 2 * waveAmp + 2
+        height: width
+        round: true
+        margin: 1 + 0.2 * dial.thickness
+        value: dial.progress
+        animationDuration: 950
+        easingType: Easing.Linear
+        wavy: dial.running && !dial.ringing && dial.visible
+        thickness: dial.thickness
+        waveAmp: Math.max(1.6, dial.thickness * 0.38)
+        waveLength: Math.max(18, dial.width * 0.11)
+        period: 2600
+        gapSize: dial.thickness
+        color: dial.live
+        trackColor: Qt.rgba(Colors.fgDim.r, Colors.fgDim.g, Colors.fgDim.b, 0.10)
+        Behavior on color { ColorAnimation { duration: Motion.slow } }
+    }
+
     Canvas {
         id: face
 
@@ -121,26 +142,9 @@ Item {
             }
 
             const ar = r + dial.thickness * 0.9;
-            ctx.beginPath();
-            ctx.arc(cx, cy, ar, 0, Math.PI * 2);
-            ctx.lineWidth = dial.thickness;
-            ctx.strokeStyle = Qt.rgba(Colors.fgDim.r, Colors.fgDim.g,
-                                      Colors.fgDim.b, 0.10);
-            ctx.stroke();
 
             if (sweep <= 0.001)
                 return;
-
-            const grad = ctx.createLinearGradient(0, 0, width, height);
-            grad.addColorStop(0.0, Qt.rgba(c.r, c.g, c.b, 0.55));
-            grad.addColorStop(1.0, Qt.rgba(c.r, c.g, c.b, 1.0));
-
-            ctx.beginPath();
-            ctx.arc(cx, cy, ar, start, start + sweep);
-            ctx.lineWidth = dial.thickness;
-            ctx.lineCap = "round";
-            ctx.strokeStyle = grad;
-            ctx.stroke();
 
             const head = start + sweep;
             const hx = cx + Math.cos(head) * ar;

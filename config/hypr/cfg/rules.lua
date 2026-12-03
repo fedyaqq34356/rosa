@@ -40,6 +40,8 @@ layer("^(qs-settings|qs-calendar|qs-media|qs-eq|qs-files|qs-guide|qs-keys|qs-not
 
 win({ class = "^(rosa-update)$" }, { float = true, center = true, size = "820 560" })
 
+win({ class = "^(chrome|chromium)-.*f-lens.*$" }, { float = true, center = true, size = "1120 780" })
+
 win({ class = "^(steam_app_\\d+|arma3_x64\\.exe|arma3)$" }, { immediate = true, idle_inhibit = "fullscreen" })
 
 return { win = win, layer = layer }

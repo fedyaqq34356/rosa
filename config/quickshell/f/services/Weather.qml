@@ -96,6 +96,15 @@ Singleton {
         root.soonChance = best ? best.chance : 0;
     }
     property bool ready: false
+
+    function clockMin(t) {
+        const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(t || "").trim());
+        if (!m) return -1;
+        let h = Number(m[1]) % 12;
+        if (!m[3]) h = Number(m[1]);
+        else if (m[3].toUpperCase() === "PM") h += 12;
+        return h * 60 + Number(m[2]);
+    }
     property string error: ""
 
     function glyphFor(code, daylight) {
@@ -178,7 +187,9 @@ Singleton {
                             date: d.date,
                             min: Number(d.mintempC),
                             max: Number(d.maxtempC),
-                            code: Number(d.hourly[4].weatherCode)
+                            code: Number(d.hourly[4].weatherCode),
+                            rise: root.clockMin(d.astronomy && d.astronomy[0] ? d.astronomy[0].sunrise : ""),
+                            set: root.clockMin(d.astronomy && d.astronomy[0] ? d.astronomy[0].sunset : "")
                         });
                     }
                     root.forecast = days;

@@ -9,6 +9,7 @@ import "root:/desk"
 import "root:/overlays"
 import "root:/panels"
 import "root:/services"
+import "root:/gtavi"
 
 ShellRoot {
     id: root
@@ -215,6 +216,8 @@ ShellRoot {
 
     FocusTrail {}
     Greeting {}
+    Fresh {}
+    LensScan {}
 
     PowerSheet { id: powerSheet }
 
@@ -268,6 +271,14 @@ ShellRoot {
     }
 
     readonly property int notesOpen: Notes.count
+
+    GtaVI { id: gtavi }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "gtavi"
+        onPressed: gtavi.toggle()
+    }
 
     GlobalShortcut {
         appid: "quickshell"

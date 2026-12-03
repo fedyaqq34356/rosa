@@ -1025,5 +1025,12 @@
   "speed.error": "НЕТ СВЯЗИ",
   "speed.hintStop": "enter — стоп",
   "speed.hintAgain": "enter — ещё раз",
-  "speed.last": "прошлый раз"
+  "speed.last": "прошлый раз",
+  "set.secShot": "снимки экрана",
+  "set.shotSave": "сохранять снимки",
+  "set.shotSaveOn": "в ~/Pictures/Screenshots и в буфер обмена",
+  "set.shotSaveOff": "только в буфер обмена, на диск ничего не пишется",
+  "isle.shot.clip": "в буфере",
+  "fresh.title": "Что нового",
+  "lens.fail": "Lens не ответил — проверь сеть"
 }

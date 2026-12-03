@@ -21,6 +21,14 @@ Singleton {
     readonly property int weatherEveryMin:
         adapter.weatherEveryMin === undefined ? 60 : adapter.weatherEveryMin
     readonly property string barPosition: adapter.barPosition
+    readonly property bool shotSave: adapter.shotSave === undefined ? true : adapter.shotSave
+    onShotSaveChanged: root.syncShot()
+    onLoadedChanged: if (root.loaded) root.syncShot()
+    function syncShot() {
+        Quickshell.execDetached(["sh", "-c",
+            'd="${XDG_STATE_HOME:-$HOME/.local/state}/f"; mkdir -p "$d" && printf %s "$1" > "$d/shot-save"',
+            "sh", root.shotSave ? "1" : "0"]);
+    }
     readonly property string osdStyle: adapter.osdStyle
     readonly property bool barAtTop: adapter.barPosition !== "bottom"
 
@@ -96,6 +104,7 @@ Singleton {
             property string design: "native"
             property string weatherPlace: ""
             property bool weatherEnabled: true
+            property bool shotSave: true
             property int weatherEveryMin: 60
             property string barPosition: "top"
             property string osdStyle: "island"

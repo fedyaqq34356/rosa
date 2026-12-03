@@ -608,15 +608,21 @@ Item {
                         edgeOpacity: 0.12
                     }
 
-                    ProgressRing {
+                    Wavy {
                         anchors.fill: parent
-                        anchors.margins: 12
+                        anchors.margins: 12 - waveAmp
+                        round: true
                         value: 1 - Timers.progress(cell.modelData)
+                        wavy: !!cell.modelData.running && !cell.modelData.ringing
                         color: cell.modelData.ringing ? Colors.bad : Colors.accent
                         trackColor: Qt.rgba(Colors.fgDim.r, Colors.fgDim.g,
                                             Colors.fgDim.b, 0.14)
                         thickness: 4
+                        waveAmp: 1.8
+                        waveLength: 18
+                        period: 2600
                         animationDuration: 950
+                        easingType: Easing.Linear
                     }
 
                     Column {

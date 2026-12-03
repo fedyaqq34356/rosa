@@ -548,20 +548,12 @@ Scope {
                         spacing: 16
                         visible: Printing.preparing
 
-                        Text {
+                        MorphLoader {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "󰈦"
+                            width: 56
+                            height: 56
+                            running: Printing.preparing
                             color: Colors.accent
-                            font.family: root.mono
-                            font.pixelSize: Fonts.giant
-
-                            RotationAnimation on rotation {
-                                running: Printing.preparing
-                                loops: Animation.Infinite
-                                from: 0
-                                to: 360
-                                duration: 2400
-                            }
                         }
 
                         Text {

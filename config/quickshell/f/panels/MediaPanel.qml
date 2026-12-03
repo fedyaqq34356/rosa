@@ -325,13 +325,19 @@ Scope {
                             }
                         }
 
-                        ProgressRing {
+                        Wavy {
                             anchors.centerIn: parent
-                            width: 236
-                            height: 236
+                            width: 236 + 2 * waveAmp
+                            height: width
+                            round: true
+                            margin: 0
                             visible: Media.hasPosition
                             value: Media.progress
+                            wavy: Media.playing && root.shown
                             thickness: 2.5
+                            waveAmp: 2.2
+                            waveLength: 26
+                            period: 2400
                             color: Colors.accent
                             trackColor: Qt.rgba(Colors.outline.r, Colors.outline.g,
                                                 Colors.outline.b, 0.22)

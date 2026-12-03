@@ -288,6 +288,20 @@ Scope {
 
                     SettingsSection {
                         width: parent.width
+                        glyph: "󰹑"
+                        title: I18n.t("set.secShot")
+
+                        SettingsToggle {
+                            width: parent.width
+                            title: I18n.t("set.shotSave")
+                            hint: Prefs.shotSave ? I18n.t("set.shotSaveOn") : I18n.t("set.shotSaveOff")
+                            checked: Prefs.shotSave
+                            onToggled: (value) => Prefs.set("shotSave", value)
+                        }
+                    }
+
+                    SettingsSection {
+                        width: parent.width
                         glyph: "󰕾"
                         title: I18n.t("set.secSound")
 

@@ -134,7 +134,7 @@ Item {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: I18n.t("isle.shot.title")
+                text: I18n.t("isle.shot.title") + (Prefs.shotSave ? "" : " · " + I18n.t("isle.shot.clip"))
                 color: Colors.alpha(Colors.fg, 0.5)
                 font.family: Fonts.display
                 font.features: { "tnum": 1 }

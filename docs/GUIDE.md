@@ -484,6 +484,10 @@ files (backing up whatever it overwrites), installs only packages that are genui
 never a full system upgrade — regenerates the palette from your current wallpaper and reloads
 Hyprland and the bar in place. No logout needed.
 
+When it is done, a drop falls from the island and opens into a **What's new** card: one change at a
+time, some with a short clip, over Rosa's own theme. Put an `mp3`, `ogg`, `opus`, `m4a` or `flac`
+at `~/.config/rosa/whatsnew.<ext>` to hear your own music instead; sound effects off means silence.
+
 From a clone, the same thing:
 
 ```bash
@@ -639,11 +643,12 @@ screen follows the desktop without sudo.
 | `edit` | an area, then [satty](https://github.com/gabm/Satty) for arrows and blur |
 | `color` | the colour under the cursor, hex into the clipboard |
 | `ocr` | an area, its text recognised and copied — no image is kept |
+| `lens` | an area sent to Google Lens; a liquid wave runs over the screen and the result opens in a small window (`Super` + `Alt` + `G`) |
 
 The screen is frozen with `hyprpicker -r -z` while the selection is being drawn, so menus and
 animations stay where they are. Every shot goes to `~/Pictures/Screenshots` **and** to the
 clipboard, and the notification carries the image as its own thumbnail. Set `SCREENSHOT_DIR` to
-save somewhere else.
+save somewhere else, or turn saving off in Settings → Screenshots to keep shots in the clipboard only.
 
 </details>
 

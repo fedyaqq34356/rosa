@@ -23,3 +23,6 @@ WeatherHold WeatherHold.qml
 OptionRow OptionRow.qml
 ArtTint ArtTint.qml
 LiquidText LiquidText.qml
+Wavy Wavy.qml
+MorphLoader MorphLoader.qml
+CheckMark CheckMark.qml

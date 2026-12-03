@@ -4,6 +4,12 @@ set -uo pipefail
 
 MODE="${1:-region}"
 OUTDIR="${SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}"
+SAVE=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/f/shot-save" 2>/dev/null || echo 1)
+if [ "$SAVE" = 0 ]; then
+    OUTDIR="${XDG_RUNTIME_DIR:-/tmp}/shots"
+    mkdir -p "$OUTDIR" && chmod 700 "$OUTDIR"
+    ls -1t "$OUTDIR"/*.png 2>/dev/null | tail -n +21 | xargs -r rm -f
+fi
 NOTIFY="$HOME/.config/hypr/scripts/notify/dbus-notify.sh"
 FILE="$OUTDIR/$(date +%Y-%m-%d_%H-%M-%S).png"
 
@@ -24,7 +30,28 @@ unfreeze() {
     [ -s "$FREEZE_PIDFILE" ] && kill "$(cat "$FREEZE_PIDFILE")" 2>/dev/null
     rm -f "$FREEZE_PIDFILE"
 }
-trap unfreeze EXIT
+OPAQUE_LIST=()
+setopaque() {
+    hyprctl dispatch "hl.dsp.window.set_prop({ window = 'address:$1', prop = 'opaque', value = '$2' })" >/dev/null 2>&1
+}
+solid() {
+    local visible a
+    visible=$(hyprctl -j monitors | jq -c '[.[].activeWorkspace.id, .[].specialWorkspace.id]')
+    while read -r a; do
+        [ -n "$a" ] || continue
+        [ "$(hyprctl getprop "address:$a" opaque 2>/dev/null)" = true ] && continue
+        setopaque "$a" 1
+        OPAQUE_LIST+=("$a")
+    done < <(hyprctl -j clients | jq -r --argjson ws "$visible" '
+        .[] | select(.mapped and (.hidden | not) and (.workspace.id as $i | $ws | index($i))) | .address')
+    [ ${#OPAQUE_LIST[@]} -gt 0 ] && sleep 0.05
+}
+unsolid() {
+    local a
+    for a in "${OPAQUE_LIST[@]}"; do setopaque "$a" unset; done
+    OPAQUE_LIST=()
+}
+trap 'unfreeze; unsolid' EXIT
 
 ACCENT=$(sed -n 's/^\$accent *= *rgb(\([0-9a-fA-F]\{6\}\)).*/\1/p' "$HOME/.config/hypr/config/colors.conf" 2>/dev/null | head -1)
 [ -n "$ACCENT" ] || ACCENT=ffffff
@@ -79,6 +106,7 @@ finish() {
         rm -f "$FILE"
         exit 1
     fi
+    unsolid
     scrub_meta "$FILE"
     if [ "$(qs -c f ipc call island shot "$FILE" 2>/dev/null)" != ok ]; then
         notify "Screenshot" "$(basename "$FILE")" -i "$FILE" -t 2500 -a screenshot -r 9992
@@ -86,6 +114,10 @@ finish() {
     wl-copy --type image/png < "$FILE"
     scan_secrets "$FILE" &
 }
+
+case "$MODE" in
+    blur|region|edit|window|output|all) solid ;;
+esac
 
 case "$MODE" in
     blur)
@@ -138,6 +170,7 @@ case "$MODE" in
         [ -z "$GEOM" ] && exit 1
         unfreeze
         grim -g "$GEOM" "$FILE" || exit 1
+        unsolid
         if [ "$MODE" = edit ]; then
             if have satty; then
                 satty --filename "$FILE" --output-filename "$FILE" --early-exit --copy-command wl-copy
@@ -184,11 +217,6 @@ case "$MODE" in
         (sleep 6; rm -f "$SWATCH") >/dev/null 2>&1 &
         ;;
     lens)
-        have curl || {
-            notify "Lens" "Missing: pacman -S curl" -t 4000 -a screenshot
-            exit 1
-        }
-
         SLURP_STYLE=(-d -b 000000aa -c "${ACCENT}ff" -s "${ACCENT}33" -w 3)
 
         GEOM=$(pick_region) || {
@@ -202,28 +230,45 @@ case "$MODE" in
         unfreeze
 
         SHOT=$(mktemp -t lens-XXXXXX.png)
-        trap 'unfreeze; rm -f "$SHOT"' EXIT
+        trap 'unfreeze; unsolid; rm -f "$SHOT"' EXIT
 
         grim -g "$GEOM" "$SHOT" || exit 1
         scrub_meta "$SHOT"
+        unsolid
 
-        notify "Lens" "Загружаю…" -i "$SHOT" -t 2000 -a screenshot -r 9994
+        PAGEDIR="$HOME/.cache/chromium/f-lens"
+        mkdir -p "$PAGEDIR" && chmod 700 "$PAGEDIR"
+        find "$PAGEDIR" -name '*.html' -mmin +10 -delete 2>/dev/null
+        PAGE="$PAGEDIR/lens-$(date +%s%N).html"
+        HL=$(printf %s "${LANG:-en}" | cut -c1-2)
+        {
+            printf '<!doctype html><meta charset=utf-8><title>Google Lens</title>'
+            printf '<style>html,body{margin:0;height:100%%;background:radial-gradient(circle at 50%% 45%%,#2a1748,#0d0a14 70%%);}</style>'
+            printf '<form id=f method=POST enctype="multipart/form-data" action="https://lens.google.com/v3/upload?hl=%s&stcs=%s000"><input type=file name=encoded_image id=i hidden></form>' "$HL" "$(date +%s)"
+            printf '<script>const b=atob("'
+            base64 -w0 "$SHOT"
+            printf '");const u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);'
+            printf 'const d=new DataTransfer();d.items.add(new File([u],"shot.png",{type:"image/png"}));'
+            printf 'document.getElementById("i").files=d.files;document.getElementById("f").submit();</script>'
+        } > "$PAGE"
 
-        IMG=$(curl -s --max-time 40 -F "files[]=@$SHOT" \
-                   "https://uguu.se/upload" 2>/dev/null \
-              | jq -r '.files[0].url // empty' 2>/dev/null)
-
-        if [ -z "$IMG" ]; then
-            notify "Lens" "Хостинг не ответил — проверь сеть" \
-                   -t 4000 -a screenshot -r 9994
-            exit 1
+        FULL=""
+        MON=$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')
+        if [ -n "$MON" ]; then
+            FULL=$(mktemp -t lensfull-XXXXXX.png)
+            grim -o "$MON" "$FULL" 2>/dev/null || { rm -f "$FULL"; FULL=""; }
         fi
 
         scan_secrets "$SHOT" &
 
-        ENC=$(jq -rn --arg u "$IMG" '$u | @uri')
-        xdg-open "https://lens.google.com/uploadbyurl?url=$ENC" >/dev/null 2>&1 &
-        notify "Lens" "Открываю результат" -t 2500 -a screenshot -r 9994
+        if [ "$(qs -c f ipc call lens start "$SHOT" "$GEOM" "$FULL" 2>/dev/null)" = ok ]; then
+            trap 'unfreeze; unsolid' EXIT
+            qs -c f ipc call lens done "file://$PAGE" >/dev/null 2>&1
+        else
+            rm -f "$FULL"
+            chromium --app="file://$PAGE" >/dev/null 2>&1 &
+            disown
+        fi
         ;;
     ocr)
         have tesseract || {
@@ -244,7 +289,7 @@ case "$MODE" in
         unfreeze
 
         SHOT=$(mktemp -t ocr-XXXXXX.png)
-        trap 'unfreeze; rm -f "$SHOT"' EXIT
+        trap 'unfreeze; unsolid; rm -f "$SHOT"' EXIT
 
         grim -g "$GEOM" "$SHOT" || exit 1
 
@@ -277,7 +322,7 @@ case "$MODE" in
         unfreeze
 
         SHOT=$(mktemp -t qr-XXXXXX.png)
-        trap 'unfreeze; rm -f "$SHOT"' EXIT
+        trap 'unfreeze; unsolid; rm -f "$SHOT"' EXIT
 
         grim -g "$GEOM" "$SHOT" || exit 1
 

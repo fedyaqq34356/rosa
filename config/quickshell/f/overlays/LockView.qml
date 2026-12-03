@@ -74,8 +74,7 @@ Item {
             onError: function (err) {
                 surface.failed = true;
                 surface.notice = I18n.t("lock.pamError") + err;
-                surface.entry = "";
-                shake.restart();
+                failRun.restart();
             }
         }
 
@@ -110,24 +109,17 @@ Item {
             pam.start();
         }
 
-        Process {
-            id: missedProbe
-            command: ["sh", "-c",
-                      "cat \"${XDG_RUNTIME_DIR:-/tmp}/missed-notifications\" 2>/dev/null || echo 0"]
-            stdout: StdioCollector {
-                onStreamFinished: {
-                    const n = parseInt(this.text.trim(), 10);
-                    surface.missed = isNaN(n) ? 0 : n;
-                }
+        FileView {
+            id: missedFile
+            path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/missed-notifications"
+            watchChanges: true
+            printErrors: false
+            onFileChanged: reload()
+            onLoaded: {
+                const n = parseInt(text().trim(), 10);
+                surface.missed = isNaN(n) ? 0 : n;
             }
-        }
-
-        Timer {
-            interval: 2000
-            running: true
-            repeat: true
-            triggeredOnStart: true
-            onTriggered: missedProbe.running = true
+            onLoadFailed: surface.missed = 0
         }
 
         Process {
@@ -291,6 +283,8 @@ Item {
                         gate.snap = 0;
                         gate.merge = 0;
                         gate.burst = 0;
+                        gate.ring = 0;
+                        gate.flash = 0;
                     }
                 }
             }
@@ -307,14 +301,6 @@ Item {
             readonly property real grow: Math.max(0, Math.min(1, (gate.w - 0.25) / 0.6))
 
             property real sway: 0
-            SequentialAnimation {
-                id: shake
-                NumberAnimation { target: gate; property: "sway"; to: -14; duration: 90; easing.type: Easing.InOutSine }
-                NumberAnimation { target: gate; property: "sway"; to: 11;  duration: 140; easing.type: Easing.InOutSine }
-                NumberAnimation { target: gate; property: "sway"; to: -7;  duration: 140; easing.type: Easing.InOutSine }
-                NumberAnimation { target: gate; property: "sway"; to: 3;   duration: 130; easing.type: Easing.InOutSine }
-                NumberAnimation { target: gate; property: "sway"; to: 0;   duration: 130; easing.type: Easing.InOutSine }
-            }
 
             readonly property real bw: Motion.mix(gate.isleW, gate.fieldW, gate.grow) * (1 - 0.18 * Math.sin(Math.PI * gate.w) * (1 - gate.grow))
             readonly property real bh: Motion.mix(gate.pillH, gate.fieldH, gate.grow) * (1 + 0.25 * Math.sin(Math.PI * Math.min(1, gate.w)) * (1 - gate.grow))
@@ -519,20 +505,25 @@ Item {
                             property bool isBlob: true
                             property real born: 0
                             Component.onCompleted: bornRun.start()
-                            NumberAnimation {
+                            SequentialAnimation {
                                 id: bornRun
-                                target: dot; property: "born"; to: 1
-                                duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.2
+                                PauseAnimation { duration: 230 }
+                                NumberAnimation {
+                                    target: dot; property: "born"; to: 1
+                                    duration: 320; easing.type: Easing.OutCubic
+                                }
                             }
-                            readonly property real size: 10 * dot.born * (1 - gate.burst)
+                            readonly property real fall: Math.max(0, Math.min(1, gate.burst * 1.25 - (dot.index % 4) * 0.06))
+                            readonly property real size: 10 * dot.born * (1 - Math.pow(dot.fall, 1.6))
                                 * (1 + 0.7 * gate.merge)
                             property real cx: Motion.mix(beadRow.x0 + dot.index * beadRow.step,
                                                                   beadRow.width / 2, gate.merge)
                             Behavior on cx { enabled: gate.merge === 0; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                            width: Math.max(0.1, dot.size)
-                            height: Math.max(0.1, dot.size)
+                            width: Math.max(0.1, dot.size * (1 - 0.35 * dot.fall))
+                            height: Math.max(0.1, dot.size * (1 + 1.2 * dot.fall))
                             x: dot.cx - width / 2
-                            y: beadRow.height / 2 - height / 2 - 6 * gate.burst * ((dot.index % 3) - 1)
+                            y: beadRow.height / 2 - height / 2 + 44 * dot.fall * dot.fall
+                            onHeightChanged: dotGoo.applySync()
                             onXChanged: dotGoo.applySync()
                             onYChanged: dotGoo.applySync()
                             onWidthChanged: dotGoo.applySync()
@@ -552,6 +543,63 @@ Item {
                     hoverColor: "white"
                     hoverAlpha: 0.95
                     strokeAlpha: 0
+                }
+
+                Repeater {
+                    model: beadRow.n
+                    Text {
+                        id: glyph
+                        required property int index
+                        property string ch: ""
+                        property real k: 0
+                        Component.onCompleted: {
+                            glyph.ch = view.preview ? "•" : surface.entry.charAt(glyph.index);
+                            melt.start();
+                        }
+                        SequentialAnimation {
+                            id: melt
+                            NumberAnimation { target: glyph; property: "k"; from: 0; to: 0.35; duration: 120; easing.type: Easing.OutCubic }
+                            PauseAnimation { duration: 180 }
+                            NumberAnimation { target: glyph; property: "k"; to: 1; duration: 300; easing.type: Easing.InCubic }
+                        }
+                        visible: glyph.k < 0.999
+                        text: glyph.ch
+                        color: "white"
+                        font.family: Fonts.display
+                        font.pixelSize: 20
+                        x: beadRow.x + beadRow.x0 + glyph.index * beadRow.step - width / 2
+                        y: beadRow.y + beadRow.height / 2 - height / 2 - 4 + 6 * Math.max(0, glyph.k - 0.35) / 0.65
+                        opacity: glyph.k < 0.35 ? glyph.k / 0.35 : 1 - (glyph.k - 0.35) / 0.65
+                        scale: glyph.k < 0.35 ? 0.8 + 0.2 * glyph.k / 0.35 : 1 - 0.55 * (glyph.k - 0.35) / 0.65
+                    }
+                }
+
+                Wavy {
+                    id: okRing
+                    width: 58
+                    height: 58
+                    x: beadRow.x + beadRow.width / 2 - width / 2
+                    y: beadRow.y + beadRow.height / 2 - height / 2
+                    round: true
+                    animate: false
+                    wavy: false
+                    value: gate.ring
+                    visible: gate.ring > 0.001
+                    opacity: 1 - gate.flash
+                    scale: 1 + 0.35 * gate.flash
+                    thickness: 2.5
+                    color: Colors.good
+                    trackColor: "transparent"
+                }
+                Rectangle {
+                    width: 58
+                    height: 58
+                    radius: 29
+                    x: beadRow.x + beadRow.width / 2 - width / 2
+                    y: beadRow.y + beadRow.height / 2 - height / 2
+                    visible: gate.flash > 0.001
+                    color: Colors.alpha(Colors.good, 0.55 * Math.sin(Math.PI * gate.flash))
+                    scale: 1 + 4.5 * gate.flash
                 }
 
                 Rectangle {
@@ -606,11 +654,12 @@ Item {
 
             property real burst: 0
             property real merge: 0
+            property real ring: 0
+            property real flash: 0
 
             SequentialAnimation {
                 id: failRun
-                ScriptAction { script: shake.restart() }
-                NumberAnimation { target: gate; property: "burst"; to: 1; duration: 380; easing.type: Easing.InCubic }
+                NumberAnimation { target: gate; property: "burst"; to: 1; duration: 900; easing.type: Easing.InQuad }
                 ScriptAction {
                     script: {
                         surface.entry = "";
@@ -623,7 +672,8 @@ Item {
             SequentialAnimation {
                 id: okRun
                 NumberAnimation { target: gate; property: "merge"; to: 1; duration: 340; easing.type: Easing.InOutCubic }
-                PauseAnimation { duration: 120 }
+                NumberAnimation { target: gate; property: "ring"; from: 0; to: 1; duration: 420; easing.type: Easing.InOutCubic }
+                NumberAnimation { target: gate; property: "flash"; from: 0; to: 1; duration: 380; easing.type: Easing.OutCubic }
                 ScriptAction {
                     script: {
                         view.host.unlocked();
@@ -723,15 +773,21 @@ Item {
                         blurMax: 32
                     }
 
-                    ProgressRing {
-                        anchors.fill: parent
+                    Wavy {
+                        anchors.centerIn: parent
+                        width: parent.width + 2 * waveAmp
+                        height: width
+                        round: true
                         visible: Media.hasPosition
-                        value: Math.max(0, Math.min(1, Media.progress))
+                        value: Media.progress
+                        wavy: Media.playing
                         color: Colors.accent
                         trackColor: Qt.rgba(Colors.outline.r, Colors.outline.g,
                                             Colors.outline.b, 0.22)
                         thickness: 2.5
-                        inset: 1
+                        waveAmp: 1.8
+                        waveLength: 20
+                        period: 2400
                     }
 
                     Vinyl {

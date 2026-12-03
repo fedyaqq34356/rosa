@@ -633,36 +633,35 @@ Item {
             Behavior on thick { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             height: mc.bm(3 + 3 * track.thick, 6 + 4 * track.thick)
 
-            Rectangle {
-                anchors.fill: parent
-                radius: height / 2
-                color: Colors.alpha(Colors.fg, 0.16)
-            }
-
             RectangularShadow {
                 visible: mc.bigOn
-                opacity: mc.g
+                opacity: mc.g * 0.7
                 width: Math.max(parent.height, parent.width * seek.at)
                 height: parent.height
                 radius: height / 2
-                blur: 10 + 10 * mc.bass
-                color: Colors.alpha(mc.tint, 0.35 + 0.5 * mc.bass)
+                blur: 12 + 10 * mc.bass
+                color: Colors.alpha(mc.tint, 0.30 + 0.45 * mc.bass)
             }
 
-            Rectangle {
-                width: Math.max(parent.height, parent.width * seek.at)
-                height: parent.height
-                radius: height / 2
-                antialiasing: true
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: mc.tint }
-                    GradientStop { position: 1.0; color: Qt.lighter(mc.tint, 1.5) }
-                }
-                Behavior on width {
-                    enabled: seek.drag < 0
-                    NumberAnimation { duration: Motion.base }
-                }
+            Wavy {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: -wave.margin
+                anchors.rightMargin: -wave.margin
+                anchors.verticalCenter: parent.verticalCenter
+                id: wave
+                height: parent.height + waveAmp * 2 + 4
+                value: seek.at
+                animate: seek.drag < 0
+                animationDuration: Motion.base
+                wavy: mc.m.playing && mc.visible
+                thickness: parent.height
+                trackThickness: parent.height
+                waveAmp: mc.bm(2.2, 3.2) + mc.bass * 1.2
+                waveLength: mc.bm(20, 28)
+                period: 1800
+                color: Qt.lighter(mc.tint, 1.25)
+                trackColor: Colors.alpha(Colors.fg, 0.16)
             }
 
             MouseArea {

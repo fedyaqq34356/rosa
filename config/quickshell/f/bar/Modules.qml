@@ -153,63 +153,57 @@ Item {
 
             Tip { text: I18n.t("bar.workspaces") }
 
-            property real trailFrom: 0
-            property real trailTo: 0
-            property real lastActiveX: -1
+            property Item activeDot: null
+            property bool gooReady: false
+            readonly property real targetX: ws.activeDot ? wsRow.x + ws.activeDot.x + ws.activeDot.width / 2 : 0
+            readonly property real targetHW: ws.activeDot ? Math.max(0, ws.activeDot.width / 2 - 3.5) : 0
 
-            function markActive(centerX) {
-                if (ws.lastActiveX >= 0
-                    && Math.abs(centerX - ws.lastActiveX) > 1) {
-                    ws.trailFrom = ws.lastActiveX;
-                    ws.trailTo = centerX;
-                    trailAnim.restart();
-                }
-                ws.lastActiveX = centerX;
+            property real headX: ws.targetX
+            property real tailX: ws.targetX
+            property real headHW: ws.targetHW
+            property real tailHW: ws.targetHW
+            Behavior on headX {
+                enabled: ws.gooReady
+                NumberAnimation { duration: 340; easing.type: Easing.OutCubic }
             }
+            Behavior on tailX {
+                enabled: ws.gooReady
+                NumberAnimation { duration: 540; easing.type: Easing.InOutCubic }
+            }
+            Behavior on tailHW {
+                enabled: ws.gooReady
+                NumberAnimation { duration: 540; easing.type: Easing.InOutCubic }
+            }
+            Timer { interval: 400; running: true; onTriggered: ws.gooReady = true }
 
-            Rectangle {
-                id: trail
-                z: -1
-                height: 3
-                radius: 1.5
-                anchors.verticalCenter: parent.verticalCenter
-                opacity: 0
-                color: Colors.accent
+            property bool snapped: false
+            readonly property real gap: Math.abs(ws.headX - ws.tailX)
+            onGapChanged: {
+                if (ws.gap > 40) ws.snapped = true;
+                else if (ws.gap < 4) ws.snapped = false;
+            }
+            property real neck: ws.snapped ? 0 : 1
+            Behavior on neck { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
 
-                property real head: ws.trailTo
-                property real tail: ws.trailFrom
-
-                x: Math.min(head, tail)
-                width: Math.abs(head - tail)
-
-                SequentialAnimation {
-                    id: trailAnim
-
-                    ScriptAction {
-                        script: {
-                            trail.tail = ws.trailFrom;
-                            trail.head = ws.trailTo;
-                            trail.opacity = 0.75;
-                        }
-                    }
-
-                    ParallelAnimation {
-                        NumberAnimation {
-                            target: trail; property: "tail"
-                            to: ws.trailTo
-                            duration: 380
-                            easing.type: Easing.OutCubic
-                        }
-                        SequentialAnimation {
-                            PauseAnimation { duration: Motion.fast }
-                            NumberAnimation {
-                                target: trail; property: "opacity"; to: 0
-                                duration: 240
-                                easing.type: Easing.InCubic
-                            }
-                        }
-                    }
-                }
+            ShaderEffect {
+                id: goo
+                z: 2
+                anchors.fill: parent
+                anchors.margins: -10
+                visible: !!ws.activeDot
+                fragmentShader: Qt.resolvedUrl("../design/shaders/wsgoo.frag.qsb")
+                blending: true
+                property vector2d size: Qt.vector2d(width, height)
+                property real cy: height / 2
+                property real r: 3.5
+                property real headX: ws.headX + 10
+                property real headHW: ws.headHW
+                property real tailX: ws.tailX + 10
+                property real tailHW: ws.tailHW
+                property real goo: 3.2
+                property real neck: ws.neck
+                property real glowK: 1
+                property color color: Colors.accent
             }
 
             Row {
@@ -248,43 +242,12 @@ Item {
                         }
                         Behavior on color { ColorAnimation { duration: 200 } }
 
-                        Rectangle {
-                            id: pulse
-                            anchors.centerIn: parent
-                            width: parent.width
-                            height: parent.height
-                            radius: height / 2
-                            color: "transparent"
-                            border.width: 2
-                            border.color: wsDot.hasApp ? Colors.accentAlt : Colors.accent
-                            opacity: 0
-                            z: -1
-                        }
+                        opacity: isActive ? 0 : 1
+                        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
-                        ParallelAnimation {
-                            id: pulseAnim
-                            NumberAnimation {
-                                target: pulse; property: "scale"
-                                from: 1; to: 3.4
-                                duration: 520; easing.type: Easing.OutCubic
-                            }
-                            NumberAnimation {
-                                target: pulse; property: "opacity"
-                                from: 0.85; to: 0
-                                duration: 520; easing.type: Easing.OutCubic
-                            }
-                        }
-
-                        onIsActiveChanged: {
-                            if (!isActive) return;
-                            pulseAnim.restart();
-
-                            Qt.callLater(function () {
-                                if (!wsDot.isActive) return;
-                                const c = wsDot.mapToItem(ws, wsDot.width / 2, 0);
-                                ws.markActive(c.x);
-                            });
-                        }
+                        onIsActiveChanged: if (isActive) ws.activeDot = wsDot
+                        Component.onCompleted: if (isActive) ws.activeDot = wsDot
+                        Component.onDestruction: if (ws.activeDot === wsDot) ws.activeDot = null
 
                         MouseArea {
                             anchors.fill: parent
@@ -1318,18 +1281,11 @@ Item {
 
             Tip { text: I18n.t("barc.uptime") }
 
-            Process {
-                id: upProc
-                command: ["cat", "/proc/uptime"]
-                stdout: StdioCollector {
-                    onStreamFinished: {
-                        const s = parseFloat(this.text.trim().split(" ")[0]);
-                        if (!isFinite(s)) return;
-                        const h = Math.floor(s / 3600);
-                        const m = Math.floor((s % 3600) / 60);
-                        upRow.value = h > 0 ? h + "ч " + m + "м" : m + "м";
-                    }
-                }
+            FileView {
+                id: upFile
+                path: "/proc/uptime"
+                blockLoading: true
+                printErrors: false
             }
 
             Timer {
@@ -1337,7 +1293,14 @@ Item {
                 repeat: true
                 interval: 60000
                 triggeredOnStart: true
-                onTriggered: upProc.running = true
+                onTriggered: {
+                    upFile.reload();
+                    const s = parseFloat(upFile.text().trim().split(" ")[0]);
+                    if (!isFinite(s)) return;
+                    const h = Math.floor(s / 3600);
+                    const m = Math.floor((s % 3600) / 60);
+                    upRow.value = h > 0 ? h + "ч " + m + "м" : m + "м";
+                }
             }
 
             Glyph { text: "󰅐" }

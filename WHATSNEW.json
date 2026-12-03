@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-03",
+  "music": "whatsnew/theme.ogg",
+  "items": [
+    {"g": "󰋩", "ru": "Свой Google Lens: Super+Alt+G, выдели область, и по экрану пройдёт жидкая волна", "en": "Built-in Google Lens: Super+Alt+G, select an area and a liquid wave sweeps the screen", "video": "whatsnew/lens.mp4"},
+    {"g": "󰝚", "ru": "Прогресс трека идёт живой волной и замирает в линию на паузе", "en": "Track progress flows as a living wave and settles flat on pause"},
+    {"g": "󰍹", "ru": "Рабочие столы перетекают каплей: тянется, рвётся, собирается", "en": "Workspaces flow like a drop: it stretches, snaps and gathers", "video": "whatsnew/workspaces.mp4"},
+    {"g": "󰌾", "ru": "Экран блокировки: буквы стекают в точки, ошибка тает, вход закрывает кольцо", "en": "Lock screen: letters melt into dots, a wrong password drips away, a ring seals the unlock", "video": "whatsnew/lock.mp4"},
+    {"g": "󰔟", "ru": "Волнистые кольца у таймера и музыки, капля-лоадер вместо спиннера", "en": "Wavy rings for timers and music, a morphing drop instead of a spinner"},
+    {"g": "󰃭", "ru": "В календаре над датой встаёт солнце, выделение дня — стеклянная капля", "en": "In the calendar the sun rises over the date, the selected day is a glass drop"},
+    {"g": "󰹑", "ru": "Скриншоты можно не сохранять: Настройки → снимки экрана", "en": "Screenshots can stay clipboard-only: Settings → screenshots"},
+    {"g": "󰎈", "ru": "«Что нового» после обновления, теперь с роликами", "en": "What's new after each update, now with clips"}
+  ]
+}

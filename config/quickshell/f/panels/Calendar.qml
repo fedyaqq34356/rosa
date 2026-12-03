@@ -142,12 +142,15 @@ Scope {
             return null;
         const key = Qt.formatDate(root.sel, "yyyy-MM-dd");
         const f = (Weather.forecast || []).find(d => d.date === key);
+        const rise = f && f.rise !== undefined ? f.rise : -1;
+        const set = f && f.set !== undefined ? f.set : -1;
         if (root.sameDay(root.sel, root.today))
             return { code: Weather.code, temp: Math.round(Weather.temp),
-                     min: f ? f.min : NaN, max: f ? f.max : NaN, day: Weather.day };
+                     min: f ? f.min : NaN, max: f ? f.max : NaN, day: Weather.day,
+                     rise: rise, set: set };
         if (!f)
             return null;
-        return { code: f.code, temp: f.max, min: f.min, max: f.max, day: true };
+        return { code: f.code, temp: f.max, min: f.min, max: f.max, day: true, rise: rise, set: set };
     }
 
     readonly property color skyHue: {
@@ -201,8 +204,10 @@ Scope {
         function today(): void { root.select(root.today); }
     }
 
+    property var screenOverride: null
+
     HyprlandFocusGrab {
-        active: root.shown
+        active: root.shown && !root.screenOverride
         windows: [win]
         onCleared: root.close()
     }
@@ -211,9 +216,9 @@ Scope {
         WlrLayershell.namespace: "qs-calendar"
         id: win
 
-        screen: Focus.screen
+        screen: root.screenOverride || Focus.screen
         visible: root.shown || drip.living
-        focusable: true
+        focusable: !root.screenOverride
 
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: -1
@@ -284,6 +289,93 @@ Scope {
                     radius: 45
                     blur: 70
                     color: Colors.alpha(Colors.accent, 0.20 + 0.06 * (root.shown ? Math.sin(Phase.ts * 0.5) : 0))
+                }
+
+                Item {
+                    id: sunArc
+                    readonly property bool has: root.sky !== null && root.sky.rise >= 0 && root.sky.set > root.sky.rise
+                    readonly property bool isToday: root.sameDay(root.sel, root.today)
+                    readonly property real now: clock.date.getHours() * 60 + clock.date.getMinutes()
+                    readonly property real goal: !sunArc.has ? 0
+                        : !sunArc.isToday ? 0.5
+                        : Math.max(0, Math.min(1, (sunArc.now - root.sky.rise) / (root.sky.set - root.sky.rise)))
+                    readonly property bool up: sunArc.has && (!sunArc.isToday || (sunArc.now >= root.sky.rise && sunArc.now <= root.sky.set))
+                    property real t: 0
+                    x: dayNum.x - 16
+                    y: dayNum.y + 4
+                    width: dayNum.width + 32
+                    height: dayNum.height - 10
+                    onWidthChanged: arcPaint.requestPaint()
+                    onHeightChanged: arcPaint.requestPaint()
+                    opacity: sunArc.has ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 500 } }
+
+                    function px(t) { return 10 + (sunArc.width - 20) * t; }
+                    function py(t) { return sunArc.height - 14 - (sunArc.height - 26) * Math.sin(Math.PI * t); }
+
+                    function run() {
+                        sunRun.stop();
+                        sunArc.t = 0;
+                        sunRun.to = sunArc.goal;
+                        sunRun.start();
+                    }
+                    onGoalChanged: if (!sunRun.running) sunArc.t = sunArc.goal
+                    NumberAnimation {
+                        id: sunRun
+                        target: sunArc; property: "t"
+                        duration: 1500; easing.type: Easing.InOutCubic
+                    }
+                    Connections {
+                        target: root
+                        function onShownChanged() { if (root.shown) sunArc.run(); }
+                        function onSelChanged() { if (root.shown) sunArc.run(); }
+                    }
+
+                    Canvas {
+                        id: arcPaint
+                        anchors.fill: parent
+                        onPaint: {
+                            const ctx = getContext("2d");
+                            ctx.reset();
+                            ctx.setLineDash([2, 5]);
+                            ctx.lineWidth = 1.5;
+                            ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.16);
+                            ctx.beginPath();
+                            for (let i = 0; i <= 64; i++) {
+                                const t = i / 64;
+                                if (i === 0) ctx.moveTo(sunArc.px(t), sunArc.py(t));
+                                else ctx.lineTo(sunArc.px(t), sunArc.py(t));
+                            }
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.10);
+                            ctx.beginPath();
+                            ctx.moveTo(2, sunArc.height - 14);
+                            ctx.lineTo(sunArc.width - 2, sunArc.height - 14);
+                            ctx.stroke();
+                        }
+                        Component.onCompleted: requestPaint()
+                    }
+
+                    RectangularShadow {
+                        x: sunArc.px(sunArc.t) - 15
+                        y: sunArc.py(sunArc.t) - 15
+                        width: 30
+                        height: 30
+                        radius: 15
+                        blur: 22
+                        color: Colors.alpha("#ffc86b", sunArc.up ? 0.75 : 0.15)
+                    }
+                    Rectangle {
+                        x: sunArc.px(sunArc.t) - 6
+                        y: sunArc.py(sunArc.t) - 6
+                        width: 12
+                        height: 12
+                        radius: 6
+                        color: sunArc.up ? "#ffd58a" : Qt.rgba(1, 1, 1, 0.3)
+                        Behavior on color { ColorAnimation { duration: 400 } }
+                    }
                 }
 
                 RollText {
@@ -451,13 +543,11 @@ Scope {
                                 border.width: 1.5
                                 border.color: row.done ? Colors.good : Colors.alpha(Colors.warn, 0.8)
                                 Behavior on color { ColorAnimation { duration: 220 } }
-                                Text {
-                                    anchors.centerIn: parent
-                                    visible: row.done
-                                    text: "󰄬"
+                                CheckMark {
+                                    anchors.fill: parent
+                                    checked: row.done
                                     color: "black"
-                                    font.family: Fonts.glyph
-                                    font.pixelSize: Fonts.small
+                                    thickness: 2
                                 }
                             }
 
@@ -844,6 +934,32 @@ Scope {
                         hoverAlpha: 0.92
                         strokeAlpha: 0
                         visible: gridArea.selCell >= 0
+                    }
+
+                    Item {
+                        visible: gridArea.selCell >= 0
+                        x: leadX.value - 21
+                        y: leadY.value - 21
+                        width: 42
+                        height: 42
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 16
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.35)
+                        }
+                        Rectangle {
+                            x: 6
+                            y: 3
+                            width: parent.width - 12
+                            height: parent.height * 0.42
+                            radius: height / 2
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.42) }
+                                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                            }
+                        }
                     }
 
                     Item {

@@ -117,19 +117,23 @@ Rectangle {
         anchors.centerIn: parent
         text: button.glyph
         color: Prefs.apple ? Colors.fg : hover.hovered ? button.tint : Colors.fgDim
-        opacity: Prefs.apple ? 1 : hover.hovered ? 1 : 0.7
+        opacity: (Prefs.apple ? 1 : hover.hovered ? 1 : 0.7) * (button.spinning ? 0 : 1)
+        scale: button.spinning ? 0.5 : 1
         font.family: button.mono
         font.pixelSize: Fonts.medium
 
         Behavior on color { ColorAnimation { duration: Motion.fast } }
-        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+    }
 
-        RotationAnimation on rotation {
-            running: button.spinning
-            loops: Animation.Infinite
-            paused: running && Stage.gaming
-            from: 0; to: 360; duration: 1100
-        }
+    MorphLoader {
+        anchors.centerIn: parent
+        width: 24
+        height: 24
+        running: button.spinning
+        glow: 0.6
+        color: Prefs.apple ? Colors.fg : button.tint
     }
 
     Rectangle {
