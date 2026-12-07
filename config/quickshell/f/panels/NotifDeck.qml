@@ -233,11 +233,11 @@ Scope {
             property real shownH: drip.wantH
             Behavior on shownH { NumberAnimation { duration: 480; easing.type: Easing.InOutCubic } }
 
-            readonly property real bw: Motion.mix(drip.isleW * 0.42, drip.cardW, drip.g)
+            readonly property real bw: Motion.mix(drip.isleW * 0.42, drip.cardW, Math.pow(drip.g, 1.7))
                                        * (1 + 0.05 * Math.abs(lean.value))
-            readonly property real bh: Motion.mix(18, drip.shownH, drip.g)
+            readonly property real bh: Motion.mix(6, drip.shownH, Math.pow(drip.g, 1.35))
                                        * (1 - 0.03 * Math.abs(lean.value))
-            readonly property real by: Motion.mix(drip.base - 16, drip.base + 12, drip.g)
+            readonly property real by: Motion.mix(drip.base - 14, drip.base + 12, drip.g)
             readonly property real bx: drip.cx - drip.bw / 2 + 18 * lean.value
 
             ArtTint {
@@ -275,10 +275,10 @@ Scope {
                 Item {
                     property bool isBlob: true
                     width: Math.min(drip.isleW - 44, 260)
-                    height: 8
+                    height: 10
                     x: drip.cx - width / 2 - host.x
-                    y: drip.base - 8 - host.y
-                    visible: drip.g > 0.005
+                    y: drip.base - 11 - host.y
+                    visible: drip.g > 0.02
                 }
 
                 Item {
@@ -287,7 +287,7 @@ Scope {
                     height: drip.bh
                     x: drip.bx - host.x
                     y: drip.by - host.y
-                    visible: drip.g > 0.005
+                    visible: drip.g > 0.02
                 }
 
                 Repeater {
@@ -322,7 +322,7 @@ Scope {
             Blobs {
                 id: goo
                 host: host
-                fuse: 22
+                fuse: 26
                 corner: 28
                 stroke: 0
                 shadow: false
@@ -331,7 +331,7 @@ Scope {
                 hoverColor: "black"
                 hoverAlpha: 1
                 strokeAlpha: 0
-                visible: count > 0 && drip.g > 0.005
+                visible: count > 0 && drip.g > 0.02
             }
 
             ClippingRectangle {

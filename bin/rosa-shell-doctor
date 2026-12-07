@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+PKG_URL="https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git"
+BUILD="${XDG_CACHE_HOME:-$HOME/.cache}/rosa/build"
+
+built_qt() {
+    local bin
+    bin=$(command -v quickshell 2>/dev/null) || return 1
+    LC_ALL=C tr -c '[:print:]' '\n' < "$bin" | grep -E '^6\.[0-9]+\.[0-9]+$' | head -n1
+    return 0
+}
+
+runtime_qt() {
+    pacman -Q qt6-declarative 2>/dev/null | awk '{ sub(/-.*/, "", $2); print $2 }'
+}
+
+status() {
+    local b r
+    b=$(built_qt) || { echo "missing"; return 0; }
+    r=$(runtime_qt)
+    if [[ -z "$b" || -z "$r" ]]; then
+        echo "unknown"
+    elif [[ "$b" == "$r" ]]; then
+        echo "ok $b"
+    else
+        echo "mismatch $b $r"
+    fi
+}
+
+declare -A MIRROR_SHA=(
+    [0.3.2]=946a27e2a276917a03c1079e5c60971af84ece73088c3661dee455d92eb420f7
+)
+
+use_mirror_if_down() {
+    local ver sum
+    ver=$(grep -m1 '^pkgver=' PKGBUILD | cut -d= -f2)
+    curl -fsIL --max-time 20 -o /dev/null \
+        "https://git.outfoxxed.me/quickshell/quickshell/archive/v$ver.tar.gz" && return 0
+    sum="${MIRROR_SHA[$ver]:-}"
+    if [[ -z "$sum" ]]; then
+        echo "git.outfoxxed.me is down and no pinned mirror checksum exists for $ver, try again later"
+        return 1
+    fi
+    echo "git.outfoxxed.me is down, taking the source from the GitHub mirror"
+    sed -i \
+        -e 's|^source=.*|source=("$_archive.tar.gz::https://github.com/quickshell-mirror/quickshell/archive/refs/tags/v$pkgver.tar.gz")|' \
+        -e "s|^sha256sums=.*|sha256sums=('$sum')|" \
+        -e 's|cd "\$pkgname"$|cd "$pkgname-$pkgver"|' \
+        PKGBUILD
+}
+
+fix() {
+    local s
+    s=$(status)
+    case "$s" in
+    ok*)
+        echo "quickshell matches Qt (${s#ok }), nothing to do"
+        return 0
+        ;;
+    missing)
+        echo "quickshell is not installed, installing it with pacman"
+        sudo pacman -S --needed --noconfirm quickshell || return 1
+        s=$(status)
+        [[ "$s" == ok* ]] && return 0
+        ;;
+    esac
+
+    echo "quickshell was built for another Qt ($s), rebuilding the official package locally"
+    sudo pacman -S --needed --noconfirm base-devel git || return 1
+
+    rm -rf "$BUILD/quickshell"
+    mkdir -p "$BUILD"
+    git clone --depth 1 "$PKG_URL" "$BUILD/quickshell" || return 1
+
+    (
+        cd "$BUILD/quickshell" || exit 1
+        use_mirror_if_down || exit 1
+        makepkg -s -f --noconfirm --needed || exit 1
+        shopt -s nullglob
+        pkgs=(quickshell-[0-9]*.pkg.tar.zst)
+        ((${#pkgs[@]})) || exit 1
+        sudo pacman -U --noconfirm "${pkgs[@]}"
+    ) || return 1
+
+    rm -rf "$BUILD/quickshell"
+    s=$(status)
+    echo "after rebuild: $s"
+    [[ "$s" == ok* ]] || return 1
+
+    if pgrep -x quickshell >/dev/null; then
+        pkill -x quickshell
+        sleep 1
+        pgrep -x quickshell >/dev/null || \
+            QS_NO_RELOAD_POPUP=1 setsid -f quickshell -n -c f >/dev/null 2>&1
+    fi
+    return 0
+}
+
+case "${1:-status}" in
+status) status ;;
+check) [[ "$(status)" == mismatch* ]] && exit 1 || exit 0 ;;
+fix) fix ;;
+*)
+    echo "usage: rosa-shell-doctor [status|check|fix]" >&2
+    exit 2
+    ;;
+esac

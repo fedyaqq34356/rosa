@@ -12,6 +12,7 @@ Singleton {
     property real bytes: 0
     property int files: 0
     property bool busy: false
+    property bool shellFix: false
 
     readonly property string script: Quickshell.env("HOME") + "/.local/bin/rosa-update"
 
@@ -29,6 +30,8 @@ Singleton {
     }
 
     function size() {
+        if (root.shellFix && root.commits === 0)
+            return Prefs.language === "ru" ? "починка" : "fix";
         const b = root.bytes;
         if (b >= 1048576)
             return (b / 1048576).toFixed(1) + " MB";
@@ -48,6 +51,7 @@ Singleton {
                     root.bytes = r.bytes || 0;
                     root.files = r.files || 0;
                     root.available = !!r.available;
+                    root.shellFix = !!r.shell;
                 } catch (e) {
                     root.available = false;
                 }

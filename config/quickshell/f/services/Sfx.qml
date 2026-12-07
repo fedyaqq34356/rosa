@@ -136,10 +136,19 @@ Singleton {
     function usage()        { root.play(root.serp + "quickactions/usage.wav", root.uiLevel, 200); }
     function tip()          { root.play(root.serp + "tutorial/tip.wav", root.uiLevel, 300); }
 
+    readonly property var tones: ["Dew", "Glass", "Pebble", "Bloom", "Hush"]
+
     function notify() {
-        root.play(root.serp + "notifications/" + Prefs.notifySound + ".wav",
-                  root.alertLevel, 350);
+        const n = Prefs.notifySound;
+        const path = root.tones.indexOf(n) >= 0
+            ? root.dir + "tones/" + n + ".wav"
+            : root.serp + "notifications/" + n + ".wav";
+        root.play(path, root.alertLevel, 350);
     }
+
+    Component.onCompleted: Quickshell.execDetached(["sh", "-c",
+        '[ -f "$1/tones/Hush.wav" ] || python3 "$HOME/.config/hypr/scripts/theme/gen-rosa-tones.py" >/dev/null 2>&1',
+        "sh", root.dir.replace(/\/$/, "")])
 
     readonly property string alarmDir: root.dir + "timer/"
 

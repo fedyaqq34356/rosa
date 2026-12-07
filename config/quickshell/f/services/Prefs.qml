@@ -15,6 +15,7 @@ Singleton {
     readonly property string fontDisplay: adapter.fontDisplay
     readonly property string design: adapter.design === undefined ? "native" : adapter.design
     readonly property bool apple: root.design === "apple"
+    readonly property bool islandMorph: adapter.islandMorph === undefined ? true : adapter.islandMorph
     readonly property string weatherPlace: adapter.weatherPlace
     readonly property bool weatherEnabled:
         adapter.weatherEnabled === undefined ? true : adapter.weatherEnabled
@@ -24,7 +25,15 @@ Singleton {
     readonly property bool shotSave: adapter.shotSave === undefined ? true : adapter.shotSave
     readonly property string wallTransition: adapter.wallTransition || "pour"
     onShotSaveChanged: root.syncShot()
-    onLoadedChanged: if (root.loaded) root.syncShot()
+    onLoadedChanged: if (root.loaded) { root.syncShot(); root.syncPhysics(); }
+    readonly property bool liveWall: adapter.liveWall === true
+    readonly property bool windowPhysics: adapter.windowPhysics === undefined ? true : adapter.windowPhysics
+    onWindowPhysicsChanged: root.syncPhysics()
+    function syncPhysics() {
+        Quickshell.execDetached(["sh", "-c",
+            'd="$HOME/.config/rosa"; mkdir -p "$d" && printf %s "$1" > "$d/physics"',
+            "sh", root.windowPhysics ? "1" : "0"]);
+    }
     function syncShot() {
         Quickshell.execDetached(["sh", "-c",
             'd="${XDG_STATE_HOME:-$HOME/.local/state}/f"; mkdir -p "$d" && printf %s "$1" > "$d/shot-save"',
@@ -100,9 +109,12 @@ Singleton {
             property bool sfxEnabled: true
             property real sfxVolume: 0.55
             property string notifySound: "Sine"
+            property bool windowPhysics: true
+            property bool liveWall: false
             property string language: "en"
             property string fontDisplay: "Adwaita Sans"
             property string design: "native"
+            property bool islandMorph: true
             property string weatherPlace: ""
             property bool weatherEnabled: true
             property bool shotSave: true

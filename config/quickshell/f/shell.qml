@@ -9,7 +9,6 @@ import "root:/desk"
 import "root:/overlays"
 import "root:/panels"
 import "root:/services"
-import "root:/gtavi"
 
 ShellRoot {
     id: root
@@ -67,6 +66,7 @@ ShellRoot {
     LazyLoader { id: overviewL; Overview {} }
     LazyLoader { id: notifCenterL; loading: true; NotifCenter {} }
     LazyLoader { id: filesL; Files {} }
+    LazyLoader { id: explorerL; loading: true; Explorer {} }
     LazyLoader { id: printL; PrintPanel {} }
     LazyLoader { id: mediaL; MediaPanel {} }
     LazyLoader { id: calendarL; loading: true; Calendar {} }
@@ -230,6 +230,11 @@ ShellRoot {
     }
 
     LazyLoader {
+        active: Prefs.liveWall
+        LiveWall {}
+    }
+
+    LazyLoader {
         id: deskLoader
         active: Prefs.widgetsEnabled
         Desk {}
@@ -282,14 +287,6 @@ ShellRoot {
 
     readonly property int notesOpen: Notes.count
 
-    GtaVI { id: gtavi }
-
-    GlobalShortcut {
-        appid: "quickshell"
-        name: "gtavi"
-        onPressed: gtavi.toggle()
-    }
-
     GlobalShortcut {
         appid: "quickshell"
         name: "launcher"
@@ -322,6 +319,12 @@ ShellRoot {
         appid: "quickshell"
         name: "files"
         onPressed: panelDo(filesL, p => p.toggle())
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "explorer"
+        onPressed: panelDo(explorerL, p => p.toggle())
     }
 
     GlobalShortcut {

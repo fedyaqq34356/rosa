@@ -201,6 +201,7 @@ Scope {
             PanelWindow {
                 id: win
                 WlrLayershell.namespace: "qs-speed"
+                WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
                 screen: root.screenOverride || Focus.screen
 
@@ -274,9 +275,8 @@ Scope {
                     onClicked: root.close()
                 }
 
-                Rectangle {
+                IsleScrim {
                     anchors.fill: parent
-                    color: "black"
                     opacity: root.shown ? 0.22 : 0
                     Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
                 }

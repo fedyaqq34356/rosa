@@ -19,6 +19,9 @@ Scope {
     property var pickedTop: null
 
     readonly property real g: Math.max(0, life.value)
+    property bool gulped: true
+    Component.onDestruction: IslandBus.reachFrom(root, 0, 0)
+    onGChanged: { IslandBus.reachFrom(root, root.cardW, root.g); if (!root.shown && !root.gulped && root.g < 0.1) { root.gulped = true; Emergence.swallow(); } }
     readonly property bool alive: root.shown || life.value > 0.004
     readonly property bool holding: !root.shown && life.value > 0.14
 
@@ -58,7 +61,7 @@ Scope {
         target: 0
         response: 0.74
         damping: 0.95
-        closeMs: 480
+        closeMs: 640
         softClose: true
     }
 
@@ -148,6 +151,8 @@ Scope {
     function close()  { root.frozen = root.windows; root.shown = false; }
 
     onShownChanged: {
+        if (root.shown)
+            root.gulped = false;
         Sfx.panel(root.shown);
         if (root.shown) {
             root.filter = "";
@@ -305,7 +310,7 @@ Scope {
 
                 readonly property real bw: Motion.mix(stage.isleW * 0.36, stage.bodyW, stage.spread)
                                            * (1 + 0.025 * Math.abs(stage.stretch))
-                readonly property real bh: Motion.mix(16, stage.shownH, stage.pour)
+                readonly property real bh: Motion.mix(6, stage.shownH, stage.pour)
                                            * (1 - 0.02 * Math.abs(stage.stretch))
                 readonly property real by: Motion.mix(stage.base - 14, stage.base + 14, root.ease(0, 0.5, stage.g))
                 readonly property real bx: stage.cx - stage.bw / 2 + 16 * stage.stretch
@@ -348,10 +353,10 @@ Scope {
                         id: twin
                         property bool isBlob: true
                         width: Math.max(24, Math.min(stage.isleW - 44, 300))
-                        height: 8
+                        height: 10
                         x: stage.cx - width / 2 - host.x
-                        y: stage.base - 8 - host.y
-                        visible: stage.g > 0.005
+                        y: stage.base - 11 - host.y
+                        visible: stage.g > 0.02
                     }
 
                     Item {
@@ -361,7 +366,7 @@ Scope {
                         height: stage.bh
                         x: stage.bx - host.x
                         y: stage.by - host.y
-                        visible: stage.g > 0.005
+                        visible: stage.g > 0.02
                     }
                 }
 
@@ -374,7 +379,7 @@ Scope {
                 Blobs {
                     id: goo
                     host: host
-                    fuse: 24
+                    fuse: 26
                     corner: 34
                     stroke: 0
                     shadow: false
@@ -383,7 +388,7 @@ Scope {
                     hoverColor: "black"
                     hoverAlpha: 1
                     strokeAlpha: 0
-                    visible: count > 0 && stage.g > 0.005
+                    visible: count > 0 && stage.g > 0.02
                 }
 
                 FocusScope {

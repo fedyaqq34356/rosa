@@ -166,9 +166,8 @@ Scope {
                 anchors.centerIn: parent
                 width: row.width
                 height: row.height
-                opacity: root.p
-                scale: 0.94 + 0.06 * root.p
-                transform: Translate { y: 18 * (1 - root.p) }
+                opacity: Math.min(1, root.p * 2.4)
+                transform: IsleSink { k: root.p; fallbackX: stage.width / 2; offX: group.x; offY: group.y }
 
                 Rectangle {
                     id: glow

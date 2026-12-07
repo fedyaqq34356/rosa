@@ -8,6 +8,10 @@ require("cfg.rules")
 require("cfg.motion")
 require("cfg.startup")
 
+if not v.serezha then
+    pcall(require, "cfg.physics")
+end
+
 if v.serezha then
     require("cfg.serezha")
 end

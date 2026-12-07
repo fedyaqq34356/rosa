@@ -14,7 +14,7 @@ Item {
     property bool cache: true
     property real cornerTo: em.card && em.card.radius !== undefined ? em.card.radius : Shape.modal
 
-    readonly property bool on: Prefs.apple
+    readonly property bool on: Prefs.apple || Prefs.islandMorph
 
     anchors.fill: parent
 
@@ -36,7 +36,7 @@ Item {
         enabled: em.on
         response: 0.44
         damping: 0.86
-        closeMs: 380
+        closeMs: 720
         softClose: true
         target: em.open ? 1 : (em.leaving ? 1 : 0)
     }
@@ -46,7 +46,7 @@ Item {
         enabled: em.on
         response: 0.60
         damping: 0.86
-        closeMs: 340
+        closeMs: 660
         softClose: true
         target: em.go ? 1 : 0
     }
@@ -107,7 +107,15 @@ Item {
     readonly property real cardOpacity: em.reveal
     property bool revealStarted: false
 
+    property bool gulped: true
     onGChanged: {
+        IslandBus.reachFrom(em, em.on ? em.fw : 0, em.g);
+        if (em.on && !em.open && !em.gulped && em.g < 0.1) {
+            em.gulped = true;
+            Emergence.swallow();
+        }
+        if (em.open)
+            em.gulped = false;
         if (em.on && em.open && !em.revealStarted && em.g >= 0.7) {
             em.revealStarted = true;
             revealOut.stop();
@@ -126,8 +134,8 @@ Item {
     NumberAnimation {
         id: revealOut
         target: em; property: "reveal"
-        to: 0; duration: 300
-        easing.type: Easing.InQuad
+        to: 0; duration: 560
+        easing.type: Easing.InCubic
     }
 
     readonly property bool revealing: em.cardOpacity < 0.99 || em.pour < 0.999
@@ -227,7 +235,10 @@ Item {
 
     readonly property bool watching: em.on && (em.open || em.living)
     onWatchingChanged: IslandBus.watch += em.watching ? 1 : -1
-    Component.onDestruction: if (em.watching) IslandBus.watch -= 1
+    Component.onDestruction: {
+        if (em.watching) IslandBus.watch -= 1;
+        IslandBus.reachFrom(em, 0, 0);
+    }
 
     readonly property real ax: em.isleCx
     readonly property real ay: em.isleBottom - 6

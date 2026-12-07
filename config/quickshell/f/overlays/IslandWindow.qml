@@ -64,11 +64,20 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: 320
+    readonly property real holdK: win.lead && IslandBus.holdOwner !== null ? IslandBus.holdK : 0
+    readonly property bool holding: win.lead && IslandBus.holdOwner !== null
+    readonly property real holdC: win.holding ? Math.max(0, Math.min(1, IslandBus.holdTone * 1.6)) : 0
+    readonly property bool bare: win.holdK > 0.01
+    readonly property real fillA: Motion.mix(IslandConfig.s("fill") / 100, 1, win.holdC)
+    readonly property color fillC: Qt.rgba(win.bodyColor.r * (1 - win.holdC),
+                                           win.bodyColor.g * (1 - win.holdC),
+                                           win.bodyColor.b * (1 - win.holdC), 1)
+    implicitHeight: win.holding
+        ? Math.max(320, Math.ceil((IslandBus.holdMax + stage.gap + 140) / 100) * 100) : 320
 
     exclusiveZone: -1
     color: "transparent"
-    mask: Region { item: stage }
+    mask: Region { item: win.holding ? holdMask : stage }
 
     property bool pointerIn: false
     property bool hovering: false
@@ -475,6 +484,14 @@ PanelWindow {
         restoreMode: Binding.RestoreNone
     }
 
+    Binding {
+        target: IslandBus
+        property: "restW"
+        value: surface.preW
+        when: win.lead
+        restoreMode: Binding.RestoreNone
+    }
+
     FrameAnimation {
         running: ((win.seeking || seek.running)
                   && IslandBus.searchScreen === win.modelData.name)
@@ -486,6 +503,7 @@ PanelWindow {
             IslandBus.isleY = r.y;
             IslandBus.isleW = q.x - r.x;
             IslandBus.isleH = q.y - r.y;
+            IslandBus.isleR = surface.corner;
             IslandBus.isleScreen = win.modelData.name;
         }
     }
@@ -611,6 +629,25 @@ PanelWindow {
     }
 
     MorphSpring {
+        id: gulp
+        springBack: true
+        response: 0.36
+        damping: 0.5
+        epsilon: 0.002
+        target: 0
+    }
+    Timer { id: gulpHold; interval: 120; onTriggered: gulp.target = 0 }
+    Connections {
+        target: Emergence
+        function onSwallowed() {
+            if (!win.mine)
+                return;
+            gulp.target = 1;
+            gulpHold.restart();
+        }
+    }
+
+    MorphSpring {
         id: squash
         springBack: true
         response: Motion.isleSquashResponse
@@ -635,6 +672,7 @@ PanelWindow {
         Math.min(1, IslandConfig.s("borderAlpha") / 100
                     + (win.hearing ? 0.10 + 0.85 * win.beat : 0)
                     + (win.voicing ? 0.12 + 0.85 * voice.value : 0))
+        * (1 - win.holdC)
 
     readonly property bool voicing:
         IslandConfig.s("micRim") && win.mine && win.visible
@@ -651,7 +689,7 @@ PanelWindow {
     }
 
     readonly property bool magnetOn:
-        IslandConfig.s("magnet") && win.mine && win.visible && !win.wide
+        IslandConfig.s("magnet") && win.mine && win.visible && !win.wide && !win.holding
         && !win.blocked && !win.asleep
     property bool near: false
 
@@ -962,10 +1000,10 @@ PanelWindow {
             corner: Math.min(18, stage.pillH / 2)
             stroke: 0
             shadow: false
-            fillColor: win.bodyColor
-            fillAlpha: IslandConfig.s("fill") / 100
-            hoverColor: win.bodyColor
-            hoverAlpha: IslandConfig.s("fill") / 100
+            fillColor: win.fillC
+            fillAlpha: win.fillA
+            hoverColor: win.fillC
+            hoverAlpha: win.fillA
             strokeAlpha: 0
         }
 
@@ -1168,10 +1206,10 @@ PanelWindow {
             corner: Math.min(18, stage.pillH / 2)
             stroke: 0
             shadow: false
-            fillColor: win.bodyColor
-            fillAlpha: IslandConfig.s("fill") / 100
-            hoverColor: win.bodyColor
-            hoverAlpha: IslandConfig.s("fill") / 100
+            fillColor: win.fillC
+            fillAlpha: win.fillA
+            hoverColor: win.fillC
+            hoverAlpha: win.fillA
             strokeAlpha: 0
         }
 
@@ -1332,14 +1370,14 @@ PanelWindow {
                 origin.x: stage.width / 2
                 origin.y: stage.height / 2
                 xScale: 1 + stage.jelly + Motion.isleSquashX * squash.value
-                        + 0.016 * magP.value
+                        + 0.016 * magP.value + 0.11 * gulp.value
                 yScale: 1 - stage.jelly * Motion.isleJellyCross
                         - Motion.isleSquashY * squash.value
-                        + 0.03 * magP.value
+                        + 0.03 * magP.value - 0.14 * gulp.value
             },
             Translate {
                 x: win.shakeX + drift.value * 9 + magX.value
-                y: magY.value
+                y: magY.value + 2.5 * gulp.value
             }
         ]
 
@@ -1416,7 +1454,7 @@ PanelWindow {
             offset.y: 2 + 4 * morph.value
             color: Colors.alpha(win.tint, Math.min(0.9, aura.power))
             visible: IslandConfig.s("glow") && aura.power > 0.005
-            opacity: birth.value * (1 - IslandBus.veil)
+            opacity: birth.value * (1 - IslandBus.veil) * (1 - Math.min(1, win.holdK * 4))
 
             Behavior on color { ColorAnimation { duration: Motion.slow } }
         }
@@ -1517,10 +1555,10 @@ PanelWindow {
                 corner: 6
                 stroke: 0
                 shadow: false
-                fillColor: win.bodyColor
-                fillAlpha: IslandConfig.s("fill") / 100
-                hoverColor: win.bodyColor
-                hoverAlpha: IslandConfig.s("fill") / 100
+                fillColor: win.fillC
+                fillAlpha: win.fillA
+                hoverColor: win.fillC
+                hoverAlpha: win.fillA
                 strokeAlpha: 0
             }
         }
@@ -1532,14 +1570,14 @@ PanelWindow {
             fuse: Math.max(6, stage.gapPx * 1.2)
             corner: surface.corner
             stroke: IslandConfig.s("borderAlpha") > 0 || win.hearing || win.voicing ? 1.5 : 0
-            shadow: IslandConfig.s("shadow")
+            shadow: IslandConfig.s("shadow") && !win.bare
             shadowColor: IslandConfig.s("tintShadow")
                 ? Colors.alpha(Qt.darker(win.tint, 1.8), 0.40)
                 : Qt.rgba(0, 0, 0, 0.32)
-            fillColor: win.bodyColor
-            fillAlpha: IslandConfig.s("fill") / 100
-            hoverColor: win.bodyColor
-            hoverAlpha: IslandConfig.s("fill") / 100
+            fillColor: win.fillC
+            fillAlpha: win.fillA
+            hoverColor: win.fillC
+            hoverAlpha: win.fillA
             strokeColor: win.tint
             strokeAlpha: win.edgeAlpha
         }
@@ -1548,7 +1586,8 @@ PanelWindow {
             id: surface
 
             readonly property real bareW:
-                Motion.mix(pillWidth.value, wideSpan.value, morph.value)
+                Motion.mix(pillWidth.value + (win.mine ? IslandBus.reach : 0),
+                           wideSpan.value, morph.value)
             readonly property real bareH:
                 Motion.mix(stage.pillH, wideTall.value, morph.value)
             readonly property real seekW:
@@ -1557,14 +1596,24 @@ PanelWindow {
                 Motion.mix(surface.bareH, IslandBus.searchH + findGrow.value, seek.value)
 
             readonly property real dot: Math.max(doze.value, fold.value)
-            width: Math.round(Motion.mix(
+            readonly property real preW: Motion.mix(
                 Motion.mix(stage.pillH, surface.seekW, birth.value),
-                Motion.isleDozeSize, surface.dot))
-            height: Math.round(Motion.mix(surface.seekH,
-                                          Motion.isleDozeSize, surface.dot))
+                Motion.isleDozeSize, surface.dot)
+            readonly property real preH: Motion.mix(surface.seekH,
+                                                    Motion.isleDozeSize, surface.dot)
+            width: Math.round(Math.max(surface.preH, Motion.mix(surface.preW, IslandBus.holdW, win.holdK)))
+            height: Math.round(Math.max(Motion.isleDozeSize, Motion.mix(surface.preH, IslandBus.holdH, win.holdK)))
 
             readonly property real corner:
-                Math.min(IslandConfig.s("radius"), surface.height / 2)
+                Math.min(Motion.mix(IslandConfig.s("radius"), IslandBus.holdR,
+                                    Math.max(0, Math.min(1, win.holdK))),
+                         surface.height / 2)
+
+            Item {
+                id: holdMask
+                width: parent.width
+                height: Math.min(parent.height, stage.pillH)
+            }
 
             property bool isBlob: true
 
@@ -1578,14 +1627,14 @@ PanelWindow {
                 visible: !IslandConfig.s("goo") || goo.count <= 0
                 radius: surface.corner
                 antialiasing: true
-                color: Colors.alpha(win.bodyColor, IslandConfig.s("fill") / 100)
+                color: Colors.alpha(win.fillC, win.fillA)
                 border.width: IslandConfig.s("borderAlpha") > 0 || win.hearing || win.voicing ? 1.5 : 0
                 border.color: Colors.alpha(win.tint, win.edgeAlpha)
 
                 Behavior on color { ColorAnimation { duration: Motion.base } }
                 Behavior on border.color { ColorAnimation { duration: Motion.base } }
 
-                layer.enabled: IslandConfig.s("shadow")
+                layer.enabled: IslandConfig.s("shadow") && !win.bare
                 layer.effect: MultiEffect {
                     shadowEnabled: true
                     shadowColor: IslandConfig.s("tintShadow")
@@ -1602,7 +1651,7 @@ PanelWindow {
 
             Sheen {
                 anchors.fill: parent
-                visible: IslandConfig.s("sheen")
+                visible: IslandConfig.s("sheen") && !win.bare
                 radius: surface.corner
                 border: false
                 grain: false
@@ -1611,6 +1660,7 @@ PanelWindow {
 
             IslandRim {
                 anchors.fill: parent
+                visible: !win.bare
                 radius: surface.corner
                 thickness: IslandConfig.s("rimWidth")
                 tint: win.tint
@@ -2080,6 +2130,7 @@ PanelWindow {
                 IslandPill {
                     id: pill
                     anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -(surface.height - surface.preH) / 2
                     width: Math.max(0, surface.width - 26)
                     height: stage.pillH
                     maxWidth: pillWidth.target
@@ -2766,7 +2817,7 @@ PanelWindow {
                 visible: !IslandConfig.s("goo") || goo.count <= 0
                 radius: height / 2
                 antialiasing: true
-                color: Colors.alpha(win.bodyColor, IslandConfig.s("fill") / 100)
+                color: Colors.alpha(win.fillC, win.fillA)
                 border.width: IslandConfig.s("borderAlpha") > 0 ? 1 : 0
                 border.color: Colors.alpha(win.tint,
                                            IslandConfig.s("borderAlpha") / 100)
@@ -2859,7 +2910,7 @@ PanelWindow {
                 visible: !IslandConfig.s("goo") || goo.count <= 0
                 radius: height / 2
                 antialiasing: true
-                color: Colors.alpha(win.bodyColor, IslandConfig.s("fill") / 100)
+                color: Colors.alpha(win.fillC, win.fillA)
                 border.width: IslandConfig.s("borderAlpha") > 0 ? 1 : 0
                 border.color: Colors.alpha(win.tint,
                                            IslandConfig.s("borderAlpha") / 100)

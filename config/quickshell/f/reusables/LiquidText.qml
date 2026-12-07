@@ -14,6 +14,10 @@ Row {
     property real overshoot: 0
     property real melt: 0.17
 
+    property int cells: 0
+    onTextChanged: root.cells = Math.max(root.cells, root.text.length)
+    Component.onCompleted: root.cells = Math.max(root.cells, root.text.length)
+
     TextMetrics {
         id: metrics
         font.family: root.family
@@ -24,7 +28,7 @@ Row {
     }
 
     Repeater {
-        model: root.text.length
+        model: root.cells
 
         Item {
             id: cell
@@ -41,7 +45,8 @@ Row {
                 font.weight: root.weight
                 text: cell.ch
             }
-            width: cell.digit ? metrics.width : Math.max(1, own.advanceWidth)
+            visible: cell.index < root.text.length
+            width: !cell.visible ? 0 : cell.digit ? metrics.width : Math.max(1, own.advanceWidth)
             height: metrics.height * 1.25
 
             readonly property real pad: Math.ceil(root.pixelSize * root.melt) + 2

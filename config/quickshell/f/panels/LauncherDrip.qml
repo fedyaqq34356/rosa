@@ -64,7 +64,10 @@ Item {
             launchLater.info = null;
         }
     }
-    onOpenChanged: if (drip.open) drip.leaving = false
+    onOpenChanged: if (drip.open) { drip.leaving = false; drip.gulped = false; }
+    property bool gulped: true
+    Component.onDestruction: IslandBus.reachFrom(drip, 0, 0)
+    onGChanged: { IslandBus.reachFrom(drip, drip.cardW, drip.g); if (!drip.want && !drip.gulped && drip.g < 0.1) { drip.gulped = true; Emergence.swallow(); } }
 
     MorphSpring {
         id: life
@@ -80,9 +83,9 @@ Item {
     property real shownH: drip.cardH
     Behavior on shownH { NumberAnimation { duration: 560; easing.type: Easing.InOutCubic } }
 
-    readonly property real bw: Motion.mix(drip.isleW * 0.42, drip.cardW, drip.g)
-    readonly property real bh: Motion.mix(18, drip.shownH, drip.g)
-    readonly property real by: Motion.mix(drip.base - drip.bh, drip.base + 10, drip.g)
+    readonly property real bw: Motion.mix(drip.isleW * 0.42, drip.cardW, Math.pow(drip.g, 1.7))
+    readonly property real bh: Motion.mix(6, drip.shownH, Math.pow(drip.g, 1.35))
+    readonly property real by: Motion.mix(drip.base - drip.bh - 8, drip.base + 10, drip.g)
 
     readonly property bool living: life.value > 0.005 || drip.open
     readonly property bool holding: drip.leaving && life.value > 0.12
@@ -123,10 +126,10 @@ Item {
                     id: twin
                     property bool isBlob: true
                     width: Math.min(drip.isleW - 44, 260)
-                    height: 8
+                    height: 10
                     x: drip.cx - width / 2 - host.x
-                    y: drip.base - 8 - host.y
-                    visible: drip.g > 0.005
+                    y: drip.base - 11 - host.y
+                    visible: drip.g > 0.02
                     onXChanged: goo.requestSync()
                     onYChanged: goo.requestSync()
                     onWidthChanged: goo.requestSync()
@@ -140,7 +143,7 @@ Item {
                     height: drip.bh
                     x: drip.cx - width / 2 - host.x
                     y: drip.by - host.y
-                    visible: drip.g > 0.005
+                    visible: drip.g > 0.02
                     onXChanged: goo.requestSync()
                     onYChanged: goo.requestSync()
                     onWidthChanged: goo.requestSync()
@@ -152,14 +155,14 @@ Item {
             Blobs {
                 id: goo
                 host: host
-                fuse: 22
+                fuse: 26
                 corner: 28
                 stroke: 0
                 shadow: false
                 fillColor: "black"
                 fillAlpha: 1
                 strokeAlpha: 0
-                visible: count > 0 && drip.g > 0.005
+                visible: count > 0 && drip.g > 0.02
             }
 
             ClippingRectangle {

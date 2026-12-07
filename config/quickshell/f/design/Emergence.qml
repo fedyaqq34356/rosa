@@ -7,6 +7,8 @@ Singleton {
     id: root
 
     signal launched()
+    signal swallowed()
 
     function launch() { root.launched(); }
+    function swallow() { root.swallowed(); }
 }

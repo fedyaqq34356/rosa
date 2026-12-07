@@ -34,3 +34,11 @@ AulaBattery AulaBattery.qml
 Procs Procs.qml
 Speed Speed.qml
 PanelReaper PanelReaper.qml
+SettingsLink SettingsLink.qml
+Explorer Explorer.qml
+SettingsPage SettingsPage.qml
+ExKeyCap ExKeyCap.qml
+ExNavBtn ExNavBtn.qml
+ExSortHead ExSortHead.qml
+ExPlaceRow ExPlaceRow.qml
+ExThumb ExThumb.qml

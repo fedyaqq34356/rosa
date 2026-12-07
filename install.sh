@@ -113,15 +113,15 @@ PACMAN_PKGS=(
     kitty rofi-wayland cava fastfetch yazi
     starship zoxide fzf eza bat ripgrep lazygit thunar
     brightnessctl playerctl pipewire pipewire-pulse wireplumber upower bluez bluez-utils
-    lm_sensors usb_modeswitch linux-firmware udiskie noise-suppression-for-voice
+    quickshell lm_sensors usb_modeswitch linux-firmware udiskie noise-suppression-for-voice
     cliphist wl-clipboard grim slurp satty hyprpicker ffmpeg imagemagick jq python rust
     git pciutils mesa vulkan-icd-loader
     waybar fuzzel mako networkmanager foot nnn udisks2 xwayland-satellite socat
-    qt5ct qt6ct kvantum kvantum-qt5 papirus-icon-theme xdg-user-dirs polkit
+    qt5ct qt6ct qt6-multimedia qt6-multimedia-ffmpeg kvantum kvantum-qt5 papirus-icon-theme xdg-user-dirs polkit
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
     zsh zsh-autosuggestions zsh-syntax-highlighting
 )
-AUR_PKGS=(quickshell matugen wlogout wf-recorder wl-clip-persist maybar-git)
+AUR_PKGS=(matugen wlogout wf-recorder wl-clip-persist maybar-git)
 
 confirm() {
     ((ASSUME_YES)) && return 0
@@ -286,10 +286,32 @@ install_packages() {
     ok "AUR packages ready"
 }
 
+check_shell() {
+    local doctor="$SRC_DIR/bin/rosa-shell-doctor"
+    [[ -x "$doctor" ]] || return 0
+    log "Checking that quickshell matches the installed Qt"
+    if "$doctor" check; then
+        ok "quickshell matches Qt"
+    else
+        warn "quickshell was built for another Qt, rebuilding the official package"
+        run "$doctor" fix || warn "quickshell rebuild failed, run rosa-shell-doctor fix by hand"
+    fi
+}
+
 BACKUP_DIR="$HOME/.config/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 STATE_DIR="$HOME/.config/rosa"
 INSTALLED_TMP=$(mktemp)
-trap 'rm -f "$INSTALLED_TMP"' EXIT
+FILM=0
+film_end() {
+    local rc=$1
+    ((FILM)) || return 0
+    if ((rc == 0)); then
+        bash "$SRC_DIR/bin/rosa-film" stage done
+    else
+        bash "$SRC_DIR/bin/rosa-film" stage fail
+    fi
+}
+trap 'rc=$?; rm -f "$INSTALLED_TMP"; film_end "$rc"' EXIT
 
 backup_path() {
     local target="$1" rel
@@ -728,7 +750,12 @@ EOF
 fi
 confirm || die "aborted"
 
+if ((UPDATE)) && ((!DRY_RUN)) && [[ -f "$SRC_DIR/bin/rosa-film" ]]; then
+    bash "$SRC_DIR/bin/rosa-film" update "$SRC_DIR" && FILM=1
+fi
+
 ((SKIP_PACKAGES)) || install_packages
+((SKIP_PACKAGES)) || check_shell
 deploy_config
 ((SKIP_PACKAGES)) || configure_kms
 ((SKIP_PACKAGES)) || configure_cmdline

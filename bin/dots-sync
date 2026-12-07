@@ -54,6 +54,7 @@ MANIFEST = [
     (".local/bin/shell-watchdog", "bin/shell-watchdog"),
     (".local/bin/shell-switch", "bin/shell-switch"),
     (".local/bin/rosa-update", "bin/rosa-update"),
+    (".local/bin/rosa-shell-doctor", "bin/rosa-shell-doctor"),
     (".local/bin/qs-solo", "bin/qs-solo"),
     (".local/bin/serezha-mode", "bin/serezha-mode"),
     (".local/bin/serezha-menu", "bin/serezha-menu"),

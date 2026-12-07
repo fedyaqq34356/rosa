@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+
+set -u
+
+DIR="${XDG_CACHE_HOME:-$HOME/.cache}/rosa/film"
+STAGE="$DIR/stage"
+
+usage() {
+    cat <<USAGE
+usage: rosa-film play VIDEO [CREDIT]   show a video the way an update shows it
+       rosa-film update SRC_DIR        download and show the film of SRC_DIR/WHATSNEW.json once
+       rosa-film stage install|done|fail
+USAGE
+}
+
+launch() {
+    local video=$1 credit=$2 qml=$3 bin screen
+    [[ -n "${WAYLAND_DISPLAY:-}" ]] || return 1
+    bin=$(command -v quickshell) || return 1
+    mkdir -p "$DIR"
+    command cp -f "$qml" "$DIR/film.qml" || return 1
+    ln -sfn "$bin" "$DIR/rosa-film"
+    screen=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.monitor // empty' 2>/dev/null)
+    FILM_VIDEO="$video" FILM_STAGE="$STAGE" FILM_CREDIT="$credit" \
+        FILM_LANG="${ROSA_LANG:-${LANG:-}}" FILM_SCREEN="$screen" \
+        setsid -f "$DIR/rosa-film" -p "$DIR/film.qml" >/dev/null 2>&1 </dev/null
+}
+
+qml_from() {
+    local f
+    for f in "$1/config/quickshell/f/film.qml" "$HOME/.config/quickshell/f/film.qml"; do
+        [[ -f "$f" ]] && { printf '%s' "$f"; return 0; }
+    done
+    return 1
+}
+
+case "${1:-}" in
+play)
+    video=$(readlink -f "${2:-}") || true
+    [[ -f "$video" ]] || { echo "rosa-film: no such video: ${2:-}" >&2; exit 1; }
+    qml=$(qml_from "$HOME/.config/quickshell/f") || { echo "rosa-film: film.qml not found" >&2; exit 1; }
+    mkdir -p "$DIR"
+    printf install > "$STAGE"
+    launch "$video" "${3:-}" "$qml" || exit 1
+    (sleep 8; printf done > "$STAGE") >/dev/null 2>&1 &
+    ;;
+update)
+    src=${2:-}
+    wn="$src/WHATSNEW.json"
+    command -v jq >/dev/null && command -v curl >/dev/null || exit 0
+    url=$(jq -r '.film.url // empty' "$wn" 2>/dev/null)
+    [[ -n "$url" ]] || exit 0
+    credit=$(jq -r '.film.credit // empty' "$wn" 2>/dev/null)
+    id=$(printf '%s' "$url" | sha1sum | cut -c1-12)
+    mkdir -p "$DIR"
+    [[ -f "$DIR/seen-$id" ]] && exit 0
+    if [[ ! -s "$DIR/$id.mp4" ]]; then
+        curl -fL --retry 2 --connect-timeout 15 --progress-bar -o "$DIR/$id.part" "$url" \
+            && mv "$DIR/$id.part" "$DIR/$id.mp4" \
+            || { rm -f "$DIR/$id.part"; echo "rosa-film: could not download the update video" >&2; exit 0; }
+    fi
+    qml=$(qml_from "$src") || exit 0
+    printf install > "$STAGE"
+    launch "$DIR/$id.mp4" "$credit" "$qml" && : > "$DIR/seen-$id"
+    find "$DIR" -maxdepth 1 -name '*.mp4' ! -name "$id.mp4" -delete 2>/dev/null
+    ;;
+stage)
+    [[ -f "$STAGE" ]] && printf '%s' "${2:-done}" > "$STAGE"
+    ;;
+*)
+    usage
+    exit 2
+    ;;
+esac

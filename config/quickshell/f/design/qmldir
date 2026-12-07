@@ -14,4 +14,6 @@ singleton Shape Shape.qml
 Emerge Emerge.qml
 singleton Emergence Emergence.qml
 IsleDrip IsleDrip.qml
+IsleScrim IsleScrim.qml
 Water Water.qml
+IsleSink IsleSink.qml

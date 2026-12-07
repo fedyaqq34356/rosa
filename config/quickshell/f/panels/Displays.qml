@@ -567,6 +567,7 @@ Scope {
             PanelWindow {
                 id: win
                 WlrLayershell.namespace: "qs-displays"
+                WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
                 screen: Focus.screen
 
@@ -587,9 +588,8 @@ Scope {
                     Component.onCompleted: forceActiveFocus()
                 }
 
-                Rectangle {
+                IsleScrim {
                     anchors.fill: parent
-                    color: "black"
                     opacity: root.shown ? 0.22 : 0
                     Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
                 }

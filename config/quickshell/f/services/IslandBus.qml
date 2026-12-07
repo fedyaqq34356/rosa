@@ -34,9 +34,47 @@ Singleton {
     property real isleY: 0
     property real isleW: 0
     property real isleH: 0
+    property real isleR: 0
     property string isleScreen: ""
     property int watch: 0
     property real veil: 0
+
+    property real reach: 0
+
+    property var holdOwner: null
+    property real holdW: 0
+    property real holdH: 0
+    property real holdK: 0
+    property real holdR: 28
+    property real holdTone: 0
+    property real holdMax: 0
+    property real restW: 110
+    function hold(owner, w, h, k, r, tone, maxH) {
+        const t = tone === undefined ? k : tone;
+        if (k > 0.002 || t > 0.002) {
+            root.holdOwner = owner;
+            root.holdW = w;
+            root.holdH = h;
+            root.holdR = r;
+            root.holdK = k;
+            root.holdTone = t;
+            root.holdMax = maxH === undefined ? h : maxH;
+        } else if (root.holdOwner === owner) {
+            root.holdK = 0;
+            root.holdTone = 0;
+            root.holdOwner = null;
+        }
+    }
+    property var reachMap: ({})
+    function reachFrom(owner, w, g) {
+        const key = "" + owner;
+        const v = Math.min(380, 0.42 * Math.max(0, w - 260)) * Math.pow(Math.max(0, Math.min(1.15, g)), 0.6);
+        if (v > 0.5) root.reachMap[key] = v;
+        else delete root.reachMap[key];
+        let m = 0;
+        for (const k in root.reachMap) m = Math.max(m, root.reachMap[k]);
+        if (Math.abs(m - root.reach) > 0.3 || m === 0) root.reach = m;
+    }
     property bool locked: false
     property bool crabDemo: false
 

@@ -34,8 +34,8 @@ local lrep   = { locked = true, repeating = true }
 bind("$mainMod",       "Return", exec("kitty"))
 bind("$mainMod",       "D",      qs("launcher"))
 bind("$mainMod",       "Tab",    qs("overview"))
-bind("$mainMod",       "E",      exec("kitty --class yazi -e yazi"))
-bind("$mainMod SHIFT", "Y",      exec("thunar"))
+bind("$mainMod",       "E",      qs("explorer"))
+bind("$mainMod ALT",   "E",      exec("kitty --class yazi -e yazi"))
 bind("$mainMod",       "W",      qs("wallpapers"))
 bind("$mainMod",       "N",      qs("wifi"))
 bind("$mainMod",       "V",      qs("clipboard"))
@@ -73,7 +73,6 @@ for i = 1, 9 do
         bind("$mainMod SHIFT", tostring(i), dsp.window.move({ workspace = i }))
     end
 end
-bind("$mainMod SHIFT", "6", qs("gtavi"))
 
 bind("$mainMod", "P", exec(S .. "/system/power-menu.sh"))
 
@@ -118,7 +117,6 @@ bind("", "XF86MonBrightnessDown", qs("brightnessDown"), lrep)
 bind("$mainMod SHIFT", "F3", exec('kitty --title "clean-cache" sh -c "' .. S .. '/system/clean-cache.sh"'))
 bind("$mainMod SHIFT", "F4", exec('kitty --title "update-packages" sh -c "' .. S .. '/system/update-packages.sh"'))
 
-bind("$mainMod SHIFT", "E", dsp.exit())
 bind("$mainMod SHIFT", "R", exec("hyprctl reload"))
 
 bind("$mainMod SHIFT", "F5", exec(S .. "/system/panel-reset.sh"))

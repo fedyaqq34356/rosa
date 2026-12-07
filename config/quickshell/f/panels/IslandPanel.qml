@@ -11,6 +11,7 @@ Scope {
     id: root
 
     property bool shown: false
+    property var screenOverride: null
 
     function toggle() { root.shown = !root.shown; }
     function close() {
@@ -21,7 +22,7 @@ Scope {
     onShownChanged: Sfx.panel(root.shown)
 
     HyprlandFocusGrab {
-        active: root.shown
+        active: root.shown && !root.screenOverride
         windows: [win]
         onCleared: root.close()
     }
@@ -29,9 +30,9 @@ Scope {
     PanelWindow {
         WlrLayershell.namespace: "qs-islandsettings"
         id: win
-        screen: Focus.screen
+        screen: root.screenOverride || Focus.screen
         visible: root.shown
-        focusable: true
+        focusable: !root.screenOverride
 
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: -1

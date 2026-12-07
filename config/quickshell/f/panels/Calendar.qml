@@ -214,6 +214,7 @@ Scope {
 
     PanelWindow {
         WlrLayershell.namespace: "qs-calendar"
+        WlrLayershell.layer: WlrLayer.Overlay
         id: win
 
         screen: root.screenOverride || Focus.screen
@@ -224,9 +225,8 @@ Scope {
         exclusiveZone: -1
         color: "transparent"
 
-        Rectangle {
+        IsleScrim {
             anchors.fill: parent
-            color: "black"
             opacity: root.shown ? 0.22 : 0
             Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
 

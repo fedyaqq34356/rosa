@@ -8,9 +8,25 @@ Column {
     property string title: ""
     property string mono: Fonts.mono
 
+    property int order: 0
+    property real lift: 18
+
     default property alias rows: inner.data
 
     spacing: 12
+    opacity: 0
+    transform: Translate { y: section.lift }
+
+    Component.onCompleted: reveal.start()
+
+    SequentialAnimation {
+        id: reveal
+        PauseAnimation { duration: 70 + section.order * 45 }
+        ParallelAnimation {
+            NumberAnimation { target: section; property: "opacity"; to: 1; duration: 320; easing.type: Easing.OutCubic }
+            NumberAnimation { target: section; property: "lift"; to: 0; duration: 560; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.expo }
+        }
+    }
 
     Row {
         spacing: 10

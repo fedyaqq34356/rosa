@@ -51,14 +51,52 @@ measure() {
     return 0
 }
 
+shell_broken() {
+    command -v rosa-shell-doctor >/dev/null && ! rosa-shell-doctor check
+}
+
 if [[ "${1:-}" == "--check" ]]; then
+    SHELLFIX=false
+    shell_broken && SHELLFIX=true
     if measure && ((COMMITS > 0)); then
-        printf '{"available":true,"commits":%d,"bytes":%d,"files":%d}\n' "$COMMITS" "$BYTES" "$FILES"
+        printf '{"available":true,"commits":%d,"bytes":%d,"files":%d,"shell":%s}\n' "$COMMITS" "$BYTES" "$FILES" "$SHELLFIX"
+    elif [[ "$SHELLFIX" == true ]]; then
+        printf '{"available":true,"commits":0,"bytes":0,"files":0,"shell":true}\n'
     else
         printf '{"available":false}\n'
     fi
     exit 0
 fi
+
+LOGDIR="${XDG_STATE_HOME:-$HOME/.local/state}/rosa/logs"
+mkdir -p "$LOGDIR"
+LOG="$LOGDIR/update-$(date +%Y%m%d-%H%M%S).log"
+{
+    printf 'rosa update %s\n' "$(date -Is)"
+    printf 'source      %s @ %s\n' "$SRC" "$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null)"
+    printf 'system      %s %s\n' "$(uname -r)" "$([[ -f /etc/artix-release ]] && echo artix || echo arch)"
+    printf 'qt          %s\n' "$(pacman -Q qt6-base qt6-declarative 2>/dev/null | tr '\n' ' ')"
+    printf 'quickshell  %s| %s\n' "$(pacman -Q quickshell quickshell-git 2>/dev/null | tr '\n' ' ')" \
+        "$(rosa-shell-doctor status 2>/dev/null || echo 'no doctor')"
+    printf '\n'
+} > "$LOG"
+ln -sfn "${LOG##*/}" "$LOGDIR/latest.log"
+ls -1t "$LOGDIR"/update-*.log 2>/dev/null | tail -n +16 | xargs -r rm -f
+exec > >(tee >(sed -u -E 's/\x1b\[[0-9;?]*[A-Za-z]//g' >> "$LOG")) 2>&1
+
+fail_end() {
+    printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t 'обновление прервалось, вывод выше' 'the update failed, see the output above')"
+    printf '  %s%s %s%s\n' "$DIM" "$(t 'лог:' 'log:')" "$LOG" "$RESET"
+    printf '\n  %s' "$(t 'Enter — закрыть' 'Enter to close')"
+    read -r _ </dev/tty
+    leave 1
+}
+
+shell_fix() {
+    shell_broken || return 0
+    printf '\n  %s%s%s\n' "$BOLD" "$(t 'оболочка собрана под старый Qt, пересобираю её (пара минут)…' 'the shell was built for an older Qt, rebuilding it (a couple of minutes)…')" "$RESET"
+    rosa-shell-doctor fix
+}
 
 notify_shell() {
     command -v qs >/dev/null && qs ipc -c f call dotsUpdate refresh >/dev/null 2>&1 || true
@@ -156,14 +194,35 @@ leave() {
 printf '\n  %s%s%s\n\n' "$BOLD" "$(t 'Обновление Rosa' 'Rosa update')" "$RESET"
 printf '  %s%s%s\n' "$DIM" "$(t 'проверяю GitHub…' 'checking GitHub…')" "$RESET"
 
+MEASURED=1
 if ! measure; then
-    printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t "не получилось связаться с репозиторием в $SRC" "could not reach the repository at $SRC")"
-    printf '\n  %s' "$(t 'Enter — закрыть' 'Enter to close')"
-    read -r _ </dev/tty
-    leave 1
+    if shell_broken; then
+        MEASURED=0
+        COMMITS=0
+    else
+        printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t "не получилось связаться с репозиторием в $SRC" "could not reach the repository at $SRC")"
+        fail_end
+    fi
 fi
 
 printf '\033[1A\033[2K'
+
+if ((COMMITS == 0)) && shell_broken; then
+    if ((MEASURED)); then
+        printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$(t 'версия последняя' 'you have the latest version')"
+    else
+        printf '  %s·%s %s\n' "$DIM" "$RESET" "$(t "копии rosa в $SRC нет, чиню только оболочку" "no rosa copy at $SRC, fixing only the shell")"
+    fi
+    printf '\n  %s%s%s %s' "$BOLD" "$(t 'Оболочку нужно пересобрать под новый Qt, иначе она падает. Сделать?' 'The shell needs a rebuild for the new Qt or it will crash. Do it?')" "$RESET" "[Y/n] "
+    read -r reply </dev/tty || reply=y
+    [[ -z "$reply" || "$reply" =~ ^[YyДд]$ ]] || leave 0
+    if shell_fix; then
+        printf '\n  %s✓%s %s\n' "$GREEN" "$RESET" "$(t 'готово' 'done')"
+        sleep 3
+        leave 0
+    fi
+    fail_end
+fi
 
 if ((COMMITS == 0)); then
     printf '  %s✓%s %s\n\n' "$GREEN" "$RESET" "$(t 'у тебя уже последняя версия' 'you already have the latest version')"
@@ -187,20 +246,18 @@ fi
 printf '\n'
 FROM=$(git -C "$SRC" rev-parse HEAD)
 if git -C "$SRC" merge-base --is-ancestor HEAD '@{u}'; then
-    git -C "$SRC" merge --ff-only --quiet '@{u}' || leave 1
+    git -C "$SRC" merge --ff-only --quiet '@{u}' || fail_end
 else
     printf '  %s!%s %s\n' "$YELLOW" "$RESET" "$(t 'история на GitHub переписана — копия будет сброшена к ней' 'history on GitHub was rewritten — the local copy is reset to it')"
-    git -C "$SRC" reset --hard --quiet '@{u}' || leave 1
+    git -C "$SRC" reset --hard --quiet '@{u}' || fail_end
 fi
 
-if bash "$SRC/install.sh" --update --pulled -y; then
+if bash "$SRC/install.sh" --update --pulled -y && shell_fix; then
     write_whatsnew "$FROM"
     printf '\n  %s✓%s %s\n' "$GREEN" "$RESET" "$(t 'готово — окно закроется само' 'done — this window closes by itself')"
     sleep 3
     leave 0
 fi
 
-printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t 'обновление прервалось, вывод выше' 'the update failed, see the output above')"
-printf '\n  %s' "$(t 'Enter — закрыть' 'Enter to close')"
-read -r _ </dev/tty
-leave 1
+shell_fix
+fail_end

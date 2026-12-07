@@ -189,6 +189,7 @@ Scope {
         if (!path)
             return;
         root.close();
+        Prefs.set("liveWall", false);
         root.current = path;
         applyLater.path = path;
         applyLater.restart();

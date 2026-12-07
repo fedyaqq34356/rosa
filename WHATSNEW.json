@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-07",
   "music": "whatsnew/justice.ogg",
   "cues": {
     "credit": "Music: Justice",
@@ -21,10 +21,48 @@
     }
   },
   "title": {
-    "ru": "Super+Tab из острова",
-    "en": "Super+Tab from the island"
+    "ru": "rosa 2.0",
+    "en": "rosa 2.0"
   },
   "items": [
-    {"g": "󰖯", "ru": "Super+Tab заново: окна вытекают из острова лентой. Стрелки листают, буквы ищут, Enter втягивает окно обратно", "en": "Super+Tab, redone: windows pour out of the island as a reel. Arrows scroll, typing filters, Enter pulls the window back in", "video": "whatsnew/overview.mp4"}
-  ]
+    {
+      "g": "󰔡",
+      "ru": "Режимы: работа, игра, учёба, кино, стрим. Один тап в настройках включает, второй возвращает всё как было",
+      "en": "Modes: work, game, study, cinema, stream. One tap in Settings turns a mode on, another brings everything back"
+    },
+    {
+      "g": "󰖲",
+      "ru": "Физика окон: брось окно через Super+ЛКМ, оно доскользит и прилипнет к краю",
+      "en": "Window physics: throw a window with Super+LMB, it glides on and sticks to the edge"
+    },
+    {
+      "g": "󰸉",
+      "ru": "Живые обои: 3D-комната с крабом. Играют, только когда стол виден. Включаются в Настройки → рабочий стол",
+      "en": "Live wallpaper: a 3D room with the crab. It plays only while the desk is visible. Turn it on in Settings → desktop"
+    },
+    {
+      "g": "󰂚",
+      "ru": "Новые звуки уведомлений: dew, glass, pebble, bloom, hush",
+      "en": "New notification tones: dew, glass, pebble, bloom, hush"
+    },
+    {
+      "g": "󰉋",
+      "ru": "Проводник (Super+E) и настройки теперь выходят прямо из острова",
+      "en": "Explorer (Super+E) and Settings now pour straight out of the island"
+    },
+    {
+      "g": "󰁨",
+      "ru": "Исправлено: шелл падал при повторном открытии настроек, а панели системы, процессов, скорости, батареи, календаря и дисплеев открывались пустыми",
+      "en": "Fixed: the shell crashed when Settings was opened again, and the system, processes, speed, battery, calendar and displays panels opened empty"
+    },
+    {
+      "g": "󰌌",
+      "ru": "Убран бинд Super+Shift+E, он сразу завершал сессию",
+      "en": "Removed Super+Shift+E, it ended the session right away"
+    }
+  ],
+  "film": {
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.0/rosa-2.0.mp4",
+    "credit": "Justice — Starting From Zero (feat. Michael McDonald)"
+  }
 }

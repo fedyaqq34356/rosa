@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import "root:/design"
@@ -17,40 +16,47 @@ Scope {
 
     readonly property int dur: 420
 
-    Process {
+    function place(w) {
+        if (!w || !w.at || !w.size)
+            return;
+
+        const mon = Hyprland.focusedMonitor;
+        const ox = mon ? mon.x : 0;
+        const oy = mon ? mon.y : 0;
+
+        const cx = w.at[0] - ox + w.size[0] / 2;
+        const cy = w.at[1] - oy + w.size[1] / 2;
+
+        if (root.toX >= 0 && (Math.abs(cx - root.toX) > 8
+                           || Math.abs(cy - root.toY) > 8)) {
+            root.fromX = root.toX;
+            root.fromY = root.toY;
+            root.toX = cx;
+            root.toY = cy;
+            root.drawing = false;
+            root.drawing = true;
+        } else {
+            root.toX = cx;
+            root.toY = cy;
+        }
+    }
+
+    Timer {
         id: probe
-        command: ["hyprctl", "activewindow", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let w;
-                try {
-                    w = JSON.parse(this.text);
-                } catch (e) {
-                    return;
-                }
-                if (!w || !w.at || !w.size)
-                    return;
-
-                const mon = Hyprland.focusedMonitor;
-                const ox = mon ? mon.x : 0;
-                const oy = mon ? mon.y : 0;
-
-                const cx = w.at[0] - ox + w.size[0] / 2;
-                const cy = w.at[1] - oy + w.size[1] / 2;
-
-                if (root.toX >= 0 && (Math.abs(cx - root.toX) > 8
-                                   || Math.abs(cy - root.toY) > 8)) {
-                    root.fromX = root.toX;
-                    root.fromY = root.toY;
-                    root.toX = cx;
-                    root.toY = cy;
-                    root.drawing = false;
-                    root.drawing = true;
-                } else {
-                    root.toX = cx;
-                    root.toY = cy;
+        interval: 40
+        property string addr: ""
+        onTriggered: {
+            const list = Hyprland.toplevels.values;
+            let t = null;
+            for (let i = 0; i < list.length; i++) {
+                if (list[i] && list[i].address === addr) {
+                    t = list[i];
+                    break;
                 }
             }
+            if (!t)
+                t = Hyprland.activeToplevel;
+            root.place(t ? t.lastIpcObject : null);
         }
     }
 
@@ -58,8 +64,11 @@ Scope {
         target: Hyprland
 
         function onRawEvent(event) {
-            if (event.name === "activewindowv2" || event.name === "activewindow")
-                probe.running = true;
+            if (event.name === "activewindowv2" && event.data && event.data !== ",") {
+                probe.addr = event.data;
+                Hyprland.refreshToplevels();
+                probe.restart();
+            }
         }
     }
 
