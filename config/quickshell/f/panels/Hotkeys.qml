@@ -80,7 +80,8 @@ Scope {
             ["Super+Shift+= / -", "громкость микрофона", "mic volume"],
             ["Super+Shift+M", "панель звука", "audio panel"],
             ["Super+Shift+Q", "эквалайзер", "equalizer"],
-            ["Super+A", "плеер", "media"]
+            ["Super+A", "плеер", "media"],
+            ["Super+G", "режим спорт", "sport mode"]
         ] },
         { ru: "сеть и устройства", en: "network and devices", items: [
             ["Super+N", "Wi-Fi", "Wi-Fi"],

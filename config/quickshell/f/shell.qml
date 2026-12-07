@@ -121,6 +121,7 @@ ShellRoot {
 
     Binding { target: IslandBus; property: "locked"; value: lock.locked }
     WallPour {}
+    LazyLoader { id: sportL; active: Modes.active === "sport" || (sportL.item && sportL.item.reveal > 0); SportPlayer {} }
 
     IpcHandler {
         target: "diag"
@@ -404,6 +405,12 @@ ShellRoot {
         name: "media"
         onPressed: islandHubL.item ? islandHubL.item.toggleMedia()
                                 : panelDo(mediaL, p => p.toggle())
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "sport"
+        onPressed: Modes.toggle("sport")
     }
 
     GlobalShortcut {

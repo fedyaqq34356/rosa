@@ -8,9 +8,9 @@ import "root:/services"
 Singleton {
     id: root
 
-    readonly property var ids: ["work", "game", "study", "cinema", "stream"]
+    readonly property var ids: ["work", "game", "study", "cinema", "stream", "sport"]
     readonly property var glyphs: ({
-        work: "󰃖", game: "󰊗", study: "󰑴", cinema: "󰿎", stream: "󰄀"
+        work: "󰃖", game: "󰊗", study: "󰑴", cinema: "󰿎", stream: "󰄀", sport: "󰑮"
     })
     readonly property var knobs: ["dnd", "idle", "widgets", "dock", "sfx", "anim", "gaps", "wall", "apps"]
 
@@ -19,7 +19,8 @@ Singleton {
         game:   { dnd: "on",   idle: "off", widgets: "off",  dock: "off",  sfx: "off",  anim: "off",  gaps: "none",  wall: "", apps: "" },
         study:  { dnd: "on",   idle: "on",  widgets: "off",  dock: "keep", sfx: "off",  anim: "keep", gaps: "keep",  wall: "", apps: "" },
         cinema: { dnd: "on",   idle: "off", widgets: "off",  dock: "off",  sfx: "off",  anim: "keep", gaps: "none",  wall: "", apps: "" },
-        stream: { dnd: "on",   idle: "off", widgets: "keep", dock: "keep", sfx: "off",  anim: "keep", gaps: "keep",  wall: "", apps: "" }
+        stream: { dnd: "on",   idle: "off", widgets: "keep", dock: "keep", sfx: "off",  anim: "keep", gaps: "keep",  wall: "", apps: "" },
+        sport:  { dnd: "on",   idle: "off", widgets: "off",  dock: "off",  sfx: "off",  anim: "keep", gaps: "keep",  wall: "", apps: "", subs: "on", view: "0" }
     })
 
     property string active: ""
@@ -42,7 +43,7 @@ Singleton {
         all[id] = m;
         root.modes = all;
         root.save();
-        if (root.active === id && knob !== "apps")
+        if (root.active === id && knob !== "apps" && knob !== "subs" && knob !== "view")
             root.apply(id, false);
     }
 

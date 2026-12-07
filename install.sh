@@ -40,6 +40,7 @@ ${BOLD}usage:${RESET} install.sh [options]
 EOF
 }
 
+ORIG_ARGS=("$@")
 while (($#)); do
     case "$1" in
     --update) UPDATE=1 ;;
@@ -103,6 +104,32 @@ if ((UPDATE)) && ((!PULLED)) && [[ -d "$SRC_DIR/.git" ]]; then
     [[ "$PRINTER" != auto ]] && { ((PRINTER)) && args+=(--printer) || args+=(--no-printer); }
     [[ "$PULSE" != auto ]] && { ((PULSE)) && args+=(--pulse-elite) || args+=(--no-pulse-elite); }
     exec bash "$SRC_DIR/install.sh" "${args[@]}"
+fi
+
+if ((UPDATE)) && ((PULLED)) && ((!DRY_RUN)) && [[ -z "${ROSA_STEP:-}" && -d "$SRC_DIR/.git" ]] && command -v jq >/dev/null; then
+    step_from=$(git -C "$SRC_DIR" rev-parse -q --verify ORIG_HEAD 2>/dev/null)
+    step_head=$(git -C "$SRC_DIR" rev-parse HEAD)
+    step_to=""
+    if [[ -n "$step_from" && "$step_from" != "$step_head" ]] \
+        && git -C "$SRC_DIR" merge-base --is-ancestor "$step_from" "$step_head" 2>/dev/null; then
+        while read -r h; do
+            [[ -n "$h" ]] || continue
+            if git -C "$SRC_DIR" show "$h:WHATSNEW.json" 2>/dev/null | jq -e '(.items | length) > 0' >/dev/null 2>&1; then
+                step_to=$h
+                break
+            fi
+        done < <(git -C "$SRC_DIR" log --reverse --format=%H "$step_from..$step_head" -- WHATSNEW.json 2>/dev/null)
+    fi
+    if [[ -n "$step_to" && "$step_to" != "$step_head" ]]; then
+        log "Updates install one at a time"
+        ok "now: $(git -C "$SRC_DIR" log -1 --format=%s "$step_to")"
+        ok "after it the update button offers the next one"
+        git -C "$SRC_DIR" reset --hard --quiet "$step_to" || die "could not switch to $step_to"
+        ROSA_STEP=1 bash "$SRC_DIR/install.sh" "${ORIG_ARGS[@]}"
+        rc=$?
+        while pgrep -x rosa-film >/dev/null 2>&1; do sleep 1; done
+        exit "$rc"
+    fi
 fi
 
 command -v pacman >/dev/null || die "this installer targets Arch-based systems (pacman not found)"

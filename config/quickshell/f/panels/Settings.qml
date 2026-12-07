@@ -938,7 +938,8 @@ Scope {
                 property string sel: Modes.active !== "" ? Modes.active : "work"
                 readonly property var hues: ({
                     work: Colors.accent, game: Colors.bad, study: Colors.good,
-                    cinema: Colors.accentAlt, stream: Colors.warn
+                    cinema: Colors.accentAlt, stream: Colors.warn,
+                    sport: Qt.hsla(0.53, 0.70, 0.66, 1)
                 })
                 readonly property color hue: modeSec.hues[modeSec.sel]
 
@@ -946,7 +947,7 @@ Scope {
                     id: tiles
                     width: parent.width
                     spacing: 10
-                    readonly property real tileW: (width - spacing * 4) / 5
+                    readonly property real tileW: (width - spacing * (Modes.ids.length - 1)) / Modes.ids.length
 
                     Repeater {
                         model: Modes.ids

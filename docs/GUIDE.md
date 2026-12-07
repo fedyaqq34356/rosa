@@ -479,6 +479,10 @@ number of files and how much the update weighs, and asks `Update now? [y/N]`. Sa
 terminal closes while the button stays; say yes and the update runs by itself, after which the
 button disappears until the next version.
 
+Updates install one at a time. If you skipped a few releases, the button brings the oldest one
+first; once it is in, the button comes back with the next. A release with a film plays it full
+screen while it installs, and the What's new card waits until the film is over.
+
 It pulls the newest revision, prints the commits you are about to get, replaces the configuration
 files (backing up whatever it overwrites), installs only packages that are genuinely missing —
 never a full system upgrade — regenerates the palette from your current wallpaper and reloads
@@ -979,6 +983,12 @@ line of red text.
 The settings card has a row of modes. A mode is a set of switches flipped at once: do not disturb,
 idle sleep, widgets, dock, sounds, animations, gaps. The state before it is saved, so a second tap on the same
 mode puts everything back the way it was.
+
+**Sport** (`Super` + `G`) is the mode for a workout: do not disturb, no widgets, no dock, and a
+fullscreen player over everything. Background apps keep running. The player has 8 styles (cover,
+vinyl, orbit, stage, poster, aura, equalizer and a workout timer) and karaoke lyrics that can be
+turned off. `1`–`8` or the wheel switch the style, `C` toggles the lyrics, `Space` pauses, the
+arrows seek 5 seconds, `Esc` leaves. The top bar shows up only when the mouse moves.
 
 </details>
 

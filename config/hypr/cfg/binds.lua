@@ -40,6 +40,7 @@ bind("$mainMod",       "W",      qs("wallpapers"))
 bind("$mainMod",       "N",      qs("wifi"))
 bind("$mainMod",       "V",      qs("clipboard"))
 bind("$mainMod",       "A",      qs("media"))
+bind("$mainMod",       "G",      qs("sport"))
 bind("$mainMod SHIFT", "D",      qs("calendar"))
 bind("$mainMod SHIFT", "V",      exec(S .. "/clipboard/clipboard-wipe.sh"))
 

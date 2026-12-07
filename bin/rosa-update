@@ -39,15 +39,32 @@ human() {
     fi
 }
 
+next_release() {
+    local h
+    if command -v jq >/dev/null && git -C "$SRC" merge-base --is-ancestor HEAD '@{u}' 2>/dev/null; then
+        while read -r h; do
+            [[ -n "$h" ]] || continue
+            if git -C "$SRC" show "$h:WHATSNEW.json" 2>/dev/null | jq -e '(.items | length) > 0' >/dev/null 2>&1; then
+                printf '%s' "$h"
+                return 0
+            fi
+        done < <(git -C "$SRC" log --reverse --format=%H 'HEAD..@{u}' -- WHATSNEW.json 2>/dev/null)
+    fi
+    git -C "$SRC" rev-parse '@{u}' 2>/dev/null
+}
+
 measure() {
     git -C "$SRC" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
     git -C "$SRC" rev-parse '@{u}' >/dev/null 2>&1 || return 1
     timeout 60 git -C "$SRC" fetch --quiet 2>/dev/null || return 1
-    COMMITS=$(git -C "$SRC" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)
-    BYTES=$(git -C "$SRC" rev-list --objects 'HEAD..@{u}' 2>/dev/null | cut -d' ' -f1 \
+    TARGET=$(next_release)
+    [[ -n "$TARGET" ]] || return 1
+    LATER=$(git -C "$SRC" rev-list --count "$TARGET..@{u}" 2>/dev/null || echo 0)
+    COMMITS=$(git -C "$SRC" rev-list --count "HEAD..$TARGET" 2>/dev/null || echo 0)
+    BYTES=$(git -C "$SRC" rev-list --objects "HEAD..$TARGET" 2>/dev/null | cut -d' ' -f1 \
         | git -C "$SRC" cat-file --batch-check='%(objectsize)' 2>/dev/null \
         | awk '$1 ~ /^[0-9]+$/ { s += $1 } END { printf "%d", s }')
-    FILES=$(git -C "$SRC" diff --name-only HEAD '@{u}' 2>/dev/null | wc -l)
+    FILES=$(git -C "$SRC" diff --name-only HEAD "$TARGET" 2>/dev/null | wc -l)
     return 0
 }
 
@@ -234,8 +251,9 @@ printf '  %s%-12s%s %s\n' "$DIM" "$(t 'изменений' 'changes')" "$RESET" 
 printf '  %s%-12s%s %s\n' "$DIM" "$(t 'файлов' 'files')" "$RESET" "$FILES"
 printf '  %s%-12s%s %s%s%s\n\n' "$DIM" "$(t 'вес' 'size')" "$RESET" "$BOLD" "$(human "$BYTES")" "$RESET"
 
-git -C "$SRC" log --format="  $BLUE•$RESET %s $DIM(%cr)$RESET" 'HEAD..@{u}' | head -n 15
+git -C "$SRC" log --format="  $BLUE•$RESET %s $DIM(%cr)$RESET" "HEAD..$TARGET" | head -n 15
 ((COMMITS > 15)) && printf '  %s… %s%s\n' "$DIM" "$(t "и ещё $((COMMITS - 15))" "and $((COMMITS - 15)) more")" "$RESET"
+((LATER > 0)) && printf '\n  %s%s%s\n' "$DIM" "$(t 'обновления ставятся по очереди: после этого кнопка предложит следующее' 'updates install one at a time: after this one the button offers the next')" "$RESET"
 
 printf '\n  %s%s%s %s' "$BOLD" "$(t 'Обновить сейчас?' 'Update now?')" "$RESET" "[y/N] "
 read -r reply </dev/tty || reply=n
@@ -245,8 +263,8 @@ fi
 
 printf '\n'
 FROM=$(git -C "$SRC" rev-parse HEAD)
-if git -C "$SRC" merge-base --is-ancestor HEAD '@{u}'; then
-    git -C "$SRC" merge --ff-only --quiet '@{u}' || fail_end
+if git -C "$SRC" merge-base --is-ancestor HEAD "$TARGET"; then
+    git -C "$SRC" merge --ff-only --quiet "$TARGET" || fail_end
 else
     printf '  %s!%s %s\n' "$YELLOW" "$RESET" "$(t 'история на GitHub переписана — копия будет сброшена к ней' 'history on GitHub was rewritten — the local copy is reset to it')"
     git -C "$SRC" reset --hard --quiet '@{u}' || fail_end
