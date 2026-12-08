@@ -11,6 +11,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
     property var screenOverride: null
 
     function toggle() { root.shown = !root.shown; }

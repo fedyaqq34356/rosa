@@ -12,6 +12,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: tags.instances
 
     function toggle() {
         if (root.phase === "confirm") {
@@ -493,6 +494,7 @@ Scope {
     }
 
     Variants {
+        id: tags
         model: Quickshell.screens
 
         PanelWindow {

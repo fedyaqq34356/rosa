@@ -10,6 +10,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
     property int step: 0
 
     readonly property string mono: Fonts.mono

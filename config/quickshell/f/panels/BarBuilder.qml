@@ -11,6 +11,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
     property string tab: "layout"
 
     property string target: ""

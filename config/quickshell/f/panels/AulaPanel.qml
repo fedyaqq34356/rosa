@@ -14,6 +14,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
     property bool batView: false
     property var screenOverride: null
 

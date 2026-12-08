@@ -12,6 +12,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
 
     readonly property string mono: Fonts.mono
     readonly property string home: Quickshell.env("HOME")

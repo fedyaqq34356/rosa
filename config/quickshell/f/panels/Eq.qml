@@ -10,6 +10,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
 
     function toggle() { root.shown = !root.shown; }
     function close()  { root.shown = false; }

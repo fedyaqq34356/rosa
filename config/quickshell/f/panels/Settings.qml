@@ -12,6 +12,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
     property var screenOverride: null
 
     property int page: 0

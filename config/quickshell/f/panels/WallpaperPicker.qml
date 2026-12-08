@@ -13,6 +13,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
     property var files: []
     property string current: ""
     property string filter: "All"

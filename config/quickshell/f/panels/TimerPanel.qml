@@ -10,6 +10,7 @@ Scope {
     id: root
 
     property bool shown: false
+    readonly property var reapWindows: [win]
     property string view: "count"
 
     property int focusId: -1
