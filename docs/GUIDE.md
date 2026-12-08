@@ -934,7 +934,7 @@ Volume and the notification tone are in the settings; the whole set is one switc
 </details>
 
 <details>
-<summary><b>Equaliser</b> — <sub>PipeWire biquads, the curve, the spectrum behind it</sub></summary>
+<summary><b>Equaliser</b> — <sub>PipeWire biquads under a glowing liquid that moves with the music</sub></summary>
 
 
 `Super` + `Shift` + `Q` opens ten bands built on PipeWire's own biquad filters — no EasyEffects, no
@@ -942,10 +942,14 @@ plugin packs, no second sound daemon. The graph is declared in
 `config/pipewire/pipewire.conf.d/99-shell-eq.conf` and read when PipeWire starts; gains after that
 are pushed live, one `pw-cli` call per change.
 
-Two things share the same grid: the curve the bands make, and the live spectrum behind it while
-something is playing. The sliders say what you asked for, the spectrum says whether there is anything
-there to lift, and the curve over it shows where your hand landed relative to the music. Handles sit
-on the curve rather than on a separate strip, and a double click returns one band to zero.
+The curve is the surface of a glowing liquid poured into the grid. While something plays, the surface
+moves with the spectrum: where the music is loud, the liquid moves more. Light patterns drift inside
+it and bubbles rise to the top. When the panel opens, the liquid fills from the bottom. A new preset
+pours in as a wave from left to right, and dragging a band sends ripples across the surface.
+
+Drag anywhere on the grid (the nearest band follows), scroll for ±0.5 dB, double click to zero a band.
+Hovering a preset draws its curve dashed before you pick it. Keys: ← → pick a band, ↑ ↓ change it
+(Shift for 2 dB), 0 resets it, 1–9 switch presets.
 
 Presets: flat, bass, treble, vocal, pop, rock, jazz, classic, and a night curve that lifts both ends
 for quiet listening.

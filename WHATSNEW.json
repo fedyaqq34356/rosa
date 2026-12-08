@@ -1,33 +1,28 @@
 {
   "date": "2026-12-08",
   "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.2/rosa-2.2.mp4",
-    "credit": "The Bellamy Brothers — Let Your Love Flow"
-  },
-  "title": {
-    "ru": "rosa 2.2",
-    "en": "rosa 2.2"
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.2.1/rosa-2.2.1.mp4",
+    "credit": "Travis Scott — Burn This Shit Down"
   },
   "items": [
     {
-      "g": "󰐱",
-      "ru": "Понг с островом (Super+Alt+P): остров сворачивается и становится твоей ракеткой, снизу играет автопилот с глазами. Мяч летит по рабочему столу, удары расходятся волнами по сетке точек, счёт прямо в острове",
-      "en": "Island pong (Super+Alt+P): the island folds into your paddle, an autopilot with eyes plays at the bottom. The ball flies over the desktop, hits send waves through a dot grid, the score lives in the island"
-    },
-    {
-      "g": "󱐳",
-      "ru": "Песок (Super+Alt+B): фигура падает бруском и рассыпается на песчинки. Мост одного цвета от края до края сгорает белой волной",
-      "en": "Sand (Super+Alt+B): a piece falls as a block and crumbles into grains. A one-colour bridge from edge to edge burns away in a white wave"
-    },
-    {
-      "g": "󰏘",
-      "ru": "Краска (Super+Alt+C): 60 секунд против автопилота. По своему цвету капля скользит быстрее, замкнутый своим цветом участок заливается сам. Автопилот рисует петли и охотится за кляксами",
-      "en": "Paint (Super+Alt+C): 60 seconds against the autopilot. Your drop glides faster over your own colour, and a loop you close floods by itself. The autopilot draws loops and hunts the splash drops"
+      "g": "󰺢",
+      "ru": "Эквалайзер (Super+Shift+Q) теперь светящаяся жидкость: кривая стала её поверхностью и двигается под музыку, внутри плавают блики и поднимаются пузырьки. Пресеты перетекают волной, от перетаскиваемой полосы бежит рябь",
+      "en": "The equaliser (Super+Shift+Q) is now a glowing liquid: the curve is its surface and moves with the music, light drifts inside and bubbles rise. Presets pour in as a wave, a dragged band sends ripples across"
     },
     {
       "g": "󰌌",
-      "ru": "Все игры есть в быстрых действиях и в шпаргалке клавиш (Super+/), Esc закрывает",
-      "en": "All games are in quick actions and in the key cheat sheet (Super+/), Esc closes them"
+      "ru": "Наведи на пресет, и его кривая заранее видна пунктиром. Тянуть можно в любом месте графика, колесо меняет полосу на 0.5 дБ, клавиши ← → ↑ ↓ и 1–9 для пресетов",
+      "en": "Hover a preset to see its curve dashed before you pick it. Drag anywhere on the graph, scroll for 0.5 dB steps, keys ← → ↑ ↓ and 1–9 for presets"
+    },
+    {
+      "g": "󰃤",
+      "ru": "Спектр под кривой снова работает: раньше эквалайзер не запускал анализатор и спектр не рисовался",
+      "en": "The spectrum under the curve works again: the equaliser never started the analyser before, so it was never drawn"
     }
-  ]
+  ],
+  "title": {
+    "ru": "rosa 2.2.1",
+    "en": "rosa 2.2.1"
+  }
 }
