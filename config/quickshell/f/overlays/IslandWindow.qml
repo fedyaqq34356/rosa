@@ -23,6 +23,8 @@ PanelWindow {
         || (Focus.screen && Focus.screen.name === modelData.name)
 
     readonly property bool blocked: {
+        if (IslandBus.gameScreen !== "" && IslandBus.gameScreen === win.modelData.name)
+            return true;
         if (!IslandConfig.s("hideFull"))
             return false;
         const mon = Hyprland.monitorFor(win.modelData);

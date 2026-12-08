@@ -262,6 +262,31 @@ ShellRoot {
         function close(): void { snakeGame.close(); }
     }
 
+    PongGame { id: pongGame }
+    SandGame { id: sandGame }
+    PaintGame { id: paintGame }
+
+    IpcHandler {
+        target: "pong"
+        function toggle(): void { pongGame.toggle(); }
+        function open(): void { pongGame.open(); }
+        function close(): void { pongGame.close(); }
+    }
+
+    IpcHandler {
+        target: "sand"
+        function toggle(): void { sandGame.toggle(); }
+        function open(): void { sandGame.open(); }
+        function close(): void { sandGame.close(); }
+    }
+
+    IpcHandler {
+        target: "paint"
+        function toggle(): void { paintGame.toggle(); }
+        function open(): void { paintGame.open(); }
+        function close(): void { paintGame.close(); }
+    }
+
     LazyLoader {
         id: quickLoader
         active: Prefs.quickActionsEnabled
@@ -272,6 +297,9 @@ ShellRoot {
             desk: deskLoader.item
             timerLoader: timerL
             snake: snakeGame
+            pong: pongGame
+            sand: sandGame
+            paint: paintGame
         }
     }
 
@@ -630,6 +658,24 @@ ShellRoot {
         appid: "quickshell"
         name: "snake"
         onPressed: snakeGame.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "pong"
+        onPressed: pongGame.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "sand"
+        onPressed: sandGame.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "paint"
+        onPressed: paintGame.toggle()
     }
 
     GlobalShortcut {

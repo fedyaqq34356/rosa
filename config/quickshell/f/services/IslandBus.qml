@@ -41,6 +41,8 @@ Singleton {
 
     property real reach: 0
 
+    property string gameScreen: ""
+
     property var holdOwner: null
     property real holdW: 0
     property real holdH: 0

@@ -993,6 +993,23 @@ arrows seek 5 seconds, `Esc` leaves. The top bar shows up only when the mouse mo
 </details>
 
 <details>
+<summary><b>Games</b> — <sub>snake, island pong, sand, paint</sub></summary>
+
+
+Four small games, each on its own key, all in quick actions too. `Esc` closes any of them.
+
+- **Snake** (`Super` + `Alt` + `S`): arrows or WASD, `Space` pauses.
+- **Island pong** (`Super` + `Alt` + `P`): the island folds into your paddle at the top, an autopilot
+  plays at the bottom. Mouse or `←`/`→`, `Space` serves. First to 7 wins.
+- **Sand** (`Super` + `Alt` + `B`): pieces crumble into sand when they land. Sand of one colour that
+  reaches from the left edge to the right one burns away. `←`/`→` move, `↑` rotates, `↓` speeds up,
+  `Space` drops.
+- **Paint** (`Super` + `Alt` + `C`): 60 seconds against the autopilot, whoever covers more wins. Your
+  drop is faster on your own colour and slower on the other one; a loop closed in your colour floods.
+
+</details>
+
+<details>
 <summary><b>Window physics</b> — <sub>throw a window and it glides</sub></summary>
 
 

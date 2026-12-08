@@ -1,17 +1,33 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.1/rosa-2.1.mp4",
-    "credit": "Tove Lo — Blood In Your Eyes"
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.2/rosa-2.2.mp4",
+    "credit": "The Bellamy Brothers — Let Your Love Flow"
   },
   "title": {
-    "ru": "rosa 2.1",
-    "en": "rosa 2.1"
+    "ru": "rosa 2.2",
+    "en": "rosa 2.2"
   },
   "items": [
-    {"g": "󰑮", "ru": "Режим спорт (Super+G): плеер на весь экран с караоке-текстом песни и 8 стилями: обложка, винил, орбита, сцена, постер, аура, эквалайзер, таймер тренировки. Включает «не беспокоить», прячет виджеты, всё в фоне продолжает работать", "en": "Sport mode (Super+G): a fullscreen player with karaoke lyrics and 8 styles: cover, vinyl, orbit, stage, poster, aura, equalizer, workout timer. It turns on Do Not Disturb and hides widgets, everything in the background keeps running"},
-    {"g": "󰌌", "ru": "В плеере: 1–8 или колесо меняют стиль, C включает и выключает текст, пробел пауза, стрелки ±5 с, Esc выход", "en": "In the player: 1–8 or the wheel switch the style, C toggles lyrics, Space pauses, arrows seek ±5 s, Esc leaves"},
-    {"g": "󰚰", "ru": "Обновления ставятся по очереди: если ты пропустил несколько, каждое приходит отдельно, со своим роликом и списком изменений", "en": "Updates install one at a time: if you skipped a few, each one comes on its own, with its film and its list of changes"},
-    {"g": "󰁨", "ru": "Исправлено: карточка «Что нового» со своей музыкой больше не всплывает поверх ролика обновления", "en": "Fixed: the What's new card and its music no longer pop up over the update film"}
+    {
+      "g": "󰐱",
+      "ru": "Понг с островом (Super+Alt+P): остров сворачивается и становится твоей ракеткой, снизу играет автопилот с глазами. Мяч летит по рабочему столу, удары расходятся волнами по сетке точек, счёт прямо в острове",
+      "en": "Island pong (Super+Alt+P): the island folds into your paddle, an autopilot with eyes plays at the bottom. The ball flies over the desktop, hits send waves through a dot grid, the score lives in the island"
+    },
+    {
+      "g": "󱐳",
+      "ru": "Песок (Super+Alt+B): фигура падает бруском и рассыпается на песчинки. Мост одного цвета от края до края сгорает белой волной",
+      "en": "Sand (Super+Alt+B): a piece falls as a block and crumbles into grains. A one-colour bridge from edge to edge burns away in a white wave"
+    },
+    {
+      "g": "󰏘",
+      "ru": "Краска (Super+Alt+C): 60 секунд против автопилота. По своему цвету капля скользит быстрее, замкнутый своим цветом участок заливается сам. Автопилот рисует петли и охотится за кляксами",
+      "en": "Paint (Super+Alt+C): 60 seconds against the autopilot. Your drop glides faster over your own colour, and a loop you close floods by itself. The autopilot draws loops and hunts the splash drops"
+    },
+    {
+      "g": "󰌌",
+      "ru": "Все игры есть в быстрых действиях и в шпаргалке клавиш (Super+/), Esc закрывает",
+      "en": "All games are in quick actions and in the key cheat sheet (Super+/), Esc closes them"
+    }
   ]
 }

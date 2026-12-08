@@ -43,3 +43,6 @@ Fresh Fresh.qml
 LensScan LensScan.qml
 SnakeGame SnakeGame.qml
 SportPlayer SportPlayer.qml
+PongGame PongGame.qml
+SandGame SandGame.qml
+PaintGame PaintGame.qml

@@ -91,6 +91,12 @@ Scope {
             ["Super+Ctrl+D", "мониторы", "displays"],
             ["Super+Ctrl+P", "печать", "print"]
         ] },
+        { ru: "игры", en: "games", items: [
+            ["Super+Alt+S", "змейка", "snake"],
+            ["Super+Alt+P", "понг с островом", "island pong"],
+            ["Super+Alt+B", "песок", "sand"],
+            ["Super+Alt+C", "краска", "paint"]
+        ] },
         { ru: "уведомления", en: "notifications", items: [
             ["Super+Shift+N", "центр уведомлений", "notification center"],
             ["Super+Ctrl+N", "не беспокоить", "do not disturb"],

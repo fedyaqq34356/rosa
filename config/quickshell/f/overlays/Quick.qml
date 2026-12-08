@@ -10,6 +10,9 @@ Scope {
 
     property var draw: null
     property var snake: null
+    property var pong: null
+    property var sand: null
+    property var paint: null
     property var dock: null
     property var desk: null
 
@@ -151,6 +154,27 @@ Scope {
                     tip: I18n.t("quick.snake")
                     tint: Colors.good
                     onActivated: if (root.snake) root.snake.toggle()
+                }
+
+                IconButton {
+                    glyph: "󰐱"
+                    tip: I18n.t("quick.pong")
+                    tint: Colors.accentAlt
+                    onActivated: if (root.pong) root.pong.toggle()
+                }
+
+                IconButton {
+                    glyph: "󱐳"
+                    tip: I18n.t("quick.sand")
+                    tint: Colors.warn
+                    onActivated: if (root.sand) root.sand.toggle()
+                }
+
+                IconButton {
+                    glyph: "󰏘"
+                    tip: I18n.t("quick.paint")
+                    tint: Colors.accent
+                    onActivated: if (root.paint) root.paint.toggle()
                 }
 
                 Item {
