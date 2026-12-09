@@ -1280,5 +1280,17 @@
   "paint.draw": "Draw",
   "paint.again": "Enter to play again",
   "paint.paused": "Paused",
-  "paint.hint": "Close a loop to flood it · Space to pause · Esc to close"
+  "paint.hint": "Close a loop to flood it · Space to pause · Esc to close",
+  "set.secLogin": "login",
+  "set.loginRotate": "New theme every login",
+  "set.loginRotateHint": "the SDDM login screen changes after each login",
+  "set.loginOrder": "order",
+  "set.loginCycle": "in turn",
+  "set.loginRandom": "random",
+  "set.loginNext": "next login",
+  "set.loginPool": "in rotation",
+  "set.loginOne": "one theme",
+  "set.loginNow": "next",
+  "set.loginTip": "tap a card to pick it; the eye opens a preview (close: Esc)",
+  "set.loginMissing": "login themes are not installed yet: run ~/Projects/f-sddm/rotate/install.sh"
 }

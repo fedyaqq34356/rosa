@@ -23,7 +23,7 @@ if [ -f "$C" ]; then
     python3 - "$C" "$DIR/Palette.qml.tmp" <<'PY'
 import json, sys
 p = json.load(open(sys.argv[1]))
-keys = ["bg", "bgAlt", "fg", "fgDim", "accent", "accentText", "bad"]
+keys = ["bg", "bgAlt", "fg", "fgDim", "accent", "accentAlt", "accentText", "bad", "outline"]
 with open(sys.argv[2], "w") as f:
     f.write("import QtQuick\nQtObject {\n")
     for k in keys:

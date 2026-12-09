@@ -1289,5 +1289,17 @@
   "paint.draw": "Ничья",
   "paint.again": "Enter — ещё раз",
   "paint.paused": "Пауза",
-  "paint.hint": "Замкни контур — внутри зальётся · Пробел — пауза · Esc — закрыть"
+  "paint.hint": "Замкни контур — внутри зальётся · Пробел — пауза · Esc — закрыть",
+  "set.secLogin": "вход",
+  "set.loginRotate": "Новая тема при каждом входе",
+  "set.loginRotateHint": "экран входа SDDM меняется после каждого захода",
+  "set.loginOrder": "порядок",
+  "set.loginCycle": "по кругу",
+  "set.loginRandom": "случайно",
+  "set.loginNext": "на следующем входе",
+  "set.loginPool": "в ротации",
+  "set.loginOne": "одна тема",
+  "set.loginNow": "следующая",
+  "set.loginTip": "нажми на карточку, чтобы выбрать; глаз открывает предпросмотр (закрыть: Esc)",
+  "set.loginMissing": "темы входа ещё не установлены: запусти ~/Projects/f-sddm/rotate/install.sh"
 }

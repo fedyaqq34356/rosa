@@ -44,6 +44,11 @@ Scope {
             "sleep 0.28; exec hyprdo dispatch global quickshell:" + name]);
     }
 
+    Connections {
+        target: LoginTheme
+        function onPreviewOpened() { root.close(); }
+    }
+
     onShownChanged: {
         Sfx.panel(root.shown);
         if (root.shown)
@@ -52,6 +57,7 @@ Scope {
 
     readonly property var pages: [
         { id: "look",    glyph: "󰸌", title: I18n.t("set.secLook"),    hue: Colors.accent,    comp: pLook },
+        { id: "login",   glyph: "󰍂", title: I18n.t("set.secLogin"),   hue: Colors.accentAlt, comp: pLogin },
         { id: "desk",    glyph: "󰇄", title: I18n.t("set.secDesk"),    hue: Colors.accentAlt, comp: pDesk },
         { id: "sound",   glyph: "󰕾", title: I18n.t("set.secSound"),   hue: Colors.good,      comp: pSound },
         { id: "screens", glyph: "󰍹", title: I18n.t("set.secScreens"), hue: Colors.warn,      comp: pScreens },
@@ -497,6 +503,112 @@ Scope {
                     title: I18n.t("set.lnWalls")
                     hint: I18n.t("set.lnWallsHint")
                     onActivated: root.jump("wallpapers")
+                }
+            }
+        }
+    }
+
+    Component {
+        id: pLogin
+
+        SettingsPage {
+            Component.onCompleted: LoginTheme.refresh()
+
+            SettingsSection {
+                order: 0
+                width: parent.width
+                glyph: "󰌾"
+                title: I18n.t("set.secLogin")
+
+                Text {
+                    width: parent.width
+                    visible: !LoginTheme.ready
+                    text: I18n.t("set.loginMissing")
+                    color: Colors.warn
+                    wrapMode: Text.WordWrap
+                    font.family: Fonts.mono
+                    font.pixelSize: Fonts.small
+                }
+
+                SettingsToggle {
+                    width: parent.width
+                    title: I18n.t("set.loginRotate")
+                    hint: I18n.t("set.loginRotateHint")
+                    checked: LoginTheme.rotate
+                    onToggled: (value) => LoginTheme.setRotate(value)
+                }
+
+                Item {
+                    width: parent.width
+                    height: LoginTheme.rotate ? orderRow.implicitHeight : 0
+                    visible: height > 0.5
+                    opacity: LoginTheme.rotate ? 1 : 0
+                    clip: true
+                    Behavior on height { NumberAnimation { duration: 380; easing.type: Easing.InOutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+
+                    SettingsChoice {
+                        id: orderRow
+                        width: parent.width
+                        label: I18n.t("set.loginOrder")
+                        current: LoginTheme.mode
+                        options: [
+                            { value: "cycle", label: I18n.t("set.loginCycle") },
+                            { value: "random", label: I18n.t("set.loginRandom") }
+                        ]
+                        onPicked: (value) => LoginTheme.setMode(value)
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    visible: LoginTheme.current !== ""
+                    text: I18n.t("set.loginNext") + "  ·  " + LoginTheme.label(LoginTheme.current)
+                    color: Colors.fgDim
+                    opacity: 0.6
+                    elide: Text.ElideRight
+                    font.family: Fonts.mono
+                    font.pixelSize: Fonts.tiny
+                }
+            }
+
+            SettingsSection {
+                order: 1
+                width: parent.width
+                glyph: "󰋩"
+                title: LoginTheme.rotate
+                    ? I18n.t("set.loginPool") + "  " + LoginTheme.pool.filter((t) => LoginTheme.installed.indexOf(t) >= 0).length
+                    : I18n.t("set.loginOne")
+
+                Flow {
+                    id: grid
+
+                    readonly property int cols: width > 560 ? 3 : 2
+                    readonly property real cell: (width - spacing * (cols - 1)) / cols
+
+                    width: parent.width
+                    spacing: 14
+
+                    Repeater {
+                        model: LoginTheme.installed
+
+                        LoginTile {
+                            required property string modelData
+                            theme: modelData
+                            rotate: LoginTheme.rotate
+                            width: grid.cell
+                        }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: I18n.t("set.loginTip")
+                    color: Colors.fgDim
+                    opacity: 0.45
+                    wrapMode: Text.WordWrap
+                    font.family: Fonts.mono
+                    font.pixelSize: Fonts.tiny
                 }
             }
         }

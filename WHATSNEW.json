@@ -1,28 +1,28 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.2.1/rosa-2.2.1.mp4",
-    "credit": "Travis Scott — Burn This Shit Down"
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.3/rosa-2.3.mp4",
+    "credit": "Carly Rae Jepsen — Run Away With Me"
+  },
+  "title": {
+    "ru": "rosa 2.3",
+    "en": "rosa 2.3"
   },
   "items": [
     {
-      "g": "󰺢",
-      "ru": "Эквалайзер (Super+Shift+Q) теперь светящаяся жидкость: кривая стала её поверхностью и двигается под музыку, внутри плавают блики и поднимаются пузырьки. Пресеты перетекают волной, от перетаскиваемой полосы бежит рябь",
-      "en": "The equaliser (Super+Shift+Q) is now a glowing liquid: the curve is its surface and moves with the music, light drifts inside and bubbles rise. Presets pour in as a wave, a dragged band sends ripples across"
+      "g": "󰍂",
+      "ru": "Своя тема входа island: стеклянный остров над живым шёлковым светом. От нажатия он просыпается и роняет каплю в поле пароля, на нём же сессия и меню питания. Фон свой, одинаковый у всех",
+      "en": "New island login theme: a glass island over moving silk light. A key press wakes it and it pours a drop into the password field; it also holds the session and the power menu. The background is its own, the same on every machine"
     },
     {
-      "g": "󰌌",
-      "ru": "Наведи на пресет, и его кривая заранее видна пунктиром. Тянуть можно в любом месте графика, колесо меняет полосу на 0.5 дБ, клавиши ← → ↑ ↓ и 1–9 для пресетов",
-      "en": "Hover a preset to see its curve dashed before you pick it. Drag anywhere on the graph, scroll for 0.5 dB steps, keys ← → ↑ ↓ and 1–9 for presets"
+      "g": "󰑓",
+      "ru": "Экран входа меняется при каждом новом сеансе: island и 15 тем из qylock (пиксельные комнаты, Enfield, Sword, Clockwork, NieR, Minecraft и другие). Island выпадает чуть чаще",
+      "en": "The login screen changes on every new session: island plus 15 themes from qylock (pixel rooms, Enfield, Sword, Clockwork, NieR, Minecraft and more). Island comes up a little more often"
     },
     {
-      "g": "󰃤",
-      "ru": "Спектр под кривой снова работает: раньше эквалайзер не запускал анализатор и спектр не рисовался",
-      "en": "The spectrum under the curve works again: the equaliser never started the analyser before, so it was never drawn"
+      "g": "󰒓",
+      "ru": "Новый раздел «Вход» в настройках (Super+Shift+P): включить смену, порядок по кругу или случайно, свой набор тем или одна тема. Глаз на плитке открывает живой предпросмотр, Esc его закрывает",
+      "en": "New Login page in Settings (Super+Shift+P): turn rotation on, cycle or random order, your own set of themes or a single one. The eye on a tile opens a live preview, Esc closes it"
     }
-  ],
-  "title": {
-    "ru": "rosa 2.2.1",
-    "en": "rosa 2.2.1"
-  }
+  ]
 }

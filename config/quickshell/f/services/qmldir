@@ -48,3 +48,4 @@ singleton Mouse Mouse.qml
 singleton Jarvis Jarvis.qml
 singleton WhatsNew WhatsNew.qml
 singleton Modes Modes.qml
+singleton LoginTheme LoginTheme.qml

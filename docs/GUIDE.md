@@ -630,6 +630,29 @@ The wallpaper, palette and avatar live in `/var/lib/f-sddm`, owned by the user.
 `set-wallpaper.sh` refreshes them through `sddm-sync.sh` on every wallpaper change, so the login
 screen follows the desktop without sudo.
 
+`extras/sddm/island` is a second theme with its own fixed background, so it looks the same on every
+machine. A glass island sits over moving silk light; on a key press it wakes, widens and pours a drop
+into the password card. The island also holds the session name (tap to switch) and the power menu.
+
+```sh
+extras/sddm/island/install.sh    # asks for sudo, copies the theme, adds it to the rotation
+```
+
+`extras/sddm/rotate` changes the login theme on every new session. It installs the island theme's
+neighbours from [qylock](https://github.com/Darkkal44/qylock) (pixel rooms, Enfield, Sword,
+Clockwork, NieR, Minecraft and more), points SDDM at a `f-rotate` link in `/var/lib/f-sddm` and
+moves that link from `sddm-rotate next` at Hyprland start, so no sudo is needed after install.
+The island theme comes up a little more often than the rest.
+
+```sh
+extras/sddm/rotate/install.sh    # download the themes, select f-rotate
+extras/sddm/rotate/uninstall.sh  # back to the previous theme
+```
+
+Settings (`Super+Shift+P`) has a **Login** page: turn rotation on or off, pick cycle or random
+order, choose which themes take part, or keep a single one. The eye button on a tile opens a live
+preview; `Esc` closes it and brings Settings back.
+
 </details>
 
 <details>

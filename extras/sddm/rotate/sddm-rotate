@@ -1,0 +1,126 @@
+#!/bin/sh
+set -eu
+
+THEMES=${SDDM_THEMES:-/usr/share/sddm/themes}
+LIVE=${SDDM_LIVE:-/var/lib/f-sddm}
+LINK=$LIVE/current
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/f-sddm/login.json
+SKIP="f-rotate elarun maldives maya"
+FAV=island
+POOL='["island","pixel-munchlax","pixel-rainyroom","pixel-sakura","pixel-waterfall","enfield","sword","forest","field","nothing","windows_7","ninja_gaiden","clockwork-orbital","nier-automata","minecraft","wuwa"]'
+
+ensure_conf() {
+    [ -s "$CONF" ] && jq -e . "$CONF" >/dev/null 2>&1 && return
+    mkdir -p "$(dirname "$CONF")"
+    printf '{"rotate":true,"mode":"cycle","single":"pixel-sakura","pool":%s}\n' "$POOL" > "$CONF"
+}
+
+valid() {
+    case " $SKIP " in *" $1 "*) return 1 ;; esac
+    [ -n "$1" ] && [ -f "$THEMES/$1/metadata.desktop" ]
+}
+
+current() {
+    t=$(readlink "$LINK" 2>/dev/null) || return 0
+    basename "$t"
+}
+
+point() {
+    valid "$1" || return 1
+    [ "$(current)" = "$1" ] && return 0
+    ln -sfn "$THEMES/$1" "$LINK.tmp"
+    mv -Tf "$LINK.tmp" "$LINK"
+}
+
+pool() {
+    jq -r '.pool[]? // empty' "$CONF" | while read -r t; do
+        valid "$t" && echo "$t"
+    done
+}
+
+pick() {
+    list=$(pool)
+    [ -n "$list" ] || return 1
+    cur=$(current)
+    others=$(printf '%s\n' "$list" | grep -vxF "$FAV" || true)
+    [ -n "$others" ] || { echo "$FAV"; return; }
+    fav=0
+    printf '%s\n' "$list" | grep -qxF "$FAV" && [ "$cur" != "$FAV" ] && fav=1
+    n=$(printf '%s\n' "$others" | wc -l)
+
+    if [ "$(jq -r '.mode // "cycle"' "$CONF")" = random ]; then
+        if [ $fav = 1 ] && [ "$(shuf -i 1-$((n + 2)) -n1)" -le 2 ]; then
+            echo "$FAV"
+            return
+        fi
+        rest=$(printf '%s\n' "$others" | grep -vxF "$cur" || true)
+        printf '%s\n' "${rest:-$others}" | shuf -n1
+    else
+        since=$(cat "$LIVE/.since" 2>/dev/null || echo 0)
+        gap=$(((n + 1) / 2))
+        if [ $fav = 1 ] && [ "$since" -ge "$gap" ]; then
+            echo "$FAV"
+            return
+        fi
+        last=$(cat "$LIVE/.last" 2>/dev/null || echo "$cur")
+        printf '%s\n' "$others" | awk -v c="$last" '
+            { a[NR] = $0 }
+            END { for (i = 1; i <= NR; i++) if (a[i] == c) { print a[i % NR + 1]; exit }
+                  print a[1] }'
+    fi
+}
+
+remember() {
+    if [ "$1" = "$FAV" ]; then
+        echo 0 > "$LIVE/.since"
+    else
+        since=$(cat "$LIVE/.since" 2>/dev/null || echo 0)
+        echo $((since + 1)) > "$LIVE/.since"
+        echo "$1" > "$LIVE/.last"
+    fi
+}
+
+rotating() { [ "$(jq -r '.rotate != false' "$CONF")" = true ]; }
+
+single() { jq -r '.single // empty' "$CONF"; }
+
+ready() { [ -d "$LIVE" ] && [ -w "$LIVE" ]; }
+
+case "${1:-next}" in
+    next)
+        ready || exit 0
+        ensure_conf
+        if rotating; then
+            t=$(pick)
+            point "$t" && remember "$t"
+        else
+            point "$(single)"
+        fi
+        ;;
+    apply)
+        ready || exit 0
+        ensure_conf
+        if rotating; then
+            pool | grep -qxF "$(current)" || point "$(pick)"
+        else
+            point "$(single)"
+        fi
+        ;;
+    current)
+        current
+        ;;
+    list)
+        for d in "$THEMES"/*/; do
+            n=$(basename "$d")
+            valid "$n" && echo "$n"
+        done
+        ;;
+    preview)
+        valid "${2:-}" || { echo "unknown theme: ${2:-}" >&2; exit 1; }
+        exec sddm-greeter-qt6 --test-mode --theme "$THEMES/$2"
+        ;;
+    *)
+        echo "usage: sddm-rotate [next|apply|current|list|preview <theme>]" >&2
+        exit 2
+        ;;
+esac

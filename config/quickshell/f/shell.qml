@@ -183,6 +183,11 @@ ShellRoot {
         command: [Quickshell.env("HOME") + "/.local/bin/qs-solo"]
     }
 
+    Connections {
+        target: LoginTheme
+        function onPreviewClosed() { panelDo(settingsL, p => p.open("login")); }
+    }
+
     function panelDo(loader, fn) {
         if (loader.item) {
             fn(loader.item);

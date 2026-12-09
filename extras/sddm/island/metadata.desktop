@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=island
+Description=rosa island login
+Author=rosa
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

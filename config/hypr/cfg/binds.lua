@@ -46,6 +46,12 @@ bind("$mainMod SHIFT", "V",      exec(S .. "/clipboard/clipboard-wipe.sh"))
 
 bind("$mainMod",       "Q",  dsp.window.close())
 bind("ALT",            "F4", dsp.window.close())
+bind("", "Escape", function()
+    local w = hl.get_active_window()
+    if w and w.class == "sddm-greeter-qt6" and w.pid and w.pid > 0 then
+        hl.dispatch(dsp.exec_cmd("kill " .. w.pid))
+    end
+end, { non_consuming = true })
 bind("$mainMod",       "F",  dsp.window.fullscreen({ mode = "fullscreen" }))
 bind("$mainMod SHIFT", "F",  dsp.window.float({ action = "toggle" }))
 

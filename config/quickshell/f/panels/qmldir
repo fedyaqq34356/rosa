@@ -42,3 +42,4 @@ ExNavBtn ExNavBtn.qml
 ExSortHead ExSortHead.qml
 ExPlaceRow ExPlaceRow.qml
 ExThumb ExThumb.qml
+LoginTile LoginTile.qml

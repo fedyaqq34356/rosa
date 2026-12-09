@@ -103,6 +103,7 @@ KEEP_PATHS = {
     ".config/serezha/config",
     ".config/serezha/gtk-3.0/gtk.css",
     ".config/serezha/gtk-4.0/gtk.css",
+    "Projects/f-sddm/island/preview.jpg",
 }
 
 SKIP_NAMES = {
