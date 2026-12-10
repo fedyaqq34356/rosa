@@ -176,8 +176,10 @@ Scope {
     readonly property bool curIsDir: root.isDirAt(root.cur)
 
     function toggle() { root.shown ? root.close(true) : root.show(); }
+    function focusList() { sink.forceActiveFocus(); }
     function show() {
         root.shown = true;
+        Qt.callLater(root.focusList);
         mounts.running = true;
         if (!helpSeen.exists)
             hintFirst.start();
@@ -337,6 +339,7 @@ Scope {
 
     function click(i, mods) {
         root.menu = false;
+        root.focusList();
         if (mods & Qt.ShiftModifier && root.anchor >= 0) {
             root.markRange(root.anchor, i);
         } else if (mods & Qt.ControlModifier) {
@@ -506,11 +509,11 @@ Scope {
         if (kind !== "purge")
             Qt.callLater(() => promptField.grab());
     }
-    function cancelPrompt() { root.prompt = ""; keys.forceActiveFocus(); }
+    function cancelPrompt() { root.prompt = ""; root.focusList(); }
     function commitPrompt(v) {
         const kind = root.prompt;
         root.prompt = "";
-        keys.forceActiveFocus();
+        root.focusList();
         if (kind === "purge") { root.purge(); return; }
         v = v.trim();
         if (v === "") return;
@@ -779,6 +782,8 @@ Scope {
                 id: keys
                 anchors.fill: parent
                 focus: root.shown
+
+                Item { id: sink; focus: true }
 
                 Keys.onPressed: (ev) => {
                     const c = ev.modifiers & Qt.ControlModifier;
@@ -1067,9 +1072,9 @@ Scope {
                                 tint: Colors.accent
                                 Behavior on width { NumberAnimation { duration: 360; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.expo } }
                                 onTextChanged: root.filter = search.text
-                                onAccepted: keys.forceActiveFocus()
-                                Keys.onEscapePressed: { search.clear(); keys.forceActiveFocus(); }
-                                Keys.onDownPressed: keys.forceActiveFocus()
+                                onAccepted: root.focusList()
+                                Keys.onEscapePressed: { search.clear(); root.focusList(); }
+                                Keys.onDownPressed: root.focusList()
                             }
                             ExNavBtn { hue: drip.glow; glyph: root.grid ? "󰕰" : "󰉹"; on: true; tip: root.grid ? I18n.t("ex.list") : I18n.t("ex.grid"); onHit: root.grid = !root.grid }
                             ExNavBtn { hue: drip.glow; glyph: root.hidden ? "󰈈" : "󰈉"; on: true; lit: root.hidden; tip: I18n.t("ex.hidden") + "  Ctrl+H"; onHit: root.hidden = !root.hidden }
@@ -1148,6 +1153,7 @@ Scope {
                                 onPressed: (m) => {
                                     if (m.button !== Qt.LeftButton) return;
                                     root.menu = false;
+                                    root.focusList();
                                     lassoMa.x0 = lassoMa.x1 = m.x;
                                     lassoMa.y0 = lassoMa.y1 = m.y;
                                     lassoMa.cy0 = lassoMa.view.contentY;
