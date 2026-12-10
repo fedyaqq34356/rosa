@@ -394,7 +394,9 @@ see every step without running it. The [guide](docs/GUIDE.md) has a full walk-th
 blank disk, every flag and every keybinding.
 
 **Update:** press the update chip that appears next to the workspaces, or run `rosa-update`.
-Installs from the time this project was called hyprdots move over on their own.
+Every update is checked on the side and snapshotted first; `rosa-update rollback` brings the last
+version back ([how it works](docs/UPDATES.md)). Installs from the time this project was called
+hyprdots move over on their own.
 
 ### Uninstall
 

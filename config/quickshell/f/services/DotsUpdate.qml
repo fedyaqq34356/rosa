@@ -24,9 +24,7 @@ Singleton {
     }
 
     function open() {
-        Quickshell.execDetached(["env", "ROSA_LANG=" + Prefs.language,
-                                 "kitty", "--class", "rosa-update",
-                                 "--title", "Rosa", root.script]);
+        Quickshell.execDetached(["env", "ROSA_LANG=" + Prefs.language, root.script, "gui"]);
     }
 
     function size() {

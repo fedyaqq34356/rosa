@@ -3,6 +3,9 @@ set -uo pipefail
 
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/rosa"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rosa"
+
 for pair in "$CFG/hyprdots|$CFG/rosa" "$DATA/hyprdots|$DATA/rosa"; do
     old=${pair%%|*}
     new=${pair##*|}
@@ -14,6 +17,10 @@ done
 SOURCE_FILE="$CFG/rosa/source"
 SRC="$DATA/rosa"
 [[ -f "$SOURCE_FILE" ]] && SRC=$(<"$SOURCE_FILE")
+INSTALLER="${ROSA_INSTALLER:-$SRC/install.sh}"
+SNAPS="$STATE/snapshots"
+SKIP_FILE="$STATE/skip"
+KEEP_SNAPS=2
 
 if git -C "$SRC" remote get-url origin 2>/dev/null | grep -q 'fedyaqq34356/hyprdots'; then
     git -C "$SRC" remote set-url origin https://github.com/fedyaqq34356/rosa.git
@@ -27,6 +34,22 @@ t() { if ((RU)); then printf '%s' "$1"; else printf '%s' "$2"; fi; }
 
 BOLD=$'\e[1m'; DIM=$'\e[2m'; RED=$'\e[31m'; GREEN=$'\e[32m'
 YELLOW=$'\e[33m'; BLUE=$'\e[34m'; RESET=$'\e[0m'
+
+JSON=0
+FORCE=0
+EV_FD=""
+
+ev() {
+    ((JSON)) || return 0
+    local kind=$1
+    shift
+    jq -cn --arg ev "$kind" '$ARGS.named + {ev: $ev}' "$@" >&3 2>/dev/null || true
+}
+
+say() {
+    ((JSON)) && return 0
+    printf '%s\n' "$*"
+}
 
 human() {
     local b=$1
@@ -53,12 +76,20 @@ next_release() {
     git -C "$SRC" rev-parse '@{u}' 2>/dev/null
 }
 
+SKIPPED=0
 measure() {
+    local fetch=${1:-1}
+    COMMITS=0 FILES=0 BYTES=0 LATER=0 TARGET="" SKIPPED=0
     git -C "$SRC" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
     git -C "$SRC" rev-parse '@{u}' >/dev/null 2>&1 || return 1
-    timeout 60 git -C "$SRC" fetch --quiet 2>/dev/null || return 1
+    if ((fetch)); then
+        timeout 60 git -C "$SRC" fetch --quiet 2>/dev/null || return 1
+    fi
     TARGET=$(next_release)
     [[ -n "$TARGET" ]] || return 1
+    if ((!FORCE)) && [[ -f "$SKIP_FILE" && "$(<"$SKIP_FILE")" == "$TARGET" ]]; then
+        SKIPPED=1
+    fi
     LATER=$(git -C "$SRC" rev-list --count "$TARGET..@{u}" 2>/dev/null || echo 0)
     COMMITS=$(git -C "$SRC" rev-list --count "HEAD..$TARGET" 2>/dev/null || echo 0)
     BYTES=$(git -C "$SRC" rev-list --objects "HEAD..$TARGET" 2>/dev/null | cut -d' ' -f1 \
@@ -72,51 +103,280 @@ shell_broken() {
     command -v rosa-shell-doctor >/dev/null && ! rosa-shell-doctor check
 }
 
-if [[ "${1:-}" == "--check" ]]; then
-    SHELLFIX=false
-    shell_broken && SHELLFIX=true
-    if measure && ((COMMITS > 0)); then
-        printf '{"available":true,"commits":%d,"bytes":%d,"files":%d,"shell":%s}\n' "$COMMITS" "$BYTES" "$FILES" "$SHELLFIX"
-    elif [[ "$SHELLFIX" == true ]]; then
+title_at() {
+    local rev=$1
+    git -C "$SRC" show "$rev:WHATSNEW.json" 2>/dev/null \
+        | jq -c '{ru: (.title.ru // .title // ""), en: (.title.en // .title // "")}' 2>/dev/null \
+        || printf '{"ru":"","en":""}'
+}
+
+latest_snapshot() {
+    local d
+    d=$(ls -1d "$SNAPS"/*/ 2>/dev/null | sort | tail -n1)
+    [[ -n "$d" && -f "$d/rev" ]] && printf '%s' "${d%/}"
+}
+
+snapshot_json() {
+    local d
+    d=$(latest_snapshot) || { printf 'null'; return; }
+    [[ -n "$d" ]] || { printf 'null'; return; }
+    jq -cn --arg rev "$(<"$d/rev")" --arg date "$(stat -c %Y "$d/rev")" \
+        --argjson title "$(cat "$d/title" 2>/dev/null || printf '{"ru":"","en":""}')" \
+        '{rev: $rev, date: ($date | tonumber), title: $title}'
+}
+
+cmd_check() {
+    local shellfix=false
+    shell_broken && shellfix=true
+    if measure && ((COMMITS > 0)) && ((!SKIPPED)); then
+        printf '{"available":true,"commits":%d,"bytes":%d,"files":%d,"shell":%s}\n' "$COMMITS" "$BYTES" "$FILES" "$shellfix"
+    elif [[ "$shellfix" == true ]]; then
         printf '{"available":true,"commits":0,"bytes":0,"files":0,"shell":true}\n'
     else
         printf '{"available":false}\n'
     fi
-    exit 0
-fi
-
-LOGDIR="${XDG_STATE_HOME:-$HOME/.local/state}/rosa/logs"
-mkdir -p "$LOGDIR"
-LOG="$LOGDIR/update-$(date +%Y%m%d-%H%M%S).log"
-{
-    printf 'rosa update %s\n' "$(date -Is)"
-    printf 'source      %s @ %s\n' "$SRC" "$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null)"
-    printf 'system      %s %s\n' "$(uname -r)" "$([[ -f /etc/artix-release ]] && echo artix || echo arch)"
-    printf 'qt          %s\n' "$(pacman -Q qt6-base qt6-declarative 2>/dev/null | tr '\n' ' ')"
-    printf 'quickshell  %s| %s\n' "$(pacman -Q quickshell quickshell-git 2>/dev/null | tr '\n' ' ')" \
-        "$(rosa-shell-doctor status 2>/dev/null || echo 'no doctor')"
-    printf '\n'
-} > "$LOG"
-ln -sfn "${LOG##*/}" "$LOGDIR/latest.log"
-ls -1t "$LOGDIR"/update-*.log 2>/dev/null | tail -n +16 | xargs -r rm -f
-exec > >(tee >(sed -u -E 's/\x1b\[[0-9;?]*[A-Za-z]//g' >> "$LOG")) 2>&1
-
-fail_end() {
-    printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t 'обновление прервалось, вывод выше' 'the update failed, see the output above')"
-    printf '  %s%s %s%s\n' "$DIM" "$(t 'лог:' 'log:')" "$LOG" "$RESET"
-    printf '\n  %s' "$(t 'Enter — закрыть' 'Enter to close')"
-    read -r _ </dev/tty
-    leave 1
 }
 
-shell_fix() {
-    shell_broken || return 0
-    printf '\n  %s%s%s\n' "$BOLD" "$(t 'оболочка собрана под старый Qt, пересобираю её (пара минут)…' 'the shell was built for an older Qt, rebuilding it (a couple of minutes)…')" "$RESET"
-    rosa-shell-doctor fix
+cmd_info() {
+    local ok=1 shellfix=false err=null to='null' from items
+    shell_broken && shellfix=true
+    measure || ok=0
+    ((ok)) || err='"offline"'
+    git -C "$SRC" rev-parse --is-inside-work-tree >/dev/null 2>&1 || err='"nosource"'
+    from=$(jq -cn --arg rev "$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null)" \
+        --argjson title "$(title_at HEAD)" '{rev: $rev, title: $title}')
+    if ((ok)) && ((COMMITS > 0)); then
+        items=$(git -C "$SRC" show "$TARGET:WHATSNEW.json" 2>/dev/null \
+            | jq -c '[.items[]? | {g: (.g // ""), ru: (.ru // .en // .t // ""), en: (.en // .ru // .t // "")}] | .[0:12]' 2>/dev/null)
+        [[ -n "$items" ]] || items='[]'
+        to=$(jq -cn --arg rev "$(git -C "$SRC" rev-parse --short "$TARGET")" \
+            --argjson title "$(title_at "$TARGET")" \
+            --arg date "$(git -C "$SRC" log -1 --format=%cs "$TARGET" 2>/dev/null)" \
+            --argjson items "$items" '{rev: $rev, title: $title, date: $date, items: $items}')
+    fi
+    jq -cn --argjson available "$( ((ok && COMMITS > 0 && !SKIPPED)) && echo true || echo false)" \
+        --argjson skipped "$( ((SKIPPED)) && echo true || echo false)" \
+        --argjson commits "${COMMITS:-0}" --argjson files "${FILES:-0}" --argjson bytes "${BYTES:-0}" \
+        --argjson later "${LATER:-0}" --argjson shell "$shellfix" --argjson error "$err" \
+        --argjson from "$from" --argjson to "$to" --argjson rollback "$(snapshot_json)" \
+        '{available: $available, skipped: $skipped, commits: $commits, files: $files, bytes: $bytes,
+          later: $later, shell: $shell, error: $error, from: $from, to: $to, rollback: $rollback}'
+}
+
+open_log() {
+    local kind=$1
+    LOGDIR="$STATE/logs"
+    mkdir -p "$LOGDIR"
+    LOG="$LOGDIR/$kind-$(date +%Y%m%d-%H%M%S).log"
+    {
+        printf 'rosa %s %s\n' "$kind" "$(date -Is)"
+        printf 'source      %s @ %s\n' "$SRC" "$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null)"
+        printf 'system      %s %s\n' "$(uname -r)" "$([[ -f /etc/artix-release ]] && echo artix || echo arch)"
+        printf 'qt          %s\n' "$(pacman -Q qt6-base qt6-declarative 2>/dev/null | tr '\n' ' ')"
+        printf 'quickshell  %s| %s\n' "$(pacman -Q quickshell quickshell-git 2>/dev/null | tr '\n' ' ')" \
+            "$(rosa-shell-doctor status 2>/dev/null || echo 'no doctor')"
+        printf '\n'
+    } > "$LOG"
+    ln -sfn "${LOG##*/}" "$LOGDIR/latest.log"
+    ls -1t "$LOGDIR"/*.log 2>/dev/null | grep -v '/latest.log$' | tail -n +16 | xargs -r rm -f
+}
+
+take_lock() {
+    mkdir -p "$STATE"
+    exec 9>"$STATE/update.lock"
+    if ! flock -n 9; then
+        ev busy
+        say "$(t 'обновление уже идёт в другом окне' 'an update is already running in another window')"
+        exit 3
+    fi
+}
+
+PHASE=""
+phase() {
+    PHASE=$1
+    ev phase --arg id "$1"
+    printf '\n== %s\n' "$1" >> "$LOG"
+}
+
+logline() {
+    printf '%s\n' "$1" >> "$LOG"
+    ev log --arg t "$1"
+    ((JSON)) || printf '%s\n' "$1"
+}
+
+deploy_list() {
+    local rev=$1
+    git -C "$SRC" ls-tree -r --name-only "$rev" -- config home bin 2>/dev/null | while IFS= read -r p; do
+        case "$p" in
+        config/serezha/applications/*) printf '.config/%s\n.local/share/applications/%s\n' "${p#config/}" "${p#config/serezha/applications/}" ;;
+        config/*) printf '.config/%s\n' "${p#config/}" ;;
+        home/*) printf '%s\n' "${p#home/}" ;;
+        bin/*) printf '.local/bin/%s\n' "${p#bin/}" ;;
+        esac
+    done
+    printf '%s\n' .local/bin/islandd .local/bin/aulactl .local/bin/hyprdots-update
+}
+
+make_snapshot() {
+    local from=$1 to=$2 dir list
+    dir="$SNAPS/$(date +%Y%m%d-%H%M%S)-${from:0:8}"
+    mkdir -p "$dir" || return 1
+    list="$dir/paths"
+    {
+        [[ -f "$CFG/rosa/installed.list" ]] && cat "$CFG/rosa/installed.list"
+        deploy_list "$from"
+        deploy_list "$to"
+    } | grep -v '^\.\./' | grep -v '^/' | sort -u > "$list"
+    : > "$dir/present"
+    : > "$dir/absent"
+    while IFS= read -r p; do
+        if [[ -e "$HOME/$p" || -L "$HOME/$p" ]]; then
+            printf '%s\n' "$p" >> "$dir/present"
+        else
+            printf '%s\n' "$p" >> "$dir/absent"
+        fi
+    done < "$list"
+    if ! tar -C "$HOME" --no-recursion -cf "$dir/files.tar" -T "$dir/present" 2>>"$LOG"; then
+        rm -rf "$dir"
+        return 1
+    fi
+    [[ -f "$CFG/rosa/installed.list" ]] && command cp -f "$CFG/rosa/installed.list" "$dir/installed.list"
+    title_at "$from" > "$dir/title"
+    printf '%s\n' "$to" > "$dir/to"
+    printf '%s\n' "$from" > "$dir/rev"
+    ls -1d "$SNAPS"/*/ 2>/dev/null | sort | head -n "-$KEEP_SNAPS" | xargs -r rm -rf
+    SNAP_DIR=$dir
+    return 0
+}
+
+reload_session() {
+    if command -v hyprctl >/dev/null && pgrep -x Hyprland >/dev/null; then
+        if [[ -f "$HOME/.config/hypr/hyprland.lua" ]] \
+            && [[ "$(hyprctl eval 'return 1' 2>/dev/null)" == *"only supported with the lua"* ]]; then
+            [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] \
+                && : >"${XDG_RUNTIME_DIR:-/tmp}/hypr-lua-started-$HYPRLAND_INSTANCE_SIGNATURE"
+            hyprctl reload full-reset >/dev/null 2>&1
+        else
+            hyprctl reload >/dev/null 2>&1
+        fi
+    fi
+    if pgrep -x quickshell >/dev/null; then
+        pkill -x quickshell
+        setsid -f "$HOME/.local/bin/shell-autostart" >/dev/null 2>&1
+    fi
+}
+
+shell_alive() {
+    local i
+    command -v qs >/dev/null || return 0
+    for ((i = 0; i < 40; i++)); do
+        qs ipc -c f call dotsUpdate status >/dev/null 2>&1 && return 0
+        sleep 0.5
+    done
+    return 1
+}
+
+verify_stage() {
+    local dir=$1 f bad=0
+    bash -n "$dir/install.sh" 2>>"$LOG" || { logline "install.sh: syntax error"; bad=1; }
+    while IFS= read -r -d '' f; do
+        head -c 64 "$f" | grep -q '^#!.*\(bash\|sh\)' || continue
+        bash -n "$f" 2>>"$LOG" || { logline "${f#"$dir"/}: syntax error"; bad=1; }
+    done < <(find "$dir/bin" -maxdepth 1 -type f -print0 2>/dev/null)
+    while IFS= read -r -d '' f; do
+        jq -e . "$f" >/dev/null 2>&1 || { logline "${f#"$dir"/}: broken json"; bad=1; }
+    done < <(find "$dir/WHATSNEW.json" "$dir/config/quickshell" -name '*.json' -print0 2>/dev/null)
+    [[ -f "$dir/config/quickshell/f/shell.qml" ]] || { logline "shell.qml missing"; bad=1; }
+    return "$bad"
+}
+
+stage_tree() {
+    local rev=$1 dir="$CACHE/stage"
+    rm -rf "$dir"
+    mkdir -p "$dir" || return 1
+    git -C "$SRC" archive "$rev" -- install.sh bin config WHATSNEW.json 2>>"$LOG" | tar -x -C "$dir" 2>>"$LOG" || return 1
+    verify_stage "$dir"
+    local rc=$?
+    rm -rf "$dir"
+    return "$rc"
+}
+
+setup_askpass() {
+    ((JSON)) || return 0
+    local dir="$CACHE/askpass"
+    mkdir -p "$dir/bin"
+    chmod 700 "$dir"
+    cat > "$dir/askpass" <<ASK
+printf '{"ev":"ask"}\n' > "/proc/$$/fd/3" 2>/dev/null || exit 1
+IFS= read -r pw < "/proc/$$/fd/4" || exit 1
+[[ -n "\$pw" ]] || exit 1
+printf '%s\n' "\$pw"
+ASK
+    printf '#!/usr/bin/env bash\nexec /usr/bin/sudo -A "$@"\n' > "$dir/bin/sudo"
+    chmod 700 "$dir/askpass" "$dir/bin/sudo"
+    export SUDO_ASKPASS="$dir/askpass"
+    export PATH="$dir/bin:$PATH"
+}
+
+run_installer() {
+    local line clean
+    INSTALL_RC=1
+    while IFS= read -r line; do
+        if [[ "$line" == $'\x1f'* ]]; then
+            INSTALL_RC=${line#$'\x1f'}
+            continue
+        fi
+        clean=$(sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g' <<<"$line")
+        case "$clean" in
+        "::"*"packages"*|"::"*"AUR"*) phase packages ;;
+        "::"*"quickshell matches"*) phase doctor ;;
+        "::"*"Deploying"*) phase files ;;
+        "::"*"colour scheme"*) phase theme ;;
+        "::"*"Reloading"*) phase reload ;;
+        esac
+        printf '%s\n' "$clean" >> "$LOG"
+        if ((JSON)); then
+            [[ -n "${clean// /}" ]] && ev log --arg t "$clean"
+        else
+            printf '%s\n' "$line"
+        fi
+    done < <(bash "$INSTALLER" --update --pulled -y </dev/null 2>&1; printf '\x1f%d\n' "$?")
+    return 0
+}
+
+fail() {
+    local why=$1
+    logline "$(t 'ошибка:' 'error:') $why"
+    ev fail --arg phase "$PHASE" --arg why "$why" --arg log "$LOG" \
+        --argjson snapshot "$([[ -n "${SNAP_DIR:-}" ]] && echo true || echo false)"
+    if ((!JSON)); then
+        printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t 'обновление прервалось' 'the update failed')"
+        printf '  %s%s %s%s\n' "$DIM" "$(t 'лог:' 'log:')" "$LOG" "$RESET"
+        if [[ -n "${SNAP_DIR:-}" ]]; then
+            printf '\n  %s%s%s %s' "$BOLD" "$(t 'Вернуть прошлую версию?' 'Roll back to the previous version?')" "$RESET" "[Y/n] "
+            read -r reply </dev/tty || reply=n
+            if [[ -z "$reply" || "$reply" =~ ^[YyДд]$ ]]; then
+                flock -u 9
+                exec bash "$0" rollback
+            fi
+        fi
+        printf '\n  %s' "$(t 'Enter — закрыть' 'Enter to close')"
+        read -r _ </dev/tty
+    fi
+    notify_shell
+    exit 1
 }
 
 notify_shell() {
     command -v qs >/dev/null && qs ipc -c f call dotsUpdate refresh >/dev/null 2>&1 || true
+}
+
+shell_fix() {
+    shell_broken || return 0
+    phase doctor
+    logline "$(t 'оболочка собрана под старый Qt, пересобираю её' 'the shell was built for an older Qt, rebuilding it')"
+    rosa-shell-doctor fix 2>&1 | while IFS= read -r l; do logline "$l"; done
+    ! shell_broken
 }
 
 whatsnew_media() {
@@ -130,7 +390,7 @@ whatsnew_media() {
         printf '%s' "$SRC/$p"
         return 0
     fi
-    cache="${XDG_CACHE_HOME:-$HOME/.cache}/rosa/whatsnew/${h:0:12}"
+    cache="$CACHE/whatsnew/${h:0:12}"
     mkdir -p "$cache"
     if git -C "$SRC" show "$h:$p" > "$cache/${p##*/}" 2>/dev/null; then
         printf '%s' "$cache/${p##*/}"
@@ -140,7 +400,7 @@ whatsnew_media() {
 }
 
 write_whatsnew() {
-    local from=$1 dir out tmp h p abs map rels n=0
+    local from=$1 dir out tmp h p abs map n=0
     dir="${XDG_STATE_HOME:-$HOME/.local/state}/f"
     out="$dir/whatsnew.json"
     command -v jq >/dev/null || return 0
@@ -198,84 +458,240 @@ write_whatsnew() {
         mv "$tmp/out.json" "$out.tmp" && mv "$out.tmp" "$out"
     fi
     rm -rf "$tmp"
-    find "${XDG_CACHE_HOME:-$HOME/.cache}/rosa/whatsnew" -mindepth 1 -maxdepth 1 -type d -mtime +90 \
-        -exec rm -rf {} + 2>/dev/null
+    find "$CACHE/whatsnew" -mindepth 1 -maxdepth 1 -type d -mtime +90 -exec rm -rf {} + 2>/dev/null
     command -v qs >/dev/null && qs ipc -c f call whatsNew check >/dev/null 2>&1 || true
 }
 
-leave() {
+cmd_run() {
+    take_lock
+    open_log update
+    setup_askpass
+    SNAP_DIR=""
+
+    phase fetch
+    if ! measure; then
+        if shell_broken; then
+            shell_fix && { ev done --arg kind shell; notify_shell; exit 0; }
+            fail "$(t 'не вышло пересобрать оболочку' 'could not rebuild the shell')"
+        fi
+        fail "$(t "нет связи с репозиторием в $SRC" "could not reach the repository at $SRC")"
+    fi
+    if ((COMMITS == 0)) || ((SKIPPED)); then
+        if shell_broken; then
+            shell_fix && { ev done --arg kind shell; notify_shell; exit 0; }
+            fail "$(t 'не вышло пересобрать оболочку' 'could not rebuild the shell')"
+        fi
+        ev done --arg kind latest
+        say "$(t 'у тебя уже последняя версия' 'you already have the latest version')"
+        notify_shell
+        exit 0
+    fi
+    logline "$(git -C "$SRC" rev-parse --short HEAD) → $(git -C "$SRC" rev-parse --short "$TARGET"), $COMMITS $(t 'изменений' 'changes'), $(human "$BYTES")"
+
+    phase stage
+    stage_tree "$TARGET" || fail "$(t 'новая версия не прошла проверку, ничего не тронуто' 'the new version failed its checks, nothing was touched')"
+
+    phase snapshot
+    FROM=$(git -C "$SRC" rev-parse HEAD)
+    make_snapshot "$FROM" "$TARGET" || fail "$(t 'не вышло сохранить копию текущей версии, ничего не тронуто' 'could not save a copy of the current version, nothing was touched')"
+    logline "$(t 'копия:' 'snapshot:') ${SNAP_DIR/#$HOME/\~} ($(du -sh "$SNAP_DIR" 2>/dev/null | cut -f1))"
+
+    phase apply
+    if git -C "$SRC" merge-base --is-ancestor HEAD "$TARGET"; then
+        git -C "$SRC" merge --ff-only --quiet "$TARGET" 2>>"$LOG" || fail "git merge"
+    else
+        logline "$(t 'история на GitHub переписана, копия сброшена к ней' 'history on GitHub was rewritten, the local copy is reset to it')"
+        git -C "$SRC" reset --hard --quiet '@{u}' 2>>"$LOG" || fail "git reset"
+    fi
+
+    if ((JSON)) && command -v sudo >/dev/null && ((EUID != 0)); then
+        phase auth
+        sudo -A -v 2>>"$LOG" || logline "$(t 'пароль не введён, установщик спросит сам' 'no password given, the installer will ask')"
+    fi
+
+    phase install
+    run_installer
+    [[ "$INSTALL_RC" == 0 ]] || fail "$(t 'установщик завершился с ошибкой' 'the installer exited with an error') ($INSTALL_RC)"
+
+    if shell_broken; then
+        shell_fix || fail "$(t 'не вышло пересобрать оболочку' 'could not rebuild the shell')"
+    fi
+
+    phase health
+    shell_alive || fail "$(t 'оболочка не поднялась после обновления' 'the shell did not come back after the update')"
+
+    rm -f "$SKIP_FILE"
+    write_whatsnew "$FROM"
+    ev done --arg kind update --argjson title "$(title_at HEAD)" --argjson later "${LATER:-0}"
+    say "$(t 'готово' 'done')"
     notify_shell
-    exit "${1:-0}"
+    exit 0
 }
 
-printf '\n  %s%s%s\n\n' "$BOLD" "$(t 'Обновление Rosa' 'Rosa update')" "$RESET"
-printf '  %s%s%s\n' "$DIM" "$(t 'проверяю GitHub…' 'checking GitHub…')" "$RESET"
+cmd_rollback() {
+    take_lock
+    open_log rollback
+    local snap rev to p
+    snap=$(latest_snapshot)
+    PHASE=restore
+    [[ -n "$snap" ]] || { ev fail --arg phase restore --arg why nosnapshot --arg log "$LOG" --argjson snapshot false; say "$(t 'нет сохранённой копии' 'no saved snapshot')"; exit 1; }
+    rev=$(<"$snap/rev")
+    to=$(cat "$snap/to" 2>/dev/null)
 
-MEASURED=1
-if ! measure; then
-    if shell_broken; then
-        MEASURED=0
-        COMMITS=0
-    else
-        printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t "не получилось связаться с репозиторием в $SRC" "could not reach the repository at $SRC")"
-        fail_end
+    phase restore
+    if git -C "$SRC" cat-file -e "$rev^{commit}" 2>/dev/null; then
+        git -C "$SRC" reset --hard --quiet "$rev" 2>>"$LOG" || logline "git reset failed"
     fi
-fi
-
-printf '\033[1A\033[2K'
-
-if ((COMMITS == 0)) && shell_broken; then
-    if ((MEASURED)); then
-        printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$(t 'версия последняя' 'you have the latest version')"
-    else
-        printf '  %s·%s %s\n' "$DIM" "$RESET" "$(t "копии rosa в $SRC нет, чиню только оболочку" "no rosa copy at $SRC, fixing only the shell")"
+    tar -C "$HOME" -xpf "$snap/files.tar" 2>>"$LOG" || { ev fail --arg phase restore --arg why tar --arg log "$LOG" --argjson snapshot true; exit 1; }
+    while IFS= read -r p; do
+        [[ -n "$p" && "$p" != *..* ]] || continue
+        [[ -f "$HOME/$p" || -L "$HOME/$p" ]] && rm -f "$HOME/$p"
+    done < "$snap/absent"
+    if [[ -f "$snap/installed.list" ]]; then
+        command cp -f "$snap/installed.list" "$CFG/rosa/installed.list"
     fi
-    printf '\n  %s%s%s %s' "$BOLD" "$(t 'Оболочку нужно пересобрать под новый Qt, иначе она падает. Сделать?' 'The shell needs a rebuild for the new Qt or it will crash. Do it?')" "$RESET" "[Y/n] "
-    read -r reply </dev/tty || reply=y
-    [[ -z "$reply" || "$reply" =~ ^[YyДд]$ ]] || leave 0
-    if shell_fix; then
-        printf '\n  %s✓%s %s\n' "$GREEN" "$RESET" "$(t 'готово' 'done')"
-        sleep 3
-        leave 0
-    fi
-    fail_end
-fi
+    [[ -n "$to" ]] && printf '%s\n' "$to" > "$SKIP_FILE"
+    logline "$(t 'файлы возвращены' 'files restored')"
 
-if ((COMMITS == 0)); then
-    printf '  %s✓%s %s\n\n' "$GREEN" "$RESET" "$(t 'у тебя уже последняя версия' 'you already have the latest version')"
-    sleep 2
-    leave 0
-fi
+    phase reload
+    reload_session
+    phase health
+    shell_alive || logline "$(t 'оболочка не отвечает' 'the shell does not answer')"
 
-printf '  %s%-12s%s %s\n' "$DIM" "$(t 'изменений' 'changes')" "$RESET" "$COMMITS"
-printf '  %s%-12s%s %s\n' "$DIM" "$(t 'файлов' 'files')" "$RESET" "$FILES"
-printf '  %s%-12s%s %s%s%s\n\n' "$DIM" "$(t 'вес' 'size')" "$RESET" "$BOLD" "$(human "$BYTES")" "$RESET"
-
-git -C "$SRC" log --format="  $BLUE•$RESET %s $DIM(%cr)$RESET" "HEAD..$TARGET" | head -n 15
-((COMMITS > 15)) && printf '  %s… %s%s\n' "$DIM" "$(t "и ещё $((COMMITS - 15))" "and $((COMMITS - 15)) more")" "$RESET"
-((LATER > 0)) && printf '\n  %s%s%s\n' "$DIM" "$(t 'обновления ставятся по очереди: после этого кнопка предложит следующее' 'updates install one at a time: after this one the button offers the next')" "$RESET"
-
-printf '\n  %s%s%s %s' "$BOLD" "$(t 'Обновить сейчас?' 'Update now?')" "$RESET" "[y/N] "
-read -r reply </dev/tty || reply=n
-if [[ ! "$reply" =~ ^[YyДд]$ ]]; then
+    rm -rf "$snap"
+    ev done --arg kind rollback --argjson title "$(title_at HEAD)"
+    say "$(t 'вернул прошлую версию' 'rolled back to the previous version')"
+    notify_shell
     exit 0
+}
+
+cmd_snapshots() {
+    local d
+    for d in $(ls -1d "$SNAPS"/*/ 2>/dev/null | sort -r); do
+        printf '%s  %s  %s\n' "$(basename "$d")" "$(du -sh "$d" | cut -f1)" \
+            "$(jq -r 'if .en != "" then .en else "?" end' "$d/title" 2>/dev/null)"
+    done
+}
+
+gui_qml() {
+    local f
+    for f in "$SRC/config/quickshell/f/updater.qml" "$HOME/.config/quickshell/f/updater.qml"; do
+        [[ -f "$f" ]] && { printf '%s' "$f"; return 0; }
+    done
+    return 1
+}
+
+cmd_gui() {
+    local qml bin dir="$CACHE/updater" screen self
+    [[ -n "${WAYLAND_DISPLAY:-}" ]] || return 1
+    bin=$(command -v quickshell) || return 1
+    qml=$(gui_qml) || return 1
+    if pgrep -x rosa-updater >/dev/null; then
+        return 0
+    fi
+    mkdir -p "$dir"
+    command cp -f "$qml" "$dir/updater.qml" || return 1
+    self=$(readlink -f "$0")
+    command cp -f "$self" "$dir/rosa-update" || return 1
+    chmod 755 "$dir/rosa-update"
+    ln -sfn "$bin" "$dir/rosa-updater"
+    screen=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.monitor // empty' 2>/dev/null)
+    UPD_ENGINE="$dir/rosa-update" UPD_ROOT="$(dirname "$qml")" UPD_LANG="${ROSA_LANG:-${LANG:-}}" UPD_SCREEN="$screen" \
+        UPD_ACTION="${1:-}" setsid -f "$dir/rosa-updater" -p "$dir/updater.qml" >/dev/null 2>&1 </dev/null
+}
+
+cmd_terminal() {
+    open_log update
+    printf '\n  %s%s%s\n\n' "$BOLD" "$(t 'Обновление Rosa' 'Rosa update')" "$RESET"
+    printf '  %s%s%s\n' "$DIM" "$(t 'проверяю GitHub…' 'checking GitHub…')" "$RESET"
+    local measured=1
+    measure || measured=0
+    printf '\033[1A\033[2K'
+    if ((!measured)) && ! shell_broken; then
+        printf '\n  %s!%s %s\n' "$RED" "$RESET" "$(t "не получилось связаться с репозиторием в $SRC" "could not reach the repository at $SRC")"
+        printf '\n  %s' "$(t 'Enter — закрыть' 'Enter to close')"
+        read -r _ </dev/tty
+        exit 1
+    fi
+    if ((COMMITS == 0 || SKIPPED)) && shell_broken; then
+        printf '\n  %s%s%s %s' "$BOLD" "$(t 'Оболочку нужно пересобрать под новый Qt, иначе она падает. Сделать?' 'The shell needs a rebuild for the new Qt or it will crash. Do it?')" "$RESET" "[Y/n] "
+        read -r reply </dev/tty || reply=y
+        [[ -z "$reply" || "$reply" =~ ^[YyДд]$ ]] || exit 0
+        exec bash "$0" run
+    fi
+    if ((COMMITS == 0 || SKIPPED)); then
+        printf '  %s✓%s %s\n\n' "$GREEN" "$RESET" "$(t 'у тебя уже последняя версия' 'you already have the latest version')"
+        sleep 2
+        exit 0
+    fi
+    printf '  %s%-12s%s %s\n' "$DIM" "$(t 'изменений' 'changes')" "$RESET" "$COMMITS"
+    printf '  %s%-12s%s %s\n' "$DIM" "$(t 'файлов' 'files')" "$RESET" "$FILES"
+    printf '  %s%-12s%s %s%s%s\n\n' "$DIM" "$(t 'вес' 'size')" "$RESET" "$BOLD" "$(human "$BYTES")" "$RESET"
+    git -C "$SRC" log --format="  $BLUE•$RESET %s $DIM(%cr)$RESET" "HEAD..$TARGET" | head -n 15
+    ((COMMITS > 15)) && printf '  %s… %s%s\n' "$DIM" "$(t "и ещё $((COMMITS - 15))" "and $((COMMITS - 15)) more")" "$RESET"
+    ((LATER > 0)) && printf '\n  %s%s%s\n' "$DIM" "$(t 'обновления ставятся по очереди: после этого кнопка предложит следующее' 'updates install one at a time: after this one the button offers the next')" "$RESET"
+    printf '\n  %s%s%s %s' "$BOLD" "$(t 'Обновить сейчас?' 'Update now?')" "$RESET" "[y/N] "
+    read -r reply </dev/tty || reply=n
+    [[ "$reply" =~ ^[YyДд]$ ]] || exit 0
+    exec bash "$0" run
+}
+
+reexec_copy() {
+    [[ -n "${ROSA_UPDATE_COPY:-}" ]] && return 0
+    local copy
+    mkdir -p "$CACHE"
+    copy=$(mktemp "$CACHE/rosa-update.XXXXXX") || return 0
+    command cp -f "$(readlink -f "$0")" "$copy" && chmod 700 "$copy"
+    ROSA_UPDATE_COPY=1 exec bash "$copy" "$@"
+}
+
+usage() {
+    cat <<USAGE
+usage: rosa-update                 open the update window (terminal without Wayland)
+       rosa-update --check         one JSON line for the bar button
+       rosa-update info            JSON: what the next update brings, what a rollback returns
+       rosa-update run [--json]    install the next update: check, snapshot, install, verify
+       rosa-update rollback        return the files and the source to the last snapshot
+       rosa-update snapshots       list saved snapshots
+       rosa-update terminal        the old interactive terminal flow
+       flags: --force (install an update skipped after a rollback)
+USAGE
+}
+
+ARGS=()
+for a in "$@"; do
+    case "$a" in
+    --json) JSON=1 ;;
+    --force) FORCE=1 ;;
+    *) ARGS+=("$a") ;;
+    esac
+done
+set -- "${ARGS[@]+"${ARGS[@]}"}"
+
+if ((JSON)); then
+    exec 3>&1
+    exec 4<&0
+    exec 1>/dev/null
 fi
 
-printf '\n'
-FROM=$(git -C "$SRC" rev-parse HEAD)
-if git -C "$SRC" merge-base --is-ancestor HEAD "$TARGET"; then
-    git -C "$SRC" merge --ff-only --quiet "$TARGET" || fail_end
-else
-    printf '  %s!%s %s\n' "$YELLOW" "$RESET" "$(t 'история на GitHub переписана — копия будет сброшена к ней' 'history on GitHub was rewritten — the local copy is reset to it')"
-    git -C "$SRC" reset --hard --quiet '@{u}' || fail_end
-fi
-
-if bash "$SRC/install.sh" --update --pulled -y && shell_fix; then
-    write_whatsnew "$FROM"
-    printf '\n  %s✓%s %s\n' "$GREEN" "$RESET" "$(t 'готово — окно закроется само' 'done — this window closes by itself')"
-    sleep 3
-    leave 0
-fi
-
-shell_fix
-fail_end
+case "${1:-}" in
+--check) cmd_check ;;
+info) cmd_info ;;
+run)
+    [[ -n "${ROSA_UPDATE_COPY:-}" ]] || { ((JSON)) && exec 1>&3; reexec_copy "$@" $( ((JSON)) && echo --json) $( ((FORCE)) && echo --force); }
+    cmd_run ;;
+rollback)
+    [[ -n "${ROSA_UPDATE_COPY:-}" ]] || { ((JSON)) && exec 1>&3; reexec_copy "$@" $( ((JSON)) && echo --json); }
+    cmd_rollback ;;
+snapshots) cmd_snapshots ;;
+terminal) cmd_terminal ;;
+gui) cmd_gui "${2:-}" || exec kitty --class rosa-update --title Rosa bash "$0" terminal ;;
+"")
+    if [[ -t 0 ]]; then
+        cmd_terminal
+    else
+        cmd_gui || exec kitty --class rosa-update --title Rosa bash "$0" terminal
+    fi ;;
+-h|--help|help) usage ;;
+*) usage; exit 2 ;;
+esac

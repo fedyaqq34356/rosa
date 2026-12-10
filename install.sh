@@ -717,6 +717,29 @@ deploy_config() {
     ok "files installed (backup: ${BACKUP_DIR/#$HOME/\~})"
 }
 
+run_migrations() {
+    local dir="$SRC_DIR/migrations" done_list="$STATE_DIR/migrations.done" m name
+    [[ -d "$dir" ]] || return 0
+    ((DRY_RUN)) && return 0
+    mkdir -p "$STATE_DIR"
+    touch "$done_list"
+    for m in "$dir"/[0-9]*.sh; do
+        [[ -f "$m" ]] || continue
+        name="${m##*/}"
+        grep -qxF "$name" "$done_list" && continue
+        if ((UPDATE)); then
+            log "Migration $name"
+            if SRC_DIR="$SRC_DIR" bash "$m"; then
+                ok "$name"
+            else
+                warn "migration $name failed, it will run again on the next update"
+                continue
+            fi
+        fi
+        printf '%s\n' "$name" >>"$done_list"
+    done
+}
+
 seed_wallpapers() {
     local dir="$HOME/Pictures/Wallpapers"
     run mkdir -p "$dir"
@@ -784,6 +807,7 @@ fi
 ((SKIP_PACKAGES)) || install_packages
 ((SKIP_PACKAGES)) || check_shell
 deploy_config
+run_migrations
 ((SKIP_PACKAGES)) || configure_kms
 ((SKIP_PACKAGES)) || configure_cmdline
 ((SKIP_PACKAGES)) || configure_zram

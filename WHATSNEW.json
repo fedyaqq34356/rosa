@@ -1,34 +1,33 @@
 {
   "date": "2026-12-10",
   "title": {
-    "ru": "rosa 2.3.2",
-    "en": "rosa 2.3.2"
+    "ru": "rosa 2.4",
+    "en": "rosa 2.4"
   },
   "items": [
     {
-      "g": "󰍉",
-      "ru": "Поиск в проводнике больше не светится всё время: после первого использования он забирал себе клавиатуру и не отпускал. Теперь Esc его гасит, а клик по файлу возвращает клавиши списку",
-      "en": "Search in the explorer no longer stays lit: after its first use it kept the keyboard and never let go. Now Esc turns it off and a click on a file hands the keys back to the list"
+      "g": "󰚰",
+      "ru": "Новое окно обновления: посередине роза. Пока версия ставится, она раскрывается с каждым шагом, а в конце вспыхивает. Кнопка в баре открывает его вместо терминала",
+      "en": "A new update window with a rose in the middle. It opens with every install step and flares when the update lands. The bar button opens it instead of a terminal"
     },
     {
-      "g": "󰆐",
-      "ru": "Файлы в проводнике (Super+E) теперь таскаются мышкой: под курсором видно, что тащишь, а внизу написано, куда упадёт. Ctrl копирует вместо переноса. Подержи файл над папкой, и она откроется сама; так же работают места слева, путь сверху и кнопки «назад» и «вверх»",
-      "en": "Files in the explorer (Super+E) now drag with the mouse: you see what you carry under the cursor and where it will land at the bottom. Ctrl copies instead of moving. Hold a file over a folder and it opens; the places on the left, the path on top and the back and up buttons work the same way"
+      "g": "󰁯",
+      "ru": "Перед установкой новая версия проверяется в стороне, а твои файлы rosa сохраняются в копию. Если обновление сломалось, роза вянет, и одна кнопка возвращает всё как было (или rosa-update rollback)",
+      "en": "Each new version is checked on the side first, and your rosa files are saved to a snapshot. If an update breaks, the rose wilts and one button puts everything back (or rosa-update rollback)"
     },
     {
-      "g": "󰀼",
-      "ru": "Файл можно вытащить из проводника в Telegram, Discord или браузер, из любой папки. Программам в песочнице firejail проводник отдаёт жёсткую ссылку из ~/Downloads/.drag: копии нет, старые ссылки удаляются сами",
-      "en": "Drag a file out of the explorer into Telegram, Discord or a browser, from any folder. Apps sandboxed by firejail get a hard link from ~/Downloads/.drag: nothing is copied and old links are cleared on their own"
+      "g": "󰌾",
+      "ru": "Пароль sudo спрашивается прямо в окне один раз, до фильма. Дальше установка идёт без вопросов",
+      "en": "The sudo password is asked once, right in the window, before the film. After that the install runs without questions"
     },
     {
-      "g": "󰐃",
-      "ru": "Булавка в углу проводника: он не закрывается и не затемняет экран, так что файлы можно таскать между ним и другими окнами. Картинка из браузера, брошенная в папку, скачивается туда",
-      "en": "A pin in the explorer's corner keeps it open without dimming the screen, so files move between it and other windows. An image dropped in from a browser is downloaded into the folder"
-    },
-    {
-      "g": "󰒉",
-      "ru": "Обведи файлы рамкой мышкой, начав с пустого места, и тащи их все разом",
-      "en": "Draw a box around files starting from an empty spot, then drag them all at once"
+      "g": "󰒓",
+      "ru": "Два обновления сразу не запустятся, а версия, которую ты откатил, не предлагается, пока не выйдет следующая. Как всё устроено: docs/UPDATES.md",
+      "en": "Two updates never run at once, and a version you rolled back stays quiet until the next one. How it works: docs/UPDATES.md"
     }
-  ]
+  ],
+  "film": {
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.4/rosa-2.4.mp4",
+    "credit": "The Bellamy Brothers — Let Your Love Flow"
+  }
 }

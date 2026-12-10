@@ -16,7 +16,7 @@ ShellRoot {
         load:    root.ru ? "скачиваю обновление" : "downloading the update",
         install: root.ru ? "устанавливаю" : "installing",
         done:    root.ru ? "обновление установлено" : "update installed",
-        fail:    root.ru ? "обновление прервалось, смотри окно терминала" : "the update failed, see the terminal"
+        fail:    root.ru ? "обновление прервалось, смотри окно обновления" : "the update failed, see the update window"
     })
 
     property bool shown: true
