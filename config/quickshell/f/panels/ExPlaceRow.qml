@@ -18,7 +18,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: pr.on ? Colors.alpha(pr.hue, 0.14) : Colors.alpha(Colors.fgDim, ph.hovered ? 0.06 : 0)
+        color: drop.containsDrag ? Colors.alpha(pr.path === pr.ctl.trashDir ? Colors.bad : Colors.good, 0.16) : pr.on ? Colors.alpha(pr.hue, 0.14) : Colors.alpha(Colors.fgDim, ph.hovered ? 0.06 : 0)
         border.width: pr.on || drop.containsDrag ? 1 : 0
         border.color: Colors.alpha(drop.containsDrag ? Colors.good : pr.hue, 0.32)
         Behavior on color { ColorAnimation { duration: 260 } }
@@ -28,10 +28,24 @@ Item {
     DropArea {
         id: drop
         anchors.fill: parent
-        onDropped: (d) => {
-            if (pr.path === pr.ctl.trashDir) pr.ctl.run(["gio", "trash", "--"].concat(d.urls.map(u => decodeURIComponent(String(u).substring(7)))));
-            else pr.ctl.dropInto(pr.path, d.urls, d.proposedAction === Qt.CopyAction);
+        onEntered: (d) => {
+            pr.ctl.hoverDrop(pr.path, d);
+            if (pr.path !== pr.ctl.trashDir && pr.path !== pr.ctl.dir) pr.ctl.springOver("place:" + pr.path, () => pr.ctl.cd(pr.path));
         }
+        onPositionChanged: (d) => pr.ctl.hoverDrop(pr.path, d)
+        onExited: { pr.ctl.leaveDrop(pr.path); pr.ctl.springOver("", null); }
+        onDropped: (d) => pr.ctl.dropEvent(pr.path, d)
+    }
+    Rectangle {
+        visible: pr.ctl.springKey === "place:" + pr.path
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 5
+        width: (parent.width - 10) * pr.ctl.springT
+        height: 3
+        radius: 2
+        color: Colors.good
+        opacity: 0.8
     }
     Text {
         x: 12

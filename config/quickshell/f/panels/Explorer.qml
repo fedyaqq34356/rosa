@@ -59,6 +59,119 @@ Scope {
     property var places: []
     property var drives: []
 
+    property bool pinned: false
+    property bool dragging: false
+    property bool pressHeld: false
+    property var dragPaths: []
+    property var dragGrab: null
+    property string dropAt: ""
+    property bool dropCopy: false
+    property bool dropOutside: false
+    property string springKey: ""
+    property var springAct: null
+    property real springT: 0
+
+    readonly property string stageDir: root.home + "/Downloads/.drag"
+    readonly property var openDirs: ["Downloads", "Desktop", "Documents", "Pictures", "Videos", "Music", "Files"]
+        .map(d => root.home + "/" + d)
+    property var dragUris: []
+
+    function sandboxOk(p) {
+        return root.openDirs.some(d => p.startsWith(d + "/")) && !p.startsWith(root.stageDir + "/");
+    }
+
+    readonly property string stageSh: '
+        d=$1; shift
+        mkdir -p -- "$d" || exit 1
+        find "$d" -mindepth 1 -maxdepth 1 -mmin +360 -exec rm -rf -- {} + 2>/dev/null
+        s="$d/$(date +%s%N)"; mkdir -p -- "$s"
+        for p; do
+            n=${p##*/}; t="$s/$n"
+            if cp -al -- "$p" "$t" 2>/dev/null; then printf "%s\n" "$t"
+            else rm -rf -- "$t"; printf "%s\n" "$p"; fi
+        done'
+
+    function beginDrag(paths) {
+        if (root.dragging || paths.length === 0) return;
+        root.menu = false;
+        root.dragPaths = paths;
+        root.dragging = true;
+        if (paths.every(p => root.sandboxOk(p))) {
+            root.dragUris = paths;
+            root.launchDrag();
+            return;
+        }
+        const st = stageProc.createObject(root, { command: ["sh", "-c", root.stageSh, "sh", root.stageDir].concat(paths) });
+        st.done.connect((out) => {
+            const got = out.split("\n").filter(x => x !== "");
+            root.dragUris = got.length === paths.length ? got : paths;
+            st.destroy();
+            root.launchDrag();
+        });
+        st.running = true;
+    }
+    Component {
+        id: stageProc
+        Process {
+            id: sp
+            signal done(string out)
+            stdout: StdioCollector { onStreamFinished: sp.done(this.text) }
+        }
+    }
+    function launchDrag() {
+        if (!root.dragging) return;
+        ghost.grabToImage((r) => {
+            if (!root.pressHeld) { root.endDrag(); return; }
+            root.dragGrab = r;
+            dragProxy.Drag.imageSource = r.url;
+            dragProxy.Drag.hotSpot = Qt.point(22, 22);
+            dragProxy.Drag.active = true;
+        });
+    }
+    function endDrag() {
+        root.dragging = false;
+        root.pressHeld = false;
+        root.dragGrab = null;
+        root.springOver("", null);
+        root.dropAt = "";
+        Qt.callLater(() => dragProxy.Drag.active = false);
+    }
+
+    function springOver(key, act) {
+        if (key === root.springKey) return;
+        root.springKey = key;
+        root.springAct = act;
+        springAnim.stop();
+        root.springT = 0;
+        if (key !== "" && act) springAnim.start();
+    }
+    NumberAnimation {
+        id: springAnim
+        target: root; property: "springT"; from: 0; to: 1; duration: 850
+        onFinished: {
+            const a = root.springAct;
+            root.springKey = "";
+            root.springAct = null;
+            root.springT = 0;
+            if (a) Qt.callLater(a);
+        }
+    }
+    function hoverDrop(path, d) {
+        root.dropAt = path;
+        root.dropCopy = !!d && d.proposedAction === Qt.CopyAction;
+        root.dropOutside = !root.dragging;
+    }
+    function leaveDrop(path) {
+        if (root.dropAt === path) root.dropAt = "";
+    }
+    function dropNamed(p) {
+        if (p === root.trashDir) return I18n.t("ex.pTrash");
+        if (p === root.home) return I18n.t("ex.pHome");
+        if (p === "/") return "/";
+        const b = root.baseOf(p);
+        return root.parentOf(p) === root.home && root.placeNames[b] ? I18n.t(root.placeNames[b]) : b;
+    }
+
     readonly property string curPath: root.pathAt(root.cur)
     readonly property bool curIsDir: root.isDirAt(root.cur)
 
@@ -293,17 +406,50 @@ Scope {
                  () => root.say(I18n.t("ex.pasted")));
         if (cut) root.clip = { paths: [], cut: false };
     }
+    readonly property string fetchSh: '
+        d=$1; shift
+        for u; do
+            n=${u%%[?#]*}; n=${n%/}; n=${n##*/}
+            n=$(printf "%s" "$n" | sed "s/%20/ /g; s/[^A-Za-z0-9._ ()-]/_/g")
+            [ -n "$n" ] || n=download
+            t="$d/$n"; i=1
+            while [ -e "$t" ]; do
+                case $n in ?*.*) t="$d/${n%.*} ($i).${n##*.}";; *) t="$d/$n ($i)";; esac
+                i=$((i+1))
+            done
+            curl -fsSL --max-time 120 -o "$t" -- "$u" || { rm -f -- "$t"; exit 1; }
+        done'
+
     function dropInto(dest, urls, copyIt) {
         const paths = [];
+        const web = [];
         for (const u of urls) {
             const s = String(u);
             if (s.startsWith("file://"))
                 paths.push(decodeURIComponent(s.substring(7)));
+            else if (/^https?:\/\//i.test(s))
+                web.push(s);
+        }
+        if (web.length > 0)
+            root.run(["sh", "-c", root.fetchSh, "sh", dest].concat(web),
+                     () => root.say(I18n.t("ex.fetchedN") + " " + web.length));
+        if (dest === root.trashDir) {
+            if (paths.length > 0)
+                root.run(["gio", "trash", "--"].concat(paths), () => root.say(I18n.t("ex.trashedN") + " " + paths.length));
+            return;
         }
         const real = paths.filter(p => p !== dest && !dest.startsWith(p + "/"));
         if (real.length === 0) return;
         root.run(["sh", "-c", root.pasteSh, "sh", dest, copyIt ? "cp" : "mv"].concat(real),
                  () => root.say((copyIt ? I18n.t("ex.copiedN") : I18n.t("ex.movedN")) + " " + real.length));
+    }
+    function dropEvent(dest, d) {
+        const copyIt = d.proposedAction === Qt.CopyAction;
+        const urls = root.dragging ? root.dragPaths.map(p => root.url(p)) : (d.hasUrls ? d.urls : []);
+        root.springOver("", null);
+        root.dropAt = "";
+        root.dropInto(dest, urls, copyIt);
+        d.accept(copyIt ? Qt.CopyAction : Qt.MoveAction);
     }
     function trash() {
         const t = root.targets();
@@ -533,7 +679,7 @@ Scope {
     }
 
     HyprlandFocusGrab {
-        active: root.shown && !root.screenOverride
+        active: root.shown && !root.screenOverride && !root.pinned && !root.dragging
         windows: [win]
         onCleared: root.close(true)
     }
@@ -547,6 +693,59 @@ Scope {
         screen: root.screenOverride || Focus.screen
         visible: root.shown || drip.living
         focusable: !root.screenOverride
+        mask: root.pinned || root.dragging ? cardMask : null
+
+        Region { id: cardMask; item: drip.card }
+
+        Item {
+            id: dragProxy
+            Drag.dragType: Drag.Automatic
+            Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
+            Drag.proposedAction: Qt.MoveAction
+            Drag.mimeData: ({ "text/uri-list": root.dragUris.map(p => root.url(p)).join("\r\n") + "\r\n" })
+            Drag.onDragFinished: root.endDrag()
+        }
+
+        Item {
+            id: ghost
+            x: -2000
+            width: ghostRow.implicitWidth + 28
+            height: 44
+            readonly property string first: root.dragPaths.length > 0 ? root.dragPaths[0] : ""
+            readonly property bool firstDir: ghost.first !== "" && root.dragPaths.length === 1 && root.curIsDir && root.curPath === ghost.first
+            readonly property string kind: root.dragPaths.length > 1 ? "file" : root.kindOf(root.baseOf(ghost.first), ghost.firstDir)
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 14
+                color: Colors.alpha(Colors.bg, 0.94)
+                border.width: 1
+                border.color: Colors.alpha(drip.glow, 0.5)
+            }
+            Row {
+                id: ghostRow
+                x: 14
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 10
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.dragPaths.length > 1 ? "󰈢" : root.glyphOf(ghost.kind)
+                    color: root.hueOf(ghost.kind)
+                    font.family: Fonts.glyph
+                    font.pixelSize: Fonts.large
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, 260)
+                    elide: Text.ElideMiddle
+                    text: root.dragPaths.length > 1 ? I18n.t("ex.dragN") + " " + root.dragPaths.length : root.baseOf(ghost.first)
+                    color: Colors.fg
+                    font.family: Fonts.display
+                    font.pixelSize: Fonts.headingSize
+                    font.weight: Font.DemiBold
+                }
+            }
+        }
 
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: -1
@@ -554,9 +753,9 @@ Scope {
 
         IsleScrim {
             anchors.fill: parent
-            opacity: root.shown ? 0.28 : 0
+            opacity: root.shown && !root.pinned ? 0.28 : 0
             Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
-            MouseArea { anchors.fill: parent; onClicked: root.close(true) }
+            MouseArea { anchors.fill: parent; enabled: !root.pinned; onClicked: root.close(true) }
         }
 
         IsleDrip {
@@ -742,9 +941,33 @@ Scope {
                             id: navBtns
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 4
-                            ExNavBtn { hue: drip.glow; glyph: "󰁍"; on: root.back.length > 0; tip: "Alt+←"; onHit: root.goBack() }
-                            ExNavBtn { hue: drip.glow; glyph: "󰁔"; on: root.fwd.length > 0; tip: "Alt+→"; onHit: root.goFwd() }
-                            ExNavBtn { hue: drip.glow; glyph: "󰁝"; on: root.dir !== "/"; tip: "Alt+↑"; onHit: root.up() }
+                            ExNavBtn {
+                                hue: drip.glow; glyph: "󰁍"; on: root.back.length > 0; tip: "Alt+←"; onHit: root.goBack()
+                                lit: root.springKey === "nav:back"
+                                DropArea {
+                                    anchors.fill: parent
+                                    onEntered: if (root.back.length > 0) root.springOver("nav:back", () => root.goBack())
+                                    onExited: root.springOver("", null)
+                                }
+                            }
+                            ExNavBtn {
+                                hue: drip.glow; glyph: "󰁔"; on: root.fwd.length > 0; tip: "Alt+→"; onHit: root.goFwd()
+                                lit: root.springKey === "nav:fwd"
+                                DropArea {
+                                    anchors.fill: parent
+                                    onEntered: if (root.fwd.length > 0) root.springOver("nav:fwd", () => root.goFwd())
+                                    onExited: root.springOver("", null)
+                                }
+                            }
+                            ExNavBtn {
+                                hue: drip.glow; glyph: "󰁝"; on: root.dir !== "/"; tip: "Alt+↑"; onHit: root.up()
+                                lit: root.springKey === "nav:up"
+                                DropArea {
+                                    anchors.fill: parent
+                                    onEntered: if (root.dir !== "/") root.springOver("nav:up", () => root.up())
+                                    onExited: root.springOver("", null)
+                                }
+                            }
                         }
 
                         Item {
@@ -801,12 +1024,18 @@ Scope {
                                             width: ct.implicitWidth + 14
                                             height: 30
                                             radius: 10
-                                            color: Colors.alpha(Colors.fgDim, ch.hovered && !crumb.last ? 0.08 : 0)
+                                            color: cdrop.containsDrag && !crumb.last ? Colors.alpha(Colors.good, 0.18)
+                                                 : Colors.alpha(Colors.fgDim, ch.hovered && !crumb.last ? 0.08 : 0)
                                             HoverHandler { id: ch; cursorShape: Qt.PointingHandCursor }
                                             TapHandler { onTapped: root.cd(crumb.modelData.path) }
                                             DropArea {
+                                                id: cdrop
                                                 anchors.fill: parent
-                                                onDropped: (d) => root.dropInto(crumb.modelData.path, d.urls, d.proposedAction === Qt.CopyAction)
+                                                enabled: !crumb.last
+                                                onEntered: (d) => { root.hoverDrop(crumb.modelData.path, d); root.springOver("crumb:" + crumb.modelData.path, () => root.cd(crumb.modelData.path)); }
+                                                onPositionChanged: (d) => root.hoverDrop(crumb.modelData.path, d)
+                                                onExited: { root.leaveDrop(crumb.modelData.path); root.springOver("", null); }
+                                                onDropped: (d) => root.dropEvent(crumb.modelData.path, d)
                                             }
                                             Text {
                                                 id: ct
@@ -845,6 +1074,7 @@ Scope {
                             ExNavBtn { hue: drip.glow; glyph: root.grid ? "󰕰" : "󰉹"; on: true; tip: root.grid ? I18n.t("ex.list") : I18n.t("ex.grid"); onHit: root.grid = !root.grid }
                             ExNavBtn { hue: drip.glow; glyph: root.hidden ? "󰈈" : "󰈉"; on: true; lit: root.hidden; tip: I18n.t("ex.hidden") + "  Ctrl+H"; onHit: root.hidden = !root.hidden }
                             ExNavBtn { hue: drip.glow; glyph: "󰍜"; on: true; lit: root.side; tip: I18n.t("ex.preview") + "  Tab"; onHit: root.side = !root.side }
+                            ExNavBtn { hue: drip.glow; glyph: root.pinned ? "󰐃" : "󰤱"; on: true; lit: root.pinned; tip: I18n.t("ex.pin"); onHit: root.pinned = !root.pinned }
                             ExNavBtn { hue: drip.glow; glyph: "󰋖"; on: true; lit: root.help; tip: I18n.t("ex.keys") + "  ?"; onHit: root.help = !root.help }
                         }
                     }
@@ -883,23 +1113,89 @@ Scope {
                             Behavior on width { NumberAnimation { duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.expo } }
 
                             MouseArea {
+                                id: lassoMa
                                 anchors.fill: parent
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                property bool on: false
+                                property real x0: 0
+                                property real y0: 0
+                                property real cy0: 0
+                                property real x1: 0
+                                property real y1: 0
+                                property var base: ({})
+                                readonly property Flickable view: root.grid ? gridView : listView
+                                readonly property real topY: root.grid ? 0 : head.height
+
+                                function sweep() {
+                                    const v = lassoMa.view;
+                                    const ay = lassoMa.y0 + lassoMa.cy0 - v.contentY;
+                                    const l = Math.min(lassoMa.x0, lassoMa.x1), r = Math.max(lassoMa.x0, lassoMa.x1);
+                                    const t = Math.min(ay, lassoMa.y1), b = Math.max(ay, lassoMa.y1);
+                                    const m = Object.assign({}, lassoMa.base);
+                                    const cols = root.grid ? Math.max(1, gridView.cols) : 1;
+                                    const cw = root.grid ? gridView.cellWidth : listView.width;
+                                    const chh = root.grid ? gridView.cellHeight : 36;
+                                    for (let i = 0; i < root.count; i++) {
+                                        const ix = (i % cols) * cw + 4;
+                                        const iy = lassoMa.topY + Math.floor(i / cols) * chh - v.contentY + v.originY + 4;
+                                        if (ix < r && ix + cw - 8 > l && iy < b && iy + chh - 8 > t)
+                                            m[root.pathAt(i)] = true;
+                                    }
+                                    root.marks = m;
+                                    root.markCount = Object.keys(m).length;
+                                }
+
+                                onPressed: (m) => {
+                                    if (m.button !== Qt.LeftButton) return;
+                                    root.menu = false;
+                                    lassoMa.x0 = lassoMa.x1 = m.x;
+                                    lassoMa.y0 = lassoMa.y1 = m.y;
+                                    lassoMa.cy0 = lassoMa.view.contentY;
+                                    lassoMa.base = (m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) ? Object.assign({}, root.marks) : {};
+                                }
+                                onPositionChanged: (m) => {
+                                    if (!(m.buttons & Qt.LeftButton)) return;
+                                    lassoMa.x1 = Math.max(0, Math.min(width, m.x));
+                                    lassoMa.y1 = m.y;
+                                    if (!lassoMa.on && Math.hypot(m.x - lassoMa.x0, m.y - lassoMa.y0) > 8)
+                                        lassoMa.on = true;
+                                    if (lassoMa.on) lassoMa.sweep();
+                                }
+                                onReleased: { lassoMa.on = false; lassoEdge.stop(); }
+                                onCanceled: { lassoMa.on = false; lassoEdge.stop(); }
                                 onClicked: (m) => {
                                     if (m.button === Qt.RightButton) {
                                         const p = mapToItem(drip.face, m.x, m.y);
                                         root.menuOnItem = false;
                                         root.menuX = p.x; root.menuY = p.y; root.menu = true;
-                                    } else {
+                                    } else if (Math.hypot(m.x - lassoMa.x0, m.y - lassoMa.y0) <= 8) {
                                         root.menu = false;
                                         root.clearMarks();
+                                    }
+                                }
+
+                                Timer {
+                                    id: lassoEdge
+                                    interval: 30
+                                    repeat: true
+                                    running: lassoMa.on && (lassoMa.y1 < lassoMa.topY + 24 || lassoMa.y1 > lassoMa.height - 24)
+                                    onTriggered: {
+                                        const v = lassoMa.view;
+                                        const dy = lassoMa.y1 < lassoMa.topY + 24 ? -14 : 14;
+                                        const max = Math.max(v.originY, v.originY + v.contentHeight - v.height);
+                                        v.contentY = Math.max(v.originY, Math.min(max, v.contentY + dy));
+                                        lassoMa.sweep();
                                     }
                                 }
                             }
 
                             DropArea {
+                                id: areaDrop
                                 anchors.fill: parent
-                                onDropped: (d) => root.dropInto(root.dir, d.urls, d.proposedAction === Qt.CopyAction)
+                                onEntered: (d) => root.hoverDrop(root.dir, d)
+                                onPositionChanged: (d) => { if (root.dropAt === "") root.hoverDrop(root.dir, d); }
+                                onExited: root.leaveDrop(root.dir)
+                                onDropped: (d) => root.dropEvent(root.dir, d)
                             }
 
                             Item {
@@ -1014,6 +1310,29 @@ Scope {
                                     font.pixelSize: Fonts.small
                                 }
                             }
+
+                            Rectangle {
+                                visible: lassoMa.on
+                                readonly property real ay: lassoMa.y0 + lassoMa.cy0 - lassoMa.view.contentY
+                                x: Math.min(lassoMa.x0, lassoMa.x1)
+                                y: Math.max(lassoMa.topY, Math.min(ay, lassoMa.y1))
+                                width: Math.abs(lassoMa.x1 - lassoMa.x0)
+                                height: Math.min(lassoMa.height, Math.max(ay, lassoMa.y1)) - y
+                                radius: 8
+                                color: Colors.alpha(drip.glow, 0.10)
+                                border.width: 1
+                                border.color: Colors.alpha(drip.glow, 0.55)
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 18
+                                color: Colors.alpha(Colors.good, areaDrop.containsDrag && root.dropAt === root.dir ? 0.05 : 0)
+                                border.width: 2
+                                border.color: Colors.alpha(Colors.good, areaDrop.containsDrag && root.dropAt === root.dir ? 0.5 : 0)
+                                Behavior on color { ColorAnimation { duration: 200 } }
+                                Behavior on border.color { ColorAnimation { duration: 200 } }
+                            }
                         }
 
                         Item {
@@ -1097,7 +1416,8 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 14
 
-                            readonly property var list: root.toast !== "" ? []
+                            readonly property var list: root.toast !== "" || root.dropAt !== "" ? []
+                                : root.dragging ? [["Ctrl", I18n.t("ex.hDragCopy")], ["Esc", I18n.t("ex.hDragCancel")]]
                                 : root.filter !== "" ? [["Enter", I18n.t("ex.hOpen")], ["Esc", I18n.t("ex.hClear")], ["↓", I18n.t("ex.hToList")]]
                                 : root.inTrash ? [["Del", I18n.t("ex.hPurge")], ["R", I18n.t("ex.hRestore")], ["?", I18n.t("ex.hAll")]]
                                 : root.markCount > 0 ? [["Ctrl+C", I18n.t("ex.hCopy")], ["Ctrl+X", I18n.t("ex.hCut")], ["Del", I18n.t("ex.hTrash")], ["Esc", I18n.t("ex.hUnmark")]]
@@ -1128,6 +1448,55 @@ Scope {
                                 color: Colors.good
                                 font.family: Fonts.mono
                                 font.pixelSize: Fonts.small
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: dropPill
+                        readonly property bool on: root.dropAt !== ""
+                        property string at: ""
+                        property bool copy: false
+                        Connections {
+                            target: root
+                            function onDropAtChanged() { if (root.dropAt !== "") dropPill.at = root.dropAt; }
+                            function onDropCopyChanged() { if (root.dropAt !== "") dropPill.copy = root.dropCopy; }
+                        }
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: dropPill.on ? parent.height - height - 54 : parent.height - height - 34
+                        width: dropCol.implicitWidth + 40
+                        height: dropCol.implicitHeight + 20
+                        radius: height / 2
+                        color: Colors.alpha(Colors.bg, 0.96)
+                        border.width: 1
+                        border.color: Colors.alpha(dropPill.at === root.trashDir ? Colors.bad : Colors.good, 0.5)
+                        opacity: dropPill.on ? 1 : 0
+                        visible: opacity > 0.01
+                        Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.expo } }
+                        Behavior on opacity { NumberAnimation { duration: 180 } }
+
+                        Column {
+                            id: dropCol
+                            anchors.centerIn: parent
+                            spacing: 2
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: dropPill.at === root.trashDir ? "󰩹  " + I18n.t("ex.dropTrash")
+                                    : (dropPill.copy ? "󰆏  " + I18n.t("ex.dropCopy") : "󰆐  " + I18n.t("ex.dropMove"))
+                                      + " «" + root.dropNamed(dropPill.at) + "»"
+                                color: Colors.fg
+                                font.family: Fonts.display
+                                font.pixelSize: Fonts.headingSize
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: dropPill.at !== root.trashDir
+                                text: root.springKey !== "" ? I18n.t("ex.dropHold") : root.dragging ? I18n.t("ex.dropCtrl") : I18n.t("ex.dropRelease")
+                                color: Colors.fgDim
+                                opacity: 0.6
+                                font.family: Fonts.mono
+                                font.pixelSize: Fonts.tiny
                             }
                         }
                     }
@@ -1503,20 +1872,26 @@ Scope {
             font.pixelSize: Fonts.tiny
         }
 
+        Rectangle {
+            visible: root.springKey === "dir:" + rw.path
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.margins: 6
+            width: (parent.width - 12) * root.springT
+            height: 3
+            radius: 2
+            color: Colors.good
+            opacity: 0.8
+        }
+
         DropArea {
             id: dz
             anchors.fill: parent
-            enabled: rw.isDir
-            onDropped: (d) => root.dropInto(rw.path, d.urls, d.proposedAction === Qt.CopyAction)
-        }
-
-        Item {
-            id: dragProxy
-            Drag.active: rma.drag.active
-            Drag.dragType: Drag.Automatic
-            Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-            Drag.proposedAction: Qt.MoveAction
-            Drag.mimeData: ({ "text/uri-list": (rw.marked ? Object.keys(root.marks) : [rw.path]).map(p => root.url(p)).join("\r\n") })
+            enabled: rw.isDir && !(rw.marked && root.dragging) && root.dragPaths.indexOf(rw.path) < 0
+            onEntered: (d) => { root.hoverDrop(rw.path, d); const p = rw.path; root.springOver("dir:" + p, () => root.cd(p)); }
+            onPositionChanged: (d) => root.hoverDrop(rw.path, d)
+            onExited: { root.leaveDrop(rw.path); root.springOver("", null); }
+            onDropped: (d) => root.dropEvent(rw.path, d)
         }
 
         MouseArea {
@@ -1524,9 +1899,31 @@ Scope {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag.target: dragProxy
-            drag.threshold: 12
-            onPressed: (m) => { if (m.button === Qt.LeftButton) root.click(rw.index, m.modifiers); }
+            property point p0
+            onPressed: (m) => {
+                if (m.button !== Qt.LeftButton) return;
+                rma.p0 = Qt.point(m.x, m.y);
+                root.pressHeld = true;
+                if (!(rw.marked && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))))
+                    root.click(rw.index, m.modifiers);
+                else
+                    root.cur = rw.index;
+            }
+            onReleased: (m) => {
+                if (!root.dragging && m.button === Qt.LeftButton && rw.marked && root.markCount > 1
+                    && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
+                    && Math.hypot(m.x - rma.p0.x, m.y - rma.p0.y) < 12) {
+                    root.clearMarks();
+                    root.anchor = rw.index;
+                }
+                root.pressHeld = false;
+            }
+            onCanceled: root.pressHeld = false
+            onPositionChanged: (m) => {
+                if (!(m.buttons & Qt.LeftButton) || root.dragging) return;
+                if (Math.hypot(m.x - rma.p0.x, m.y - rma.p0.y) > 12)
+                    root.beginDrag(rw.marked ? Object.keys(root.marks) : [rw.path]);
+            }
             onClicked: (m) => {
                 if (m.button === Qt.RightButton) {
                     if (!rw.marked) { root.clearMarks(); }
@@ -1612,20 +2009,26 @@ Scope {
             font.pixelSize: Fonts.small
         }
 
+        Rectangle {
+            visible: root.springKey === "dir:" + cl.path
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.margins: 6
+            width: (parent.width - 12) * root.springT
+            height: 3
+            radius: 2
+            color: Colors.good
+            opacity: 0.8
+        }
+
         DropArea {
             id: cdz
             anchors.fill: parent
-            enabled: cl.isDir
-            onDropped: (d) => root.dropInto(cl.path, d.urls, d.proposedAction === Qt.CopyAction)
-        }
-
-        Item {
-            id: cproxy
-            Drag.active: cma.drag.active
-            Drag.dragType: Drag.Automatic
-            Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-            Drag.proposedAction: Qt.MoveAction
-            Drag.mimeData: ({ "text/uri-list": (cl.marked ? Object.keys(root.marks) : [cl.path]).map(p => root.url(p)).join("\r\n") })
+            enabled: cl.isDir && !(cl.marked && root.dragging) && root.dragPaths.indexOf(cl.path) < 0
+            onEntered: (d) => { root.hoverDrop(cl.path, d); const p = cl.path; root.springOver("dir:" + p, () => root.cd(p)); }
+            onPositionChanged: (d) => root.hoverDrop(cl.path, d)
+            onExited: { root.leaveDrop(cl.path); root.springOver("", null); }
+            onDropped: (d) => root.dropEvent(cl.path, d)
         }
 
         MouseArea {
@@ -1633,9 +2036,31 @@ Scope {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag.target: cproxy
-            drag.threshold: 12
-            onPressed: (m) => { if (m.button === Qt.LeftButton) root.click(cl.index, m.modifiers); }
+            property point p0
+            onPressed: (m) => {
+                if (m.button !== Qt.LeftButton) return;
+                cma.p0 = Qt.point(m.x, m.y);
+                root.pressHeld = true;
+                if (!(cl.marked && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))))
+                    root.click(cl.index, m.modifiers);
+                else
+                    root.cur = cl.index;
+            }
+            onReleased: (m) => {
+                if (!root.dragging && m.button === Qt.LeftButton && cl.marked && root.markCount > 1
+                    && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
+                    && Math.hypot(m.x - cma.p0.x, m.y - cma.p0.y) < 12) {
+                    root.clearMarks();
+                    root.anchor = cl.index;
+                }
+                root.pressHeld = false;
+            }
+            onCanceled: root.pressHeld = false
+            onPositionChanged: (m) => {
+                if (!(m.buttons & Qt.LeftButton) || root.dragging) return;
+                if (Math.hypot(m.x - cma.p0.x, m.y - cma.p0.y) > 12)
+                    root.beginDrag(cl.marked ? Object.keys(root.marks) : [cl.path]);
+            }
             onClicked: (m) => {
                 if (m.button === Qt.RightButton) {
                     if (!cl.marked) root.clearMarks();

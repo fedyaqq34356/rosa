@@ -1061,8 +1061,16 @@ desk is visible and pauses under windows and in games, so a game does not pay fo
 
 `Super` + `E` opens the shell's own explorer: it grows out of the island like the other panels and
 recolours with the wallpaper. yazi in kitty stays on `Super` + `Alt` + `E`, with image and video
-previews as real pixels through kitty's graphics protocol. Thunar stays installed on
-`Super` + `Shift` + `Y` for dragging files into other applications.
+previews as real pixels through kitty's graphics protocol. Thunar stays on `Super` + `Shift` + `Y`.
+
+Files drag with the mouse. A card under the cursor shows what you carry and a line at the bottom
+says where it lands; `Ctrl` copies instead of moving. Holding a file over a folder, a sidebar place,
+the path or the back and up buttons opens it, so you can go deeper without letting go. A box drawn
+from an empty spot selects several files. Files can be dropped into Telegram, Discord or a browser
+from any folder: apps sandboxed by firejail only see a few home folders, so the explorer hands them a
+hard link from `~/Downloads/.drag` (no copy, cleared after six hours). The pin button keeps the
+explorer open without dimming the screen, for dragging between it and other windows. Images dropped
+in from a browser are downloaded.
 
 </details>
 

@@ -1,28 +1,29 @@
 {
-  "date": "2026-12-09",
-  "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.3/rosa-2.3.mp4",
-    "credit": "Carly Rae Jepsen — Run Away With Me"
-  },
+  "date": "2026-12-10",
   "title": {
-    "ru": "rosa 2.3",
-    "en": "rosa 2.3"
+    "ru": "rosa 2.3.1",
+    "en": "rosa 2.3.1"
   },
   "items": [
     {
-      "g": "󰍂",
-      "ru": "Своя тема входа island: стеклянный остров над живым шёлковым светом. От нажатия он просыпается и роняет каплю в поле пароля, на нём же сессия и меню питания. Фон свой, одинаковый у всех",
-      "en": "New island login theme: a glass island over moving silk light. A key press wakes it and it pours a drop into the password field; it also holds the session and the power menu. The background is its own, the same on every machine"
+      "g": "󰆐",
+      "ru": "Файлы в проводнике (Super+E) теперь таскаются мышкой: под курсором видно, что тащишь, а внизу написано, куда упадёт. Ctrl копирует вместо переноса. Подержи файл над папкой, и она откроется сама; так же работают места слева, путь сверху и кнопки «назад» и «вверх»",
+      "en": "Files in the explorer (Super+E) now drag with the mouse: you see what you carry under the cursor and where it will land at the bottom. Ctrl copies instead of moving. Hold a file over a folder and it opens; the places on the left, the path on top and the back and up buttons work the same way"
     },
     {
-      "g": "󰑓",
-      "ru": "Экран входа меняется при каждом новом сеансе: island и 15 тем из qylock (пиксельные комнаты, Enfield, Sword, Clockwork, NieR, Minecraft и другие). Island выпадает чуть чаще",
-      "en": "The login screen changes on every new session: island plus 15 themes from qylock (pixel rooms, Enfield, Sword, Clockwork, NieR, Minecraft and more). Island comes up a little more often"
+      "g": "󰀼",
+      "ru": "Файл можно вытащить из проводника в Telegram, Discord или браузер, из любой папки. Программам в песочнице firejail проводник отдаёт жёсткую ссылку из ~/Downloads/.drag: копии нет, старые ссылки удаляются сами",
+      "en": "Drag a file out of the explorer into Telegram, Discord or a browser, from any folder. Apps sandboxed by firejail get a hard link from ~/Downloads/.drag: nothing is copied and old links are cleared on their own"
     },
     {
-      "g": "󰒓",
-      "ru": "Новый раздел «Вход» в настройках (Super+Shift+P): включить смену, порядок по кругу или случайно, свой набор тем или одна тема. Глаз на плитке открывает живой предпросмотр, Esc его закрывает",
-      "en": "New Login page in Settings (Super+Shift+P): turn rotation on, cycle or random order, your own set of themes or a single one. The eye on a tile opens a live preview, Esc closes it"
+      "g": "󰐃",
+      "ru": "Булавка в углу проводника: он не закрывается и не затемняет экран, так что файлы можно таскать между ним и другими окнами. Картинка из браузера, брошенная в папку, скачивается туда",
+      "en": "A pin in the explorer's corner keeps it open without dimming the screen, so files move between it and other windows. An image dropped in from a browser is downloaded into the folder"
+    },
+    {
+      "g": "󰒉",
+      "ru": "Обведи файлы рамкой мышкой, начав с пустого места, и тащи их все разом",
+      "en": "Draw a box around files starting from an empty spot, then drag them all at once"
     }
   ]
 }
