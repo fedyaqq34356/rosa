@@ -1312,5 +1312,12 @@
   "set.loginOne": "одна тема",
   "set.loginNow": "следующая",
   "set.loginTip": "нажми на карточку, чтобы выбрать; глаз открывает предпросмотр (закрыть: Esc)",
-  "set.loginMissing": "темы входа ещё не установлены: запусти ~/Projects/f-sddm/rotate/install.sh"
+  "set.loginMissing": "темы входа ещё не установлены: запусти ~/Projects/f-sddm/rotate/install.sh",
+  "pocket.title": "Карман",
+  "pocket.clear": "Очистить",
+  "pocket.empty": "Перетащи файлы на остров",
+  "pocket.emptySub": "они полежат здесь, пока не вытащишь",
+  "pocket.drop": "Отпусти, сохраню",
+  "pocket.hint": "тяни наружу · клик открывает · правый клик убирает",
+  "river.title": "Загрузка"
 }

@@ -51,6 +51,10 @@ Item {
         }
     }
     onShownHChanged: drip.pushHold()
+    Connections {
+        target: IslandBus
+        function onHoldFreed() { if (drip.open) Qt.callLater(drip.pushHold); }
+    }
 
     property bool warm: false
     Timer { id: warmT; interval: 60; onTriggered: { drip.warm = true; drip.pushHold(); } }

@@ -49,3 +49,4 @@ singleton Jarvis Jarvis.qml
 singleton WhatsNew WhatsNew.qml
 singleton Modes Modes.qml
 singleton LoginTheme LoginTheme.qml
+singleton Pocket Pocket.qml

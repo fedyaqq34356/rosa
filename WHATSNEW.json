@@ -1,33 +1,28 @@
 {
-  "date": "2026-12-10",
+  "date": "2026-12-11",
+  "film": {
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.5/rosa-2.5.mp4",
+    "credit": "Justice, Tame Impala, SZA, King Gizzard & the Lizard Wizard — Flower In A Hurricane"
+  },
   "title": {
-    "ru": "rosa 2.4",
-    "en": "rosa 2.4"
+    "ru": "rosa 2.5",
+    "en": "rosa 2.5"
   },
   "items": [
     {
-      "g": "󰚰",
-      "ru": "Новое окно обновления: посередине роза. Пока версия ставится, она раскрывается с каждым шагом, а в конце вспыхивает. Кнопка в баре открывает его вместо терминала",
-      "en": "A new update window with a rose in the middle. It opens with every install step and flares when the update lands. The bar button opens it instead of a terminal"
+      "g": "󱊖",
+      "ru": "Карман на острове: перетащи файлы на остров, и он их проглотит и сохранит. Super+O или значок рядом с островом открывает карман, оттуда файлы тащатся в любую программу",
+      "en": "A pocket on the island: drag files onto the island and it swallows and keeps them. Super+O or the icon next to the island opens the pocket, and files drag out of it into any app"
     },
     {
-      "g": "󰁯",
-      "ru": "Перед установкой новая версия проверяется в стороне, а твои файлы rosa сохраняются в копию. Если обновление сломалось, роза вянет, и одна кнопка возвращает всё как было (или rosa-update rollback)",
-      "en": "Each new version is checked on the side first, and your rosa files are saved to a snapshot. If an update breaks, the rose wilts and one button puts everything back (or rosa-update rollback)"
+      "g": "󰇚",
+      "ru": "Загрузки из любого браузера видны в баре: к острову течёт лента, в острове размер и скорость, а в конце две кометы встречаются в острове",
+      "en": "Downloads from any browser show in the bar: a ribbon flows toward the island, the island shows size and speed, and at the end two comets meet in it"
     },
     {
-      "g": "󰌾",
-      "ru": "Пароль sudo спрашивается прямо в окне один раз, до фильма. Дальше установка идёт без вопросов",
-      "en": "The sudo password is asked once, right in the window, before the film. After that the install runs without questions"
-    },
-    {
-      "g": "󰒓",
-      "ru": "Два обновления сразу не запустятся, а версия, которую ты откатил, не предлагается, пока не выйдет следующая. Как всё устроено: docs/UPDATES.md",
-      "en": "Two updates never run at once, and a version you rolled back stays quiet until the next one. How it works: docs/UPDATES.md"
+      "g": "󰉋",
+      "ru": "Проводник больше не отклеивается от острова, если поверх него открывалась другая панель, и панели закрываются без рывка в конце",
+      "en": "The explorer no longer comes loose from the island after another panel opened over it, and panels close without a jolt at the end"
     }
-  ],
-  "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.4/rosa-2.4.mp4",
-    "credit": "The Bellamy Brothers — Let Your Love Flow"
-  }
+  ]
 }

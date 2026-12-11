@@ -51,6 +51,7 @@ Singleton {
     property real holdTone: 0
     property real holdMax: 0
     property real restW: 110
+    signal holdFreed()
     function hold(owner, w, h, k, r, tone, maxH) {
         const t = tone === undefined ? k : tone;
         if (k > 0.002 || t > 0.002) {
@@ -65,6 +66,7 @@ Singleton {
             root.holdK = 0;
             root.holdTone = 0;
             root.holdOwner = null;
+            root.holdFreed();
         }
     }
     property var reachMap: ({})
@@ -79,6 +81,7 @@ Singleton {
     }
     property bool locked: false
     property bool crabDemo: false
+    property string dlText: ""
 
     signal launching(var info)
 

@@ -1303,5 +1303,12 @@
   "set.loginOne": "one theme",
   "set.loginNow": "next",
   "set.loginTip": "tap a card to pick it; the eye opens a preview (close: Esc)",
-  "set.loginMissing": "login themes are not installed yet: run ~/Projects/f-sddm/rotate/install.sh"
+  "set.loginMissing": "login themes are not installed yet: run ~/Projects/f-sddm/rotate/install.sh",
+  "pocket.title": "Pocket",
+  "pocket.clear": "Clear",
+  "pocket.empty": "Drag files onto the island",
+  "pocket.emptySub": "they wait here until you drag them out",
+  "pocket.drop": "Let go to keep it",
+  "pocket.hint": "drag out · click opens · right click removes",
+  "river.title": "Downloading"
 }

@@ -61,6 +61,7 @@ Item {
                  : slot.result === "bad" ? "󰅖" : "";
         case "download":
             return slot.result === "ok" ? "󰄬" : "󰇚";
+        case "pocket": return "󱊖";
         }
         return "";
     }

@@ -1072,6 +1072,15 @@ hard link from `~/Downloads/.drag` (no copy, cleared after six hours). The pin b
 explorer open without dimming the screen, for dragging between it and other windows. Images dropped
 in from a browser are downloaded.
 
+The island has a pocket for files you will need in a minute. Drag files onto the island: it opens a
+shelf, pulls the file in and keeps it, and a small pocket icon appears next to the island. `Super` +
+`O` or a click on that icon opens the pocket; drag a file out of it into any app, click to open,
+right click to remove. Up to 12 files stay there across restarts.
+
+Downloads show up in the bar from any browser (Firefox, LibreWolf, Chrome, Chromium): a thin ribbon
+flows along the top edge toward the island, the island shows the size and speed, and when the file
+lands two comets meet in the island.
+
 </details>
 
 <details>
@@ -1205,6 +1214,7 @@ back on the way out. Brightness, volume, refresh rate and idle timeouts are deli
 | `Super` + `T` | timers and alarms |
 | `Super` + `E` | file manager (yazi in kitty) |
 | `Super` + `Shift` + `Y` | Thunar, for dragging files into other apps |
+| `Super` + `O` | file pocket on the island |
 | `Super` + `Q` | close window |
 | `Super` + `F` | fullscreen |
 | `Super` + `Shift` + `F` | toggle floating |

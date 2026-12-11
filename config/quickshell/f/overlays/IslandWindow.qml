@@ -1279,6 +1279,27 @@ PanelWindow {
     Item {
         id: stage
 
+        DropArea {
+            anchors.fill: parent
+            anchors.margins: -12
+            onEntered: drag => {
+                if (!drag.hasUrls) {
+                    drag.accepted = false;
+                    return;
+                }
+                drag.accept(Qt.CopyAction);
+                Pocket.dragIn = true;
+            }
+            onDropped: drop => {
+                if (!drop.hasUrls)
+                    return;
+                drop.accept(Qt.CopyAction);
+                if (Pocket.add(drop.urls))
+                    Sfx.isleOk();
+                Pocket.dragIn = false;
+            }
+        }
+
         readonly property int pillH: IslandConfig.s("pillHeight")
         readonly property int dotSize: stage.pillH
         readonly property int gapPx: IslandConfig.s("minimalGap")
@@ -2147,9 +2168,11 @@ PanelWindow {
                     beat: win.beat
                     readonly property bool gta: win.hub.flashKind === "" && win.hub.kind === "gta"
                     readonly property bool talk: win.hub.flashKind === "" && win.hub.kind === "call"
-                    flashKind: gta ? "gta" : talk ? "call" : win.hub.flashKind
-                    flashGlyph: gta ? "󰔛" : talk ? "󰏲" : win.hub.flashGlyph
+                    readonly property bool dl: win.hub.flashKind === "" && win.hub.kind === "dl"
+                    flashKind: gta ? "gta" : talk ? "call" : dl ? "dl" : win.hub.flashKind
+                    flashGlyph: gta ? "󰔛" : talk ? "󰏲" : dl ? "󰇚" : win.hub.flashGlyph
                     flashText: gta ? win.hub.gtaShort
+                             : dl ? IslandBus.dlText
                              : talk ? (win.hub.callState === "live" ? win.hub.callClock
                                                                     : (win.hub.call ? win.hub.call.name : ""))
                              : win.hub.flashText
@@ -2898,6 +2921,7 @@ PanelWindow {
                          : Colors.accentAlt;
                 case "download":
                     return win.hub.downloadPhase === "ok" ? Colors.good : Colors.accent;
+                case "pocket": return Colors.accentAlt;
                 case "launch":
                     return win.hub.launchPhase === "ok" ? Colors.good
                          : win.hub.launchPhase === "bad" ? Colors.bad
@@ -2939,6 +2963,14 @@ PanelWindow {
             TapHandler {
                 enabled: win.hub.leftKind === "sys"
                 onTapped: IslandBus.sysOpen()
+            }
+            TapHandler {
+                enabled: win.hub.leftKind === "pocket"
+                onTapped: Pocket.toggle()
+            }
+            HoverHandler {
+                enabled: win.hub.leftKind === "pocket"
+                cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
                 enabled: win.hub.leftKind === "urgent" && win.hub.urgent !== null

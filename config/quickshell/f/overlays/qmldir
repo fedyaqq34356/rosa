@@ -46,3 +46,6 @@ SportPlayer SportPlayer.qml
 PongGame PongGame.qml
 SandGame SandGame.qml
 PaintGame PaintGame.qml
+PocketShelf PocketShelf.qml
+PocketStage PocketStage.qml
+DlRiver DlRiver.qml

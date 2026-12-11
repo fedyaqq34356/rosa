@@ -70,6 +70,8 @@ Scope {
             return root.demoKind;
         if (root.flashKind !== "")
             return root.flashKind;
+        if (IslandBus.dlText !== "")
+            return "dl";
         if (root.callState === "live")
             return "call";
         if (root.gtaOn)
@@ -107,6 +109,8 @@ Scope {
             return "remind";
         if (IslandConfig.on("sys") && root.sysHot)
             return "sys";
+        if (Pocket.count > 0)
+            return "pocket";
         return "";
     }
 

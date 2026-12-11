@@ -224,6 +224,8 @@ ShellRoot {
     Greeting {}
     Fresh {}
     LensScan {}
+    PocketShelf {}
+    DlRiver {}
 
     PowerSheet { id: powerSheet }
 
@@ -462,6 +464,12 @@ ShellRoot {
         appid: "quickshell"
         name: "procs"
         onPressed: panelDo(procsL, p => p.toggle())
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "pocket"
+        onPressed: Pocket.toggle()
     }
 
     GlobalShortcut {
