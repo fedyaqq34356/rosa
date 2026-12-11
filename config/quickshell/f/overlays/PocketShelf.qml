@@ -39,6 +39,13 @@ Scope {
         }
     }
 
+    function reset() {
+        leave.stop();
+        Pocket.shown = false;
+        Pocket.dragIn = false;
+        Pocket.dragOut = false;
+    }
+
     function dropped(urls) {
         leave.stop();
         if (Pocket.add(urls)) {
@@ -52,7 +59,7 @@ Scope {
         target: "pocket"
         function toggle(): void { Pocket.toggle(); }
         function open(): void { Pocket.shown = true; }
-        function close(): void { Pocket.shown = false; }
+        function close(): void { root.reset(); }
         function clear(): void { Pocket.clear(); }
         function add(path: string): void { root.dropped(["file://" + path]); }
         function demo(): void { Pocket.dragIn = true; demoEnd.restart(); }
@@ -102,14 +109,14 @@ Scope {
 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: Pocket.shown
-                    onClicked: Pocket.shown = false
+                    enabled: Pocket.shown || Pocket.dragIn
+                    onClicked: root.reset()
                 }
 
                 DropArea {
                     anchors.fill: parent
                     onEntered: drag => {
-                        if (!drag.hasUrls) {
+                        if (!drag.hasUrls || Pocket.dragOut) {
                             drag.accepted = false;
                             return;
                         }
@@ -124,7 +131,7 @@ Scope {
                             leave.restart();
                     }
                     onDropped: drop => {
-                        if (!drop.hasUrls)
+                        if (!drop.hasUrls || Pocket.dragOut)
                             return;
                         drop.accept(Qt.CopyAction);
                         win.over = false;
@@ -156,12 +163,19 @@ Scope {
                     radius: 34
                     glow: stage.tone
 
-                    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.AllButtons
+                        onPressed: {
+                            if (Pocket.dragIn && !Pocket.shown)
+                                root.reset();
+                        }
+                    }
 
                     Item {
                         focus: true
                         Component.onCompleted: forceActiveFocus()
-                        Keys.onEscapePressed: Pocket.shown = false
+                        Keys.onEscapePressed: root.reset()
                     }
 
                     PocketStage {

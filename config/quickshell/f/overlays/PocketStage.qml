@@ -284,9 +284,10 @@ Item {
             }
             Drag.onDragFinished: dropAction => {
                 Pocket.dragOut = false;
+                Pocket.dragIn = false;
                 proxy.x = 0;
                 proxy.y = 0;
-                if (dropAction === Qt.MoveAction)
+                if (dropAction !== Qt.IgnoreAction)
                     Pocket.remove(tile.path);
             }
 
@@ -388,6 +389,10 @@ Item {
                         face.grabToImage(r => { tile.snap = r.url; }, Qt.size(80, 80));
                 }
                 onClicked: mouse => {
+                    if (Pocket.dragIn && !Pocket.shown) {
+                        Pocket.dragIn = false;
+                        return;
+                    }
                     if (mouse.button === Qt.RightButton || mouse.button === Qt.MiddleButton) {
                         Sfx.tapAlt();
                         Pocket.remove(tile.path);
