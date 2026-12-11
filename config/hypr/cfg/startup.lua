@@ -28,8 +28,8 @@ local once = {
     S .. "/tools/downloads-sort.py",
 
     "hyprctl setcursor Matugen-Cursor 24",
-    "[ -x ~/.local/bin/pulse-autoconnect ] && exec ~/.local/bin/pulse-autoconnect",
-    "[ -x /usr/local/bin/sddm-rotate ] && exec /usr/local/bin/sddm-rotate next",
+    v.home .. "/.local/bin/pulse-autoconnect",
+    "/usr/local/bin/sddm-rotate next",
 }
 
 if v.backlight or v.battery then
