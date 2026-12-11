@@ -226,6 +226,8 @@ ShellRoot {
     LensScan {}
     ShotPin {}
     PocketShelf {}
+    TrashPanel {}
+    TrashSwirl {}
     DlRiver {}
 
     PowerSheet { id: powerSheet }
@@ -471,6 +473,20 @@ ShellRoot {
         appid: "quickshell"
         name: "pocket"
         onPressed: Pocket.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "trash"
+        description: "Trash: open the bin"
+        onPressed: Trash.shown = !Trash.shown
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "trashQuick"
+        description: "Trash: empty without a window"
+        onPressed: Trash.quick()
     }
 
     GlobalShortcut {

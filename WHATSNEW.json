@@ -1,10 +1,28 @@
 {
   "date": "2026-12-11",
+  "film": {
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.6/rosa-2.6.mp4",
+    "credit": "Justice, The Weeknd — My Only Vice"
+  },
   "title": {
-    "ru": "rosa 2.5.08",
-    "en": "rosa 2.5.08"
+    "ru": "rosa 2.6",
+    "en": "rosa 2.6"
   },
   "items": [
-    {"g": "󰃤", "ru": "Окно обновления больше не закрывается от клика по нему самому, и исправлено несколько багов", "en": "The update window no longer closes when you click on it, plus some bug fixes"}
+    {
+      "g": "󰩹",
+      "ru": "Корзина на острове: Super+Delete показывает, что внутри, а «Очистить» закручивает всё в водоворот, который утекает в никуда",
+      "en": "Trash on the island: Super+Delete shows what is inside, and Empty twists it all into a whirlpool that drains away"
+    },
+    {
+      "g": "󰆴",
+      "ru": "Super+Shift+Delete чистит корзину без окна: искры по спирали уходят в остров, и он говорит, сколько места освободилось",
+      "en": "Super+Shift+Delete empties the trash without a window: sparks spiral into the island and it tells you how much space was freed"
+    },
+    {
+      "g": "󰌌",
+      "ru": "При смене раскладки точка под языком стала жидкой каплей: тянется к новому языку, рвётся и стекается обратно",
+      "en": "On a layout switch the dot under the language is now a liquid drop: it stretches to the new one, snaps and flows back together"
+    }
   ]
 }

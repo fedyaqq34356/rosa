@@ -126,8 +126,9 @@ Item {
     readonly property var keyCodes: Keyboard.codes.length > 0 ? Keyboard.codes
                                                               : [pill.flashText]
     readonly property int keyGap: 14
+    readonly property int langPad: 4
     readonly property real keysW:
-        pill.keyCodes.length * langEm.width + (pill.keyCodes.length - 1) * pill.keyGap + 4
+        pill.keyCodes.length * langEm.width + (pill.keyCodes.length - 1) * pill.keyGap + 2 * pill.langPad
 
     readonly property int meterW: Feedback.channel === "source" ? 58 : 0
     readonly property bool hasMeter: pill.osdFlash && pill.flashFraction >= 0
@@ -819,20 +820,51 @@ Item {
 
                     readonly property int at: Math.max(0, pill.keyCodes.indexOf(pill.flashText))
                     readonly property real slot: langEm.width + pill.keyGap
+                    function px(i) { return codeRow.x + i * langCard.slot + langEm.width / 2; }
 
-                    MorphSpring {
-                        id: dotX
-                        springBack: true
-                        response: 0.42
-                        damping: 0.9
-                        epsilon: 0.05
-                        target: langCard.at * langCard.slot + langEm.width / 2
-                        Component.onCompleted: dotX.land()
+                    property string curCode: ""
+                    property int fromAt: 0
+                    Connections {
+                        target: Keyboard
+                        function onCodeChanged() {
+                            const i = pill.keyCodes.indexOf(langCard.curCode);
+                            langCard.fromAt = i < 0 ? 0 : i;
+                            langCard.curCode = Keyboard.code;
+                        }
                     }
+                    Component.onCompleted: langCard.curCode = Keyboard.code
+
+                    property real goal: langCard.px(langCard.fromAt)
+                    onVisibleChanged: {
+                        if (!visible)
+                            return;
+                        const x0 = langCard.px(langCard.fromAt);
+                        langCard.goal = x0;
+                        for (const s of [head, tail]) { s.land(); s.value = x0; s.velocity = 0; }
+                        startFlow.restart();
+                    }
+                    onAtChanged: if (visible && !startFlow.running) langCard.goal = langCard.px(langCard.at)
+                    Timer {
+                        id: startFlow
+                        interval: 160
+                        onTriggered: langCard.goal = langCard.px(langCard.at)
+                    }
+
+                    MorphSpring { id: head; springBack: true; response: 0.42; damping: 0.92; epsilon: 0.03; target: langCard.goal }
+                    MorphSpring { id: tail; springBack: true; response: 0.78; damping: 1.0;  epsilon: 0.03; target: langCard.goal }
+
+                    readonly property real gap: Math.abs(head.value - tail.value)
+                    property bool snapped: false
+                    onGapChanged: {
+                        if (gap > 24) snapped = true;
+                        else if (gap < 2) snapped = false;
+                    }
+                    property real neck: snapped ? 0 : 1
+                    Behavior on neck { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
 
                     Row {
                         id: codeRow
-                        x: 2
+                        x: pill.langPad
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.verticalCenterOffset: -2
                         spacing: pill.keyGap
@@ -872,15 +904,22 @@ Item {
                         }
                     }
 
-                    Rectangle {
-                        readonly property real stretch: Math.min(10, Math.abs(dotX.velocity) * 0.05)
-                        width: 4 + stretch
-                        height: 4
-                        radius: 2
-                        antialiasing: true
-                        x: codeRow.x + dotX.value - width / 2
-                        y: codeRow.y + codeRow.height + 1
-                        color: Qt.lighter(pill.tint, 1.15)
+                    ShaderEffect {
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        fragmentShader: Qt.resolvedUrl("../design/shaders/wsgoo.frag.qsb")
+                        blending: true
+                        property vector2d size: Qt.vector2d(width, height)
+                        property real cy: codeRow.y + codeRow.height + 5 + 6
+                        property real r: 2.3
+                        property real headX: head.value + 6
+                        property real headHW: 1.2
+                        property real tailX: tail.value + 6
+                        property real tailHW: 1.2
+                        property real goo: 3.2
+                        property real neck: langCard.neck
+                        property real glowK: 1
+                        property color color: Qt.lighter(pill.tint, 1.15)
                     }
                 }
 

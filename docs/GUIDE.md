@@ -741,6 +741,7 @@ own.
   When one ends, the island opens red with snooze and dismiss. A print job takes the same slot while
   the printer works.
 - **Volume, brightness, layout, workspace** — a one-line event that swaps in for a moment and leaves.
+  On a layout switch the dot under the active language is a drop of liquid that flows to the new one.
 - **Headphones, a charger, a low battery, a mouse or keyboard running low, Wi-Fi and VPN** — each
   gets its own small scene: a charge ring, a battery that fills, a fan that finds the network.
 
@@ -1094,6 +1095,11 @@ Downloads show up in the bar from any browser (Firefox, LibreWolf, Chrome, Chrom
 flows along the top edge toward the island, the island shows the size and speed, and when the file
 lands two comets meet in the island.
 
+`Super` + `Delete` opens the trash: how many files, how much space, the last ones you deleted.
+**Empty** twists everything in the card into a whirlpool that drains away, then a tick shows how much
+was freed. `Super` + `Shift` + `Delete` empties it without a window: sparks spiral up into the island
+and it answers with the freed size. Both use `gio trash --empty`.
+
 </details>
 
 <details>
@@ -1228,6 +1234,8 @@ back on the way out. Brightness, volume, refresh rate and idle timeouts are deli
 | `Super` + `E` | file manager (yazi in kitty) |
 | `Super` + `Shift` + `Y` | Thunar, for dragging files into other apps |
 | `Super` + `O` | file pocket on the island |
+| `Super` + `Delete` | trash: look inside and empty it |
+| `Super` + `Shift` + `Delete` | empty the trash without a window |
 | `Super` + `Q` | close window |
 | `Super` + `F` | fullscreen |
 | `Super` + `Shift` + `F` | toggle floating |

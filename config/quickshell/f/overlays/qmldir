@@ -50,3 +50,5 @@ PaintGame PaintGame.qml
 PocketShelf PocketShelf.qml
 PocketStage PocketStage.qml
 DlRiver DlRiver.qml
+TrashPanel TrashPanel.qml
+TrashSwirl TrashSwirl.qml
