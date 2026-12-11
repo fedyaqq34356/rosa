@@ -1,13 +1,10 @@
 {
   "date": "2026-12-11",
   "title": {
-    "ru": "rosa 2.5.07",
-    "en": "rosa 2.5.07"
+    "ru": "rosa 2.5.08",
+    "en": "rosa 2.5.08"
   },
   "items": [
-    {"g": "󰹑", "ru": "Под скриншотом появились кнопки: распознать текст и скопировать его, обрезать, размыть, красиво оформить на фоне обоев и найти картинку через Lens", "en": "Buttons under a screenshot: read the text and copy it, crop, blur, frame it nicely over your wallpaper, and search the image with Lens"},
-    {"g": "󰐃", "ru": "Скриншот можно закрепить поверх всех окон", "en": "A screenshot can be pinned on top of all windows"},
-    {"g": "󰆟", "ru": "Скриншот области больше не выходит с затемнением от выделения", "en": "A region screenshot no longer comes out tinted by the selection"},
-    {"g": "󰃤", "ru": "Исправлено несколько багов", "en": "Fixed some bugs"}
+    {"g": "󰃤", "ru": "Окно обновления больше не закрывается от клика по нему самому, и исправлено несколько багов", "en": "The update window no longer closes when you click on it, plus some bug fixes"}
   ]
 }

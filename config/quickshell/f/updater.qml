@@ -470,6 +470,13 @@ ShellRoot {
             Behavior on opacity { NumberAnimation { duration: 560; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 760; easing.type: Easing.OutCubic } }
 
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                hoverEnabled: true
+                onWheel: (w) => w.accepted = true
+            }
+
             RectangularShadow {
                 anchors.fill: body
                 radius: body.radius
