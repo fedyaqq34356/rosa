@@ -27,8 +27,22 @@ freeze() {
     sleep 0.12
 }
 unfreeze() {
-    [ -s "$FREEZE_PIDFILE" ] && kill "$(cat "$FREEZE_PIDFILE")" 2>/dev/null
+    local pid
+    pid=$(cat "$FREEZE_PIDFILE" 2>/dev/null)
     rm -f "$FREEZE_PIDFILE"
+    [ -n "$pid" ] || return 0
+    kill "$pid" 2>/dev/null
+    overlay_gone
+}
+overlay_gone() {
+    local i
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        hyprctl -j layers 2>/dev/null \
+            | jq -e '[.. | objects | select(has("namespace")) | .namespace]
+                     | any(. == "hyprpicker" or . == "selection")' >/dev/null || break
+        sleep 0.02
+    done
+    sleep 0.03
 }
 OPAQUE_LIST=()
 setopaque() {
@@ -236,21 +250,7 @@ case "$MODE" in
         scrub_meta "$SHOT"
         unsolid
 
-        PAGEDIR="$HOME/.cache/chromium/f-lens"
-        mkdir -p "$PAGEDIR" && chmod 700 "$PAGEDIR"
-        find "$PAGEDIR" -name '*.html' -mmin +10 -delete 2>/dev/null
-        PAGE="$PAGEDIR/lens-$(date +%s%N).html"
-        HL=$(printf %s "${LANG:-en}" | cut -c1-2)
-        {
-            printf '<!doctype html><meta charset=utf-8><title>Google Lens</title>'
-            printf '<style>html,body{margin:0;height:100%%;background:radial-gradient(circle at 50%% 45%%,#2a1748,#0d0a14 70%%);}</style>'
-            printf '<form id=f method=POST enctype="multipart/form-data" action="https://lens.google.com/v3/upload?hl=%s&stcs=%s000"><input type=file name=encoded_image id=i hidden></form>' "$HL" "$(date +%s)"
-            printf '<script>const b=atob("'
-            base64 -w0 "$SHOT"
-            printf '");const u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);'
-            printf 'const d=new DataTransfer();d.items.add(new File([u],"shot.png",{type:"image/png"}));'
-            printf 'document.getElementById("i").files=d.files;document.getElementById("f").submit();</script>'
-        } > "$PAGE"
+        PAGE=$("$HOME/.config/hypr/scripts/capture/lens-page.sh" "$SHOT") || exit 1
 
         FULL=""
         MON=$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')

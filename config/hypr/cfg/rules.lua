@@ -31,6 +31,8 @@ layer("^(qs-overview)$", { blur = true, ignore_alpha = 0.50 })
 
 layer("^(qs-flash)$", { no_anim = true })
 
+layer("^(selection|hyprpicker)$", { no_anim = true })
+
 win({ class = "^(kitty)$" }, { border_color = c.accent .. " rgba(00000000)", border_size = 1 })
 
 win({ class = "^(yazi)$" }, { float = true, center = true, size = "1280 820" })

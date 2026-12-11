@@ -18,17 +18,29 @@ Item {
 
     readonly property string url: sc.path !== "" ? "file://" + sc.path : ""
 
+    readonly property int keySize: 15
+
+    property string dims: ""
+    Process {
+        running: sc.path !== ""
+        command: ["sh", "-c", "od -An -tu1 -j16 -N8 -- \"$1\"", "sh", sc.path]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const b = text.trim().split(/\s+/).map(Number);
+                if (b.length === 8)
+                    sc.dims = ((b[0] << 24) + (b[1] << 16) + (b[2] << 8) + b[3]) + " × "
+                            + ((b[4] << 24) + (b[5] << 16) + (b[6] << 8) + b[7]);
+            }
+        }
+    }
+
     function run(argv) {
         Quickshell.execDetached(argv);
     }
 
-    property bool canEdit: false
-    Process {
-        running: true
-        command: ["sh", "-c", "command -v satty >/dev/null && echo yes"]
-        stdout: StdioCollector {
-            onStreamFinished: sc.canEdit = text.trim() === "yes"
-        }
+    function act(name) {
+        sc.run([Quickshell.env("HOME") + "/.config/hypr/scripts/capture/shot-act.sh", name, sc.path]);
+        sc.dismissed();
     }
 
     ClippingRectangle {
@@ -118,8 +130,16 @@ Item {
         anchors.fill: thumb
         drag.target: carrier
         drag.threshold: 6
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        onClicked: sc.run(["xdg-open", sc.path])
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                sc.run(["kitty", "--class", "yazi", "-e", "yazi", sc.path]);
+                sc.dismissed();
+                return;
+            }
+            sc.run(["xdg-open", sc.path]);
+        }
     }
 
     Column {
@@ -145,8 +165,8 @@ Item {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: shot.status === Image.Ready
-                text: shot.implicitWidth + " × " + shot.implicitHeight
+                visible: sc.dims !== ""
+                text: sc.dims
                 color: Colors.alpha(Colors.fg, 0.75)
                 font.family: Fonts.mono
                 font.features: { "tnum": 1 }
@@ -159,37 +179,47 @@ Item {
             x: -8
 
             IslandKey {
-                glyph: "󰏋"
-                size: 18
-                onActivated: {
-                    sc.run(["xdg-open", sc.path]);
-                    sc.dismissed();
-                }
+                glyph: "󱄺"
+                size: sc.keySize
+                onActivated: sc.act("ocr")
             }
 
             IslandKey {
-                visible: sc.canEdit
-                glyph: "󰏫"
-                size: 18
-                onActivated: {
-                    sc.run(["satty", "--filename", sc.path, "--output-filename",
-                            sc.path, "--copy-command", "wl-copy"]);
-                    sc.dismissed();
-                }
+                glyph: "󰆞"
+                size: sc.keySize
+                onActivated: sc.act("crop")
             }
 
             IslandKey {
-                glyph: "󰉋"
-                size: 18
+                glyph: "󰂵"
+                size: sc.keySize
+                onActivated: sc.act("blur")
+            }
+
+            IslandKey {
+                glyph: "󰁨"
+                size: sc.keySize
+                onActivated: sc.act("pretty")
+            }
+
+            IslandKey {
+                glyph: "󰧶"
+                size: sc.keySize
+                onActivated: sc.act("lens")
+            }
+
+            IslandKey {
+                glyph: "󰐃"
+                size: sc.keySize
                 onActivated: {
-                    sc.run(["kitty", "--class", "yazi", "-e", "yazi", sc.path]);
+                    sc.run(["qs", "-c", "f", "ipc", "call", "pin", "open", sc.path]);
                     sc.dismissed();
                 }
             }
 
             IslandKey {
                 glyph: "󰩺"
-                size: 18
+                size: sc.keySize
                 ink: Colors.bad
                 onActivated: {
                     sc.run(["gio", "trash", sc.path]);

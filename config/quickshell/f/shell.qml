@@ -224,6 +224,7 @@ ShellRoot {
     Greeting {}
     Fresh {}
     LensScan {}
+    ShotPin {}
     PocketShelf {}
     DlRiver {}
 

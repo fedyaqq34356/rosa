@@ -677,6 +677,19 @@ animations stay where they are. Every shot goes to `~/Pictures/Screenshots` **an
 clipboard, and the notification carries the image as its own thumbnail. Set `SCREENSHOT_DIR` to
 save somewhere else, or turn saving off in Settings → Screenshots to keep shots in the clipboard only.
 
+After a shot the island shows a card with the thumbnail. Click it to open the image, right-click
+to open its folder, or drag it into any window. The buttons under the size run
+`config/hypr/scripts/capture/shot-act.sh`:
+
+| Button | What it does |
+| --- | --- |
+| text | recognises the text (rus+eng) and copies it |
+| crop / blur | opens satty with that tool already picked; Enter saves and copies |
+| pretty | rounded corners and a soft shadow on a blurred copy of the wallpaper, saved as `*-pretty.png` and copied |
+| Lens | sends the image to Google Lens |
+| pin | keeps the shot on top of every window: drag it, wheel to resize, Ctrl+wheel for opacity, double-click to close |
+| trash | moves the file to the trash |
+
 </details>
 
 <details>
