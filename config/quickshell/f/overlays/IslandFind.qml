@@ -21,7 +21,8 @@ Item {
     readonly property color glow: find.d ? find.d.glow : Colors.accent
     readonly property string query: IslandBus.query.trim()
     readonly property int sel: find.f ? find.f.sel : 0
-    readonly property int count: find.f && find.kind === "app" ? Math.min(find.f.results.length, 6) : 0
+    readonly property int count: find.f && (find.kind === "app" || find.kind === "music")
+                                 ? Math.min(find.f.results.length, 6) : 0
 
     readonly property real reveal: Math.max(0, Math.min(1, (find.grow - 2) / 38))
     readonly property real ease: 1 - Math.pow(1 - find.reveal, 3)
@@ -114,6 +115,34 @@ Item {
             }
         }
 
+        ClippingRectangle {
+            visible: pane.faceKind === "music" && find.arts.length > 0
+            width: 230
+            height: 230
+            radius: 70
+            x: find.iconX + find.iconS / 2 + Math.sin(find.t) * 22 - width / 2
+            y: find.height / 2 + Math.cos(find.t * 2) * 10 - height / 2
+            rotation: find.t * 180 / Math.PI
+            scale: 1 + 0.08 * find.bass
+            opacity: 0.4 + 0.2 * find.kick + 0.15 * find.bass
+            color: "transparent"
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 1.0
+                blurMax: 64
+                saturation: 0.3
+            }
+
+            Image {
+                anchors.fill: parent
+                source: find.arts[0] || ""
+                sourceSize.width: 64
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+        }
+
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
@@ -121,6 +150,36 @@ Item {
                 GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
                 GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.30) }
                 GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.50) }
+            }
+        }
+
+        Row {
+            id: spectrum
+            visible: pane.faceKind === "music"
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width - 56
+            spacing: 2
+            opacity: 0.3
+            readonly property real bw: (spectrum.width - spectrum.spacing * (find.barCount - 1)) / find.barCount
+
+            Repeater {
+                model: find.barCount
+
+                Rectangle {
+                    required property int index
+                    readonly property real v: find.bars[index] || 0
+                    anchors.bottom: parent.bottom
+                    width: spectrum.bw
+                    height: 1.5 + v * find.height * 0.28
+                    radius: Math.min(width / 2, 1.5)
+                    antialiasing: true
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.lighter(find.glow, 1.25) }
+                        GradientStop { position: 0.7; color: Colors.alpha(find.glow, 0.35) }
+                        GradientStop { position: 1.0; color: Colors.alpha(find.glow, 0.05) }
+                    }
+                }
             }
         }
     }
@@ -160,7 +219,9 @@ Item {
         property string faceKind: ""
         property int lastSel: 0
         property real dir: 1
-        readonly property string wantKey: find.kind === "app" && find.best
+        readonly property string wantKey: find.kind === "music" && find.best
+            ? "music:" + (find.best.kind || "track") + ":" + (find.best.id || find.best.name || "") + ":" + (find.best.title || "")
+            : find.kind === "app" && find.best
             ? "app:" + (find.best.id || find.best.name)
             : find.kind === "conv" && find.conv ? "conv:" + find.conv.from + ">" + find.conv.to
             : find.kind === "unnote" ? "unnote:" + (find.f && find.f.noteHit ? find.f.noteHit.id : 0)
@@ -193,7 +254,7 @@ Item {
                 script: {
                     pane.face = find.best;
                     pane.faceKind = find.kind;
-                    if (find.kind === "app" || find.kind === "conv")
+                    if (find.kind === "app" || find.kind === "conv" || find.kind === "music")
                         glossRun.restart();
                 }
             }
@@ -238,8 +299,101 @@ Item {
                     width: 44
                     height: 44
                     radius: 22
-                    blur: 26
-                    color: Colors.alpha(find.glow, 0.55 + 0.15 * Math.sin(find.t * 3) + 0.3 * find.kick)
+                    blur: 26 + 14 * find.bass
+                    spread: 2 * find.bass
+                    color: Colors.alpha(find.glow, 0.55 + 0.15 * Math.sin(find.t * 3) + 0.3 * find.kick + 0.3 * find.bass)
+                }
+
+                Item {
+                    id: tile
+                    visible: pane.faceKind === "music" && pane.face !== null
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: Math.sin(find.t * 2) * 2
+                    width: 48
+                    height: 48
+                    scale: 1 + 0.015 * Math.sin(find.t * 3) + 0.05 * find.kick + 0.07 * find.bass
+                    readonly property bool grid: find.arts.length >= 4 && find.mk !== "track"
+
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        radius: 13
+                        color: Colors.alpha(find.glow, 0.28)
+
+                        Image {
+                            anchors.fill: parent
+                            visible: !tile.grid
+                            source: find.arts[0] || ""
+                            sourceSize.width: 128
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
+
+                        Grid {
+                            anchors.fill: parent
+                            visible: tile.grid
+                            columns: 2
+
+                            Repeater {
+                                model: tile.grid ? 4 : 0
+                                Image {
+                                    required property int index
+                                    width: 24
+                                    height: 24
+                                    source: find.arts[index] || ""
+                                    sourceSize.width: 64
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                }
+                            }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: find.arts.length === 0
+                            text: find.mt && find.mt.liked ? "\u{f02d1}" : "\u{f0cb8}"
+                            color: "white"
+                            font.family: Fonts.glyph
+                            font.pixelSize: 22
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
+                                GradientStop { position: 0.45; color: "transparent" }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 13
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.12)
+                    }
+
+                    Rectangle {
+                        visible: find.mAct || (find.mt !== null && find.mt.liked === true && find.arts.length > 0)
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: -5
+                        width: 20
+                        height: 20
+                        radius: 10
+                        color: Qt.darker(find.glow, 1.6)
+                        border.width: 1.5
+                        border.color: Qt.rgba(0, 0, 0, 0.6)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: find.mk === "add" ? "\u{f0415}" : find.mk === "remove" ? "\u{f0374}"
+                                : find.mk === "drop" ? "\u{f0156}" : "\u{f02d1}"
+                            color: Qt.lighter(find.glow, 1.7)
+                            font.family: Fonts.glyph
+                            font.pixelSize: 11
+                        }
+                    }
                 }
 
                 IconImage {
@@ -253,7 +407,7 @@ Item {
                 }
 
                 Rectangle {
-                    visible: pane.faceKind !== "app"
+                    visible: pane.faceKind !== "app" && pane.faceKind !== "music"
                     anchors.centerIn: parent
                     width: 48
                     height: 48
@@ -306,7 +460,7 @@ Item {
                         Text {
                             id: title
                             width: parent.width
-                            visible: pane.faceKind !== "app"
+                            visible: !find.lettered
                             textFormat: Text.StyledText
                             text: find.titleText
                             color: "white"
@@ -324,7 +478,7 @@ Item {
 
                         Item {
                             id: letters
-                            visible: pane.faceKind === "app"
+                            visible: find.lettered
                             width: parent.width
                             height: title.implicitHeight
                             clip: true
@@ -353,8 +507,9 @@ Item {
                                         required property string modelData
                                         required property int index
 
-                                        readonly property bool lit: glyph.index >= letters.litFrom
-                                                                    && glyph.index < letters.litTo
+                                        readonly property bool lit: (find.matchAt < 0 && pane.faceKind === "music")
+                                                                    || (glyph.index >= letters.litFrom
+                                                                        && glyph.index < letters.litTo)
                                         property real l: glyph.lit ? 1 : 0
                                         Behavior on l { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
 
@@ -414,7 +569,7 @@ Item {
 
                         Rectangle {
                             visible: find.caretInTitle
-                            x: (pane.faceKind === "app" ? Math.min(letters.caretX, letters.width)
+                            x: (find.lettered ? Math.min(letters.caretX, letters.width)
                                                        : Math.min(upTo.advanceWidth, title.width)) + 1
                             anchors.verticalCenter: parent.verticalCenter
                             width: 2
@@ -445,7 +600,7 @@ Item {
                             width: Math.min(implicitWidth, parent.width - 4)
                             text: find.subText
                             color: Qt.rgba(1, 1, 1, find.caretInSub ? 0.72 : 0.5)
-                            font.family: find.caretInSub && pane.faceKind !== "app" ? Fonts.mono : Fonts.display
+                            font.family: find.caretInSub && !find.lettered ? Fonts.mono : Fonts.display
                             font.pixelSize: 13
                             elide: Text.ElideRight
                         }
@@ -531,6 +686,21 @@ Item {
             enabled: find.active && find.reveal > 0.5
             onTapped: if (find.f) find.f.accept()
         }
+        WheelHandler {
+            enabled: find.active && find.kind === "music"
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property real acc: 0
+            onWheel: (event) => {
+                wheelAcc.acc += event.angleDelta.y;
+                while (Math.abs(wheelAcc.acc) >= 120) {
+                    const step = wheelAcc.acc > 0 ? -1 : 1;
+                    wheelAcc.acc -= wheelAcc.acc > 0 ? 120 : -120;
+                    if (find.f && find.f.move)
+                        find.f.move(step);
+                }
+            }
+            id: wheelAcc
+        }
         HoverHandler {
             enabled: find.active
             cursorShape: Qt.PointingHandCursor
@@ -552,16 +722,102 @@ Item {
         }
     }
 
+    readonly property var mt: pane.faceKind === "music" ? pane.face : null
+    readonly property string mk: find.mt ? (find.mt.kind || "track") : ""
+    readonly property bool mAct: find.mk === "add" || find.mk === "remove" || find.mk === "drop"
+    readonly property bool lettered: pane.faceKind === "app" || find.mk === "track" || find.mk === "list"
+    readonly property var feat: {
+        const raw = find.mk === "track" ? (find.mt.title || "") : "";
+        const m = raw.match(/\s*[\(\[](?:feat\.?|ft\.?|with)\s+([^\)\]]+)[\)\]]/i);
+        return m ? { title: raw.replace(m[0], "").trim(), with: m[1].trim() } : { title: raw, with: "" };
+    }
+    readonly property var arts: {
+        const t = find.mt;
+        if (!t)
+            return [];
+        if (find.mk === "track")
+            return t.art ? [t.art] : [];
+        const cur = Music.current;
+        if ((find.mk === "add" || find.mk === "remove") && cur && cur.art)
+            return [cur.art];
+        return t.arts || [];
+    }
+
+    readonly property int barCount: 56
+    property var bars: []
+    property real bass: 0
+    property real mix: 0
+    property real clock: 0
+
+    property bool cavaHeld: false
+    readonly property bool wantCava: find.visible && find.kind === "music"
+    onWantCavaChanged: {
+        if (find.wantCava === find.cavaHeld)
+            return;
+        find.cavaHeld = find.wantCava;
+        if (find.wantCava) Cava.hold();
+        else Cava.release();
+    }
+    Component.onDestruction: if (find.cavaHeld) Cava.release()
+
+    function simAt(x, t) {
+        const ph = (t * 1.9) % 1;
+        const kick = Math.exp(-ph * 6) * Math.pow(1 - x, 1.6);
+        const v = 0.22 + 0.14 * Math.sin(t * 2.1 + x * 7)
+                + 0.10 * Math.sin(t * 3.7 - x * 13)
+                + 0.07 * Math.sin(t * 8.3 + x * 29) * x
+                + 0.5 * kick;
+        return Math.max(0, Math.min(1, v));
+    }
+
+    function realAt(x) {
+        const l = Cava.smooth;
+        const n = l ? l.length : 0;
+        if (n === 0)
+            return 0;
+        const f = x * (n - 1);
+        const a = Math.floor(f);
+        const b = Math.min(n - 1, a + 1);
+        return Math.min(1, ((l[a] || 0) + ((l[b] || 0) - (l[a] || 0)) * (f - a)) * 1.15);
+    }
+
+    FrameAnimation {
+        running: find.visible && pane.faceKind === "music"
+        onTriggered: {
+            const dt = Math.min(frameTime, 0.05);
+            find.clock += dt;
+            const live = Media.playing && Cava.active;
+            find.mix += ((live ? 1 : 0) - find.mix) * (1 - Math.exp(-dt / 0.35));
+            const up = 1 - Math.exp(-dt / 0.045);
+            const down = 1 - Math.exp(-dt / 0.16);
+            const p = find.bars;
+            const out = new Array(find.barCount);
+            let lo = 0;
+            for (let i = 0; i < find.barCount; i++) {
+                const x = i / (find.barCount - 1);
+                const want = find.simAt(x, find.clock) * (1 - find.mix) + find.realAt(x) * find.mix;
+                const c = p[i] || 0;
+                out[i] = c + (want - c) * (want > c ? up : down);
+                if (i < 5)
+                    lo += out[i];
+            }
+            find.bars = out;
+            find.bass = lo / 5;
+        }
+    }
+
     readonly property var e: pane.faceKind === "app" ? pane.face : null
-    readonly property string appName: find.e ? (find.e.name || "") : ""
+    readonly property string appName: find.e ? (find.e.name || "")
+        : find.mk === "track" ? find.feat.title
+        : find.mk === "list" ? (find.mt.title || find.mt.name || "") : ""
     readonly property int matchAt: find.query === "" ? -1 : find.appName.toLowerCase().indexOf(find.query.toLowerCase())
 
-    readonly property bool caretInTitle: pane.faceKind === "app" ? find.matchAt >= 0
+    readonly property bool caretInTitle: find.lettered ? find.matchAt >= 0
                                          : pane.faceKind === "note" || pane.faceKind === "run"
-    readonly property bool caretInSub: !find.caretInTitle
+    readonly property bool caretInSub: !find.caretInTitle && pane.faceKind !== "music"
 
     readonly property string caretPrefix: {
-        if (pane.faceKind === "app")
+        if (find.lettered)
             return find.matchAt >= 0 ? find.appName.slice(0, find.matchAt + find.query.length) : "";
         return find.plainTitle;
     }
@@ -581,6 +837,15 @@ Item {
             return l.calcResult !== "" ? "= " + l.calcResult : "…";
         if (k === "conv")
             return find.conv ? find.conv.result + " " + find.conv.to : "";
+        if (k === "music" && find.mt) {
+            const n = "“" + find.mt.name + "”";
+            if (find.mk === "add")
+                return (find.mt.fresh ? "New playlist " : "Add to ") + n;
+            if (find.mk === "remove")
+                return "Remove from " + n;
+            if (find.mk === "drop")
+                return "Delete " + n;
+        }
         return "";
     }
 
@@ -612,6 +877,18 @@ Item {
             return find.query;
         if (k === "run")
             return "Run in shell";
+        if (k === "music" && find.mt) {
+            const t = find.mt;
+            const n = (t.count || 0) + ((t.count || 0) === 1 ? " song" : " songs");
+            if (find.mk === "list")
+                return (t.liked ? "Your likes" : "Playlist") + " · " + n;
+            if (find.mk === "drop")
+                return "Playlist · " + n;
+            const cur = Music.current;
+            if (find.mAct)
+                return cur ? cur.title + (cur.artist ? " · " + cur.artist : "") : "Play something first";
+            return (t.artist || "") + (find.feat.with !== "" ? " · " + find.feat.with : "");
+        }
         return "";
     }
 
@@ -630,9 +907,18 @@ Item {
             return find.f && find.f.noteHit ? I18n.t("notes.done") : "";
         if (k === "run")
             return "Run";
+        if (k === "music")
+            return find.mk === "add" ? "Add" : find.mk === "remove" ? "Remove" : find.mk === "drop" ? "Delete" : "Play";
         return "";
     }
-    readonly property string pillGlyph: pane.faceKind === "app" && Running.any ? "󰖯"
+    readonly property bool trackLiked: {
+        Music.likes;
+        return find.mk === "track" && Music.isLiked(find.mt);
+    }
+    readonly property string pillGlyph: pane.faceKind === "music"
+                                        ? (find.mk === "add" ? "\u{f0415}" : find.mk === "remove" ? "\u{f0374}"
+                                           : find.mk === "drop" ? "\u{f01b4}" : find.trackLiked ? "\u{f02d1}" : "󰌑")
+                                      : pane.faceKind === "app" && Running.any ? "󰖯"
                                       : pane.faceKind === "calc" || pane.faceKind === "conv" ? "󰆏" : "󰌑"
 
     function esc(s) {

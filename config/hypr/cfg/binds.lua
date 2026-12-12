@@ -33,6 +33,7 @@ local lrep   = { locked = true, repeating = true }
 
 bind("$mainMod",       "Return", exec("kitty"))
 bind("$mainMod",       "D",      qs("launcher"))
+bind("$mainMod",       "Y",      qs("music"))
 bind("$mainMod",       "Tab",    qs("overview"))
 bind("$mainMod",       "E",      qs("explorer"))
 bind("$mainMod ALT",   "E",      exec("kitty --class yazi -e yazi"))

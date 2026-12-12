@@ -142,7 +142,7 @@ PACMAN_PKGS=(
     brightnessctl playerctl pipewire pipewire-pulse wireplumber upower bluez bluez-utils
     quickshell lm_sensors usb_modeswitch linux-firmware udiskie noise-suppression-for-voice
     cliphist wl-clipboard grim slurp satty hyprpicker ffmpeg imagemagick jq python rust
-    git pciutils mesa vulkan-icd-loader
+    git pciutils mesa vulkan-icd-loader mpv yt-dlp python-dbus python-gobject
     waybar fuzzel mako networkmanager foot nnn udisks2 xwayland-satellite socat
     qt5ct qt6ct qt6-multimedia qt6-multimedia-ffmpeg kvantum kvantum-qt5 papirus-icon-theme xdg-user-dirs polkit
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji

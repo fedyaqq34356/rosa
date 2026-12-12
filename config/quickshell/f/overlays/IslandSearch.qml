@@ -41,7 +41,7 @@ Item {
     Text {
         x: 17
         anchors.verticalCenter: parent.verticalCenter
-        text: bar.mode === "run" ? "󰞷" : bar.mode === "calc" ? "󰃬" : bar.mode === "conv" ? "󰓡"
+        text: bar.mode === "music" ? "󰝚" : bar.mode === "run" ? "󰞷" : bar.mode === "calc" ? "󰃬" : bar.mode === "conv" ? "󰓡"
             : bar.mode === "note" ? "󰎚" : bar.mode === "unnote" ? "󰄬"
             : bar.mode === "wall" ? "󰸉" : bar.mode === "clip" ? "󰅌" : bar.mode === "win" ? "󰖯" : bar.mode === "notif" ? "󰂚" : "󰍉"
         color: Qt.rgba(1, 1, 1, 0.5)
@@ -94,7 +94,7 @@ Item {
     Text {
         x: bar.textX + 4
         anchors.verticalCenter: parent.verticalCenter
-        text: bar.mode === "wall" ? "Search wallpapers" : bar.mode === "win" ? "Windows" : "Search"
+        text: bar.mode === "music" ? "Search music" : bar.mode === "wall" ? "Search wallpapers" : bar.mode === "win" ? "Windows" : "Search"
         color: Qt.rgba(1, 1, 1, 0.32)
         font.family: Fonts.display
         font.pixelSize: bar.fontPx

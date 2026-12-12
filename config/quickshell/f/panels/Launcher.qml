@@ -16,7 +16,41 @@ Scope {
     Component.onCompleted: IslandBus.finder = root
 
     function toggle() {
+        if (root.shown && root.music) {
+            root.music = false;
+            root.restart();
+            return;
+        }
+        if (!root.shown)
+            root.music = false;
         root.shown = !root.shown;
+    }
+
+    property bool music: false
+
+    function toggleMusic() {
+        if (root.shown && root.music) {
+            root.close();
+            return;
+        }
+        Music.warm();
+        root.music = true;
+        if (root.shown)
+            root.restart();
+        else
+            root.shown = true;
+    }
+
+    function openMusic(q) {
+        if (!(root.shown && root.music))
+            root.toggleMusic();
+        root.setQuery(q);
+    }
+
+    function restart() {
+        search.text = "";
+        root.sel = 0;
+        search.forceActiveFocus();
     }
 
     function toggleCalc() {
@@ -57,7 +91,7 @@ Scope {
         }
         if (root.calcMode || root.convMode || root.noteish || root.runMode)
             return;
-        const n = root.drip ? Math.min(root.results.length, 10) : root.results.length;
+        const n = root.drip && !root.music ? Math.min(root.results.length, 10) : root.results.length;
         root.sel = Math.max(0, Math.min(n - 1, root.sel + step));
     }
 
@@ -82,11 +116,22 @@ Scope {
         return true;
     }
 
-    readonly property string mode: root.runMode ? "run" : root.noteMode ? "note"
+    readonly property string mode: root.music ? "music" : root.runMode ? "run" : root.noteMode ? "note"
                                  : root.unnoteMode ? "unnote" : root.convMode ? "conv"
                                  : root.calcMode ? "calc" : "app"
 
     readonly property string isleHint: {
+        if (root.music) {
+            if (search.text.startsWith("+"))
+                return Music.current ? "" : "Nothing playing";
+            if (search.text.startsWith("-"))
+                return root.results.length === 0 ? "No playlists" : "";
+            if (Music.searching)
+                return "Searching";
+            if (search.text.trim() === "")
+                return Music.lists.length > 0 ? "+ add  · − remove" : Music.likes.length > 0 ? "+name · new playlist" : "";
+            return root.results.length === 0 ? "No matches" : "";
+        }
         if (root.calcMode || root.convMode || root.noteish || root.runMode)
             return "";
         if (search.text.trim() !== "" && root.results.length === 0)
@@ -97,7 +142,8 @@ Scope {
         return ws.length === 1 ? "Open · desk " + ws[0] : "Open · " + ws.length + " desks";
     }
     readonly property string isleHintGlyph:
-        root.isleHint === "No matches" ? "󰅖" : root.isleHint !== "" ? "󰖯" : ""
+        root.isleHint === "No matches" ? "󰅖" : root.music && root.isleHint !== "" ? "󰋑"
+        : root.isleHint !== "" ? "󰖯" : ""
 
     property int lastLen: 0
     property int lastHits: -1
@@ -138,7 +184,7 @@ Scope {
 
     readonly property var wins: {
         const e = root.highlighted;
-        if (!e || root.calcMode || root.convMode || root.noteish || root.runMode)
+        if (!e || root.music || root.calcMode || root.convMode || root.noteish || root.runMode)
             return [];
         const out = [];
         const list = Hyprland.toplevels ? Hyprland.toplevels.values : [];
@@ -176,6 +222,7 @@ Scope {
             return "shown=" + root.shown + " drip=" + root.drip + " living=" + drops.living + " sel=" + root.sel;
         }
         function type(t: string): void { if (!root.shown) root.toggle(); root.setQuery(t); }
+        function music(): void { root.toggleMusic(); }
         function key(k: string): void {
             if (k === "down") root.move(1);
             else if (k === "up") root.move(-1);
@@ -192,13 +239,15 @@ Scope {
         return root.results[i] || null;
     }
 
-    onHighlightedChanged: Running.query = root.highlighted
+    onHighlightedChanged: Running.query = root.music ? null : root.highlighted
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string calcScript: home + "/.config/hypr/scripts/tools/calc.py"
     readonly property string calcHistPath: home + "/.local/share/rofi-calc-history"
 
     readonly property bool calcMode: {
+        if (root.music)
+            return false;
         const q = search.text.trim();
         if (q.startsWith("="))
             return true;
@@ -219,10 +268,10 @@ Scope {
     readonly property string convScript: home + "/.config/hypr/scripts/tools/convert.py"
     readonly property bool convLike: /^\s*[-+]?\d[\d\s.,]*\s*[A-Za-zА-Яа-яЁёЇїІіЄєҐґ°$€£₴¥"]/.test(search.text)
     property var convData: null
-    readonly property bool convMode: root.convLike && root.convData !== null && !root.noteish
+    readonly property bool convMode: !root.music && root.convLike && root.convData !== null && !root.noteish
 
-    readonly property bool noteMode: /^\+(\s|$|[^\d\s.,])/.test(search.text)
-    readonly property bool unnoteMode: /^-\s*([^\d\s.,]|$)/.test(search.text)
+    readonly property bool noteMode: !root.music && /^\+(\s|$|[^\d\s.,])/.test(search.text)
+    readonly property bool unnoteMode: !root.music && /^-\s*([^\d\s.,]|$)/.test(search.text)
     readonly property bool noteish: root.noteMode || root.unnoteMode
     readonly property string noteText: root.noteish ? search.text.slice(1).trim() : ""
     readonly property var noteHit: {
@@ -296,7 +345,7 @@ Scope {
         root.close();
     }
 
-    readonly property bool runMode: search.text.startsWith(">")
+    readonly property bool runMode: !root.music && search.text.startsWith(">")
     readonly property string runCmd: search.text.slice(1).trim()
 
     function runAccept() {
@@ -310,7 +359,9 @@ Scope {
     Connections {
         target: search
         function onTextChanged() {
-            if (root.convLike)
+            if (root.music)
+                Music.search(search.text);
+            else if (root.convLike)
                 convDebounce.restart();
         }
     }
@@ -392,8 +443,23 @@ Scope {
         root.close();
     }
 
+    function musicAccept() {
+        const t = root.results[root.sel];
+        if (!t)
+            return;
+        if ((t.kind === "add" || t.kind === "remove") && !Music.current)
+            return;
+        Sfx.tapAlt();
+        Music.run(t);
+        if (root.drip && root.shown)
+            drops.fly(0, null);
+        root.close();
+    }
+
     function accept() {
-        if (root.runMode)
+        if (root.music)
+            root.musicAccept();
+        else if (root.runMode)
             root.runAccept();
         else if (root.noteish)
             root.noteAccept();
@@ -410,6 +476,11 @@ Scope {
     }
 
     readonly property var results: {
+        if (root.music)
+        {
+            Music.likes; Music.lists; Music.results; Music.current;
+            return Music.items(search.text);
+        }
         if (root.runMode)
             return [];
         const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
@@ -441,7 +512,7 @@ Scope {
     }
 
     readonly property var favourites: {
-        if (root.calcMode || root.convMode || root.noteish || root.runMode)
+        if (root.music || root.calcMode || root.convMode || root.noteish || root.runMode)
             return [];
         const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
         return all.slice()
@@ -670,7 +741,7 @@ Scope {
                         spacing: 12
 
                         Text {
-                            text: root.runMode ? "󰞷" : root.noteMode ? "󰎚" : root.unnoteMode ? "󰄬" : root.convMode ? "󰓡" : root.calcMode ? "󰃬" : "󰍉"
+                            text: root.music ? "󰝚" : root.runMode ? "󰞷" : root.noteMode ? "󰎚" : root.unnoteMode ? "󰄬" : root.convMode ? "󰓡" : root.calcMode ? "󰃬" : "󰍉"
                             color: Colors.accent
                             font.family: Fonts.mono
                             font.pixelSize: 17
@@ -707,7 +778,7 @@ Scope {
                             Text {
                                 id: modeLabel
                                 anchors.centerIn: parent
-                                text: root.runMode ? I18n.t("launcher.keyRun")
+                                text: root.music ? "PLAY" : root.runMode ? I18n.t("launcher.keyRun")
                                     : root.noteish ? I18n.t("launcher.keyNote")
                                     : root.convMode ? I18n.t("launcher.keyConv")
                                     : root.calcMode ? I18n.t("launcher.keyCalc")
@@ -1186,9 +1257,24 @@ Scope {
 
                                 IconImage {
                                     anchors.centerIn: parent
-                                    source: Quickshell.iconPath(modelData.icon,
+                                    visible: !root.music
+                                    source: root.music ? "" : Quickshell.iconPath(modelData.icon,
                                                                 "application-x-executable")
                                     implicitSize: 26
+                                }
+
+                                ClippingRectangle {
+                                    anchors.fill: parent
+                                    visible: root.music
+                                    radius: Shape.chip
+                                    color: "transparent"
+                                    Image {
+                                        anchors.fill: parent
+                                        source: root.music ? (modelData.art || (modelData.arts && modelData.arts[0]) || "") : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        sourceSize.width: 80
+                                    }
                                 }
                             }
 
@@ -1198,7 +1284,7 @@ Scope {
                                 spacing: 2
 
                                 Text {
-                                    text: modelData.name
+                                    text: root.music ? (modelData.title || modelData.name || "") : modelData.name
                                     color: Prefs.apple && appRow.on ? "white" : Colors.fg
                                     font.family: Fonts.display
                                     font.pixelSize: 14
@@ -1210,7 +1296,8 @@ Scope {
 
                                 Text {
                                     visible: text !== ""
-                                    text: modelData.genericName || modelData.comment || ""
+                                    text: root.music ? (modelData.artist || (modelData.count !== undefined ? modelData.count + " songs" : ""))
+                                        : modelData.genericName || modelData.comment || ""
                                     color: Prefs.apple && appRow.on
                                         ? Qt.rgba(1, 1, 1, 0.75)
                                         : Qt.rgba(Colors.fgDim.r, Colors.fgDim.g,
@@ -1240,7 +1327,7 @@ Scope {
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
                             onEntered: root.sel = index
-                            onClicked: root.launch(modelData)
+                            onClicked: root.music ? root.musicAccept() : root.launch(modelData)
                         }
                     }
                 }

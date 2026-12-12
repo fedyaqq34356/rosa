@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import "root:/design"
 import "root:/services"
 
@@ -19,8 +20,54 @@ Item {
     onSourceChanged: at.probe()
     Component.onCompleted: at.probe()
 
+    property string done: ""
+    property int tries: 0
+
+    Timer {
+        id: retry
+        interval: 1200
+        running: at.source !== "" && at.done !== at.source && at.tries < 2
+        onTriggered: {
+            at.tries++;
+            const src = at.source;
+            reader.running = false;
+            reader.want = src;
+            reader.command = src.startsWith("file://")
+                ? ["magick", decodeURIComponent(src.slice(7)) + "[0]", "-resize", "16x16!", "-depth", "8", "txt:-"]
+                : src.startsWith("/")
+                ? ["magick", src + "[0]", "-resize", "16x16!", "-depth", "8", "txt:-"]
+                : ["sh", "-c", 'curl -sL --max-time 8 "$1" | magick -[0] -resize 16x16! -depth 8 txt:-', "tint", src];
+            reader.running = true;
+        }
+    }
+
+    Process {
+        id: reader
+        property string want: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (reader.want !== at.source || at.done === at.source)
+                    return;
+                const px = [];
+                const re = /#([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?/g;
+                let m;
+                while ((m = re.exec(text)) !== null) {
+                    const h = m[1];
+                    px.push(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16),
+                            parseInt(h.slice(4, 6), 16), m[2] ? parseInt(m[2], 16) : 255);
+                }
+                if (px.length < 16)
+                    return;
+                at.pick(px);
+                at.done = at.source;
+            }
+        }
+    }
+
     function probe() {
+        at.tries = 0;
         if (at.source === "") {
+            at.done = "";
             at.found = false;
             at.color = at.fallback;
             return;
@@ -51,6 +98,7 @@ Item {
             ctx.drawImage(src, 0, 0, w, h);
             const px = ctx.getImageData(0, 0, w, h).data;
             at.pick(px);
+            at.done = src;
             probeCanvas.unloadImage(src);
         }
     }

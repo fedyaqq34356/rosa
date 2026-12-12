@@ -1,0 +1,12 @@
+#!/bin/sh
+V="$HOME/.local/share/rosa-music/venv"
+S="$HOME/.config/hypr/scripts/music/rosa-music.py"
+if ! "$V/bin/python" -c "import ytmusicapi" 2>/dev/null; then
+    for b in mpv yt-dlp; do
+        command -v "$b" >/dev/null || { notify-send "Rosa Music" "$b is missing: sudo pacman -S $b"; exit 1; }
+    done
+    mkdir -p "$(dirname "$V")"
+    python3 -m venv --system-site-packages "$V" && "$V/bin/pip" install -q ytmusicapi || {
+        notify-send "Rosa Music" "could not install ytmusicapi"; exit 1; }
+fi
+exec "$V/bin/python" "$S" "$@"

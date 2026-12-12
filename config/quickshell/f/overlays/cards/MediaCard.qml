@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Effects
 import "root:/design"
@@ -689,6 +690,7 @@ Item {
     }
 
     Row {
+        id: ctl
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: mc.bm(-6, -4)
@@ -743,6 +745,197 @@ Item {
             scale: mc.bm(22, 26) / size
             enabled: mc.m.canNext
             onActivated: if (!mc.d) Media.next()
+        }
+    }
+
+    Item {
+        id: heart
+        anchors.right: parent.right
+        anchors.rightMargin: mc.bm(-2, 2)
+        anchors.verticalCenter: ctl.verticalCenter
+        width: mc.bm(36, 44)
+        height: width
+        visible: !mc.d && Music.current !== null
+        readonly property bool on: Music.currentLiked
+        readonly property color ink: heart.on ? Qt.lighter(mc.tint, 1.45) : Colors.alpha(Colors.fg, 0.55)
+
+        property real pop: 0
+        property real ring: 1
+
+        SequentialAnimation {
+            id: popRun
+            NumberAnimation { target: heart; property: "pop"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: heart; property: "pop"; to: 0; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+        }
+        NumberAnimation {
+            id: ringRun
+            target: heart; property: "ring"
+            from: 0; to: 1; duration: 720
+            easing.type: Easing.OutCubic
+        }
+
+        Connections {
+            target: Music
+            function onLiked(on) {
+                popRun.restart();
+                if (on) {
+                    ringRun.restart();
+                    heart.burst++;
+                }
+            }
+        }
+
+        property int burst: 0
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 18 + 34 * heart.ring
+            height: width
+            radius: width / 2
+            color: "transparent"
+            border.width: 2 * (1 - heart.ring) + 0.5
+            border.color: Qt.lighter(mc.tint, 1.5)
+            opacity: heart.ring >= 1 ? 0 : (1 - heart.ring) * 0.8
+            visible: opacity > 0.01
+        }
+
+        Repeater {
+            model: 7
+
+            Text {
+                id: mote
+                required property int index
+                property real p: 1
+                readonly property real a: -Math.PI / 2 + (mote.index - 3) * 0.42
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: Math.cos(mote.a) * 26 * mote.p
+                anchors.verticalCenterOffset: Math.sin(mote.a) * 26 * mote.p - 6 * mote.p
+                text: "󰋑"
+                color: Qt.lighter(mc.tint, 1.4 + 0.1 * (mote.index % 3))
+                font.family: Fonts.glyph
+                font.pixelSize: 6 + (mote.index % 3) * 2
+                opacity: mote.p >= 1 ? 0 : Math.min(1, mote.p * 6) * (1 - mote.p)
+                visible: opacity > 0.01
+                scale: 0.6 + 0.6 * (1 - mote.p)
+
+                NumberAnimation {
+                    id: moteRun
+                    target: mote; property: "p"
+                    from: 0; to: 1; duration: 700 + mote.index * 40
+                    easing.type: Easing.OutCubic
+                }
+                Connections {
+                    target: heart
+                    function onBurstChanged() { moteRun.restart(); }
+                }
+            }
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width
+            height: width
+            radius: width / 2
+            color: Colors.alpha(heart.on ? mc.tint : Colors.fg, heartTap.pressed ? 0.18 : 0.08)
+            opacity: heartHover.hovered ? 1 : 0
+            scale: heartHover.hovered ? 1 : 0.6
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            Behavior on scale { Spring {} }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: heart.on ? "󰋑" : "󰋕"
+            color: heart.ink
+            Behavior on color { ColorAnimation { duration: 260 } }
+            font.family: Fonts.glyph
+            font.pixelSize: mc.big ? 21 : 18
+            scale: (heartTap.pressed ? 0.8 : 1) * (1 + 0.38 * heart.pop) * mc.bm(18, 21) / (mc.big ? 21 : 18)
+            Behavior on scale { enabled: !popRun.running; Spring {} }
+        }
+
+        HoverHandler { id: heartHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler {
+            id: heartTap
+            longPressThreshold: 0.45
+            onTapped: Music.toggleLike()
+            onLongPressed: if (IslandBus.finder) IslandBus.finder.openMusic("+")
+        }
+    }
+
+    Item {
+        id: loopKey
+        anchors.left: parent.left
+        anchors.leftMargin: mc.bm(-2, 2)
+        anchors.verticalCenter: ctl.verticalCenter
+        width: mc.bm(36, 44)
+        height: width
+        readonly property var p: Media.player
+        visible: !mc.d && loopKey.p !== null && loopKey.p.loopSupported
+        readonly property int state: loopKey.p ? loopKey.p.loopState : MprisLoopState.None
+        readonly property bool on: loopKey.state !== MprisLoopState.None
+        property real spin: 0
+
+        NumberAnimation {
+            id: spinRun
+            target: loopKey; property: "spin"
+            from: 0; to: 360; duration: 620
+            easing.type: Easing.OutCubic
+        }
+
+        function cycle() {
+            if (!loopKey.p || !loopKey.p.canControl)
+                return;
+            const s = loopKey.state;
+            loopKey.p.loopState = s === MprisLoopState.None ? MprisLoopState.Playlist
+                                : s === MprisLoopState.Playlist ? MprisLoopState.Track
+                                : MprisLoopState.None;
+            spinRun.restart();
+            Sfx.press();
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width
+            height: width
+            radius: width / 2
+            color: Colors.alpha(loopKey.on ? mc.tint : Colors.fg, loopTap.pressed ? 0.18 : 0.08)
+            opacity: loopHover.hovered ? 1 : 0
+            scale: loopHover.hovered ? 1 : 0.6
+            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+            Behavior on scale { Spring {} }
+        }
+
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: glyph.bottom
+            anchors.topMargin: 1
+            width: 4
+            height: 4
+            radius: 2
+            color: Qt.lighter(mc.tint, 1.45)
+            opacity: loopKey.on ? 0.9 : 0
+            Behavior on opacity { NumberAnimation { duration: 260 } }
+        }
+
+        Text {
+            id: glyph
+            anchors.centerIn: parent
+            text: loopKey.state === MprisLoopState.Track ? "\u{f0458}"
+                : loopKey.state === MprisLoopState.Playlist ? "\u{f0456}" : "\u{f0456}"
+            color: loopKey.on ? Qt.lighter(mc.tint, 1.45) : Colors.alpha(Colors.fg, 0.4)
+            Behavior on color { ColorAnimation { duration: 260 } }
+            font.family: Fonts.glyph
+            font.pixelSize: mc.big ? 19 : 16
+            rotation: loopKey.spin
+            scale: loopTap.pressed ? 0.8 : 1
+            Behavior on scale { Spring {} }
+        }
+
+        HoverHandler { id: loopHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler {
+            id: loopTap
+            onTapped: loopKey.cycle()
         }
     }
 }

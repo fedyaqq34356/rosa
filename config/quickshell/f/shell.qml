@@ -334,6 +334,12 @@ ShellRoot {
 
     GlobalShortcut {
         appid: "quickshell"
+        name: "music"
+        onPressed: panelDo(launcherL, p => p.toggleMusic())
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
         name: "aula"
         onPressed: panelDo(aulaL, p => p.toggle())
     }

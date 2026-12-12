@@ -1100,6 +1100,15 @@ lands two comets meet in the island.
 was freed. `Super` + `Shift` + `Delete` empties it without a window: sparks spiral up into the island
 and it answers with the freed size. Both use `gio trash --empty`.
 
+`Super` + `Y` opens music: YouTube Music search right in the island. Type a song and press Enter; the
+cover tints the island and the cava under the card follows the real sound. With an empty query it
+shows **Liked** and your playlists first, `↑` `↓` or the mouse wheel flip through them. In the
+`Super` + `A` player the heart likes the song, holding it adds the song to a playlist, and the button
+on the left cycles repeat: whole list, one song, off. `+name` in the search adds the playing song to a
+playlist (and creates it), `-name` takes it out. Loudness is evened out per track and remembered.
+Playback is `mpv` + `yt-dlp` behind `rosa-music`; on first run it makes its own venv with
+`ytmusicapi`. Likes and playlists live in `~/.local/share/rosa-music`.
+
 </details>
 
 <details>
@@ -1234,6 +1243,7 @@ back on the way out. Brightness, volume, refresh rate and idle timeouts are deli
 | `Super` + `E` | file manager (yazi in kitty) |
 | `Super` + `Shift` + `Y` | Thunar, for dragging files into other apps |
 | `Super` + `O` | file pocket on the island |
+| `Super` + `Y` | music: search, likes, playlists |
 | `Super` + `Delete` | trash: look inside and empty it |
 | `Super` + `Shift` + `Delete` | empty the trash without a window |
 | `Super` + `Q` | close window |

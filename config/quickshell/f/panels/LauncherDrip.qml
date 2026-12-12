@@ -19,12 +19,14 @@ Item {
 
     readonly property int off: 0
 
-    readonly property bool typed: drip.l.calcMode || drip.l.convMode || drip.l.noteish || drip.l.runMode
+    readonly property bool typed: drip.l.music || drip.l.calcMode || drip.l.convMode || drip.l.noteish || drip.l.runMode
                                   || IslandBus.query.trim() !== ""
-    readonly property var best: !drip.l.calcMode && !drip.l.convMode && !drip.l.noteish
+    readonly property var best: drip.l.music ? (drip.l.results[drip.l.sel] || drip.l.results[0] || null)
+                               : !drip.l.calcMode && !drip.l.convMode && !drip.l.noteish
                                && !drip.l.runMode && drip.typed
                                ? (drip.l.results[drip.l.sel] || drip.l.results[0] || null) : null
-    readonly property string kind: drip.l.runMode ? "run" : drip.l.noteMode ? "note"
+    readonly property string kind: drip.l.music ? (drip.best ? "music" : "")
+                                 : drip.l.runMode ? "run" : drip.l.noteMode ? "note"
                                  : drip.l.unnoteMode ? "unnote" : drip.l.convMode ? "conv"
                                  : drip.l.calcMode ? "calc" : drip.best ? "app" : ""
     property var conv: null
@@ -38,12 +40,14 @@ Item {
         id: art
         x: drip.cx
         y: 0
-        source: drip.best && drip.best.icon
-            ? drip.iconOf(drip.best) : ""
+        source: drip.kind === "music" ? (drip.best.art || (drip.best.arts && drip.best.arts[0])
+                                         || (Music.current ? Music.current.art : "") || "")
+            : drip.best && drip.best.icon ? drip.iconOf(drip.best) : ""
         fallback: Colors.accent
     }
-    readonly property color hue: drip.kind === "app" && art.found ? art.color : Colors.accent
-    readonly property bool hueOn: drip.kind === "app" && art.found
+    readonly property bool artKind: drip.kind === "app" || drip.kind === "music"
+    readonly property color hue: drip.artKind && art.found ? art.color : Colors.accent
+    readonly property bool hueOn: drip.artKind && art.found
 
     property color glow: drip.hue
     Behavior on glow { ColorAnimation { duration: 1000; easing.type: Easing.InOutCubic } }
@@ -259,7 +263,9 @@ Item {
 
                 property var face: null
                 property string faceKind: ""
-                readonly property string wantKey: drip.kind === "app" && drip.best
+                readonly property string wantKey: drip.kind === "music"
+                    ? "music:" + drip.best.kind + ":" + (drip.best.id || drip.best.name || "") + ":" + (drip.best.title || "")
+                    : drip.kind === "app" && drip.best
                     ? "app:" + (drip.best.id || drip.best.name)
                     : drip.kind === "conv" && drip.conv ? "conv:" + drip.conv.from + ">" + drip.conv.to
                     : drip.kind === "unnote" ? "unnote:" + (drip.l.noteHit ? drip.l.noteHit.id : 0)
@@ -288,7 +294,7 @@ Item {
                         script: {
                             card.face = drip.best;
                             card.faceKind = drip.kind;
-                            if (drip.kind === "app" || drip.kind === "conv")
+                            if (drip.kind === "app" || drip.kind === "conv" || drip.kind === "music")
                                 glossRun.restart();
                         }
                     }
@@ -843,6 +849,7 @@ Item {
     }
 
     function marked(name) {
+        name = name || "";
         const q = IslandBus.query.trim().toLowerCase();
         const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const i = q === "" ? -1 : name.toLowerCase().indexOf(q);
