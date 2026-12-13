@@ -1,28 +1,10 @@
 {
-  "date": "2026-12-12",
-  "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-2.9/rosa-2.9.mp4",
-    "credit": "The Cars — Drive"
-  },
+  "date": "2026-12-13",
   "title": {
-    "ru": "rosa 2.9 · Drive to Paradise",
-    "en": "rosa 2.9 · Drive to Paradise"
+    "ru": "rosa 2.9.01",
+    "en": "rosa 2.9.01"
   },
   "items": [
-    {
-      "g": "󰝚",
-      "ru": "Музыка прямо в острове: Super+Y ищет по YouTube Music, обложка красит остров, а cava под карточкой играет под настоящий звук",
-      "en": "Music right in the island: Super+Y searches YouTube Music, the cover tints the island and the cava under the card follows the real sound"
-    },
-    {
-      "g": "󰋑",
-      "ru": "Сердце в плеере Super+A: лайкнутые песни и свои плейлисты сразу сверху в Super+Y, листать стрелками или колесом",
-      "en": "A heart in the Super+A player: liked songs and your own playlists come first in Super+Y, flip through them with arrows or the wheel"
-    },
-    {
-      "g": "󰑖",
-      "ru": "Повтор всего списка или одной песни, +имя и -имя собирают плейлисты, а громкость выравнивается под каждый трек",
-      "en": "Repeat the whole list or one song, +name and -name build playlists, and loudness is evened out for every track"
-    }
+    {"g": "󰃤", "ru": "Исправлено несколько багов", "en": "Fixed some bugs"}
   ]
 }

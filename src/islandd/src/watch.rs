@@ -10,52 +10,153 @@ use std::time::{Duration, Instant, SystemTime};
 const VPN_EVERY: Duration = Duration::from_secs(2);
 const OUT_EVERY: Duration = Duration::from_secs(3);
 const VPN_PREFIXES: [&str; 5] = ["wg", "tun", "tailscale", "proton", "nordlynx"];
-const PARTIAL: [&str; 2] = [".part", ".crdownload"];
+const PARTIAL: [&str; 6] = [".part", ".crdownload", ".download", ".wkdownload", ".partial", ".opdownload"];
+const GROW_MIN: Duration = Duration::from_millis(1000);
+const GROW_IDLE: Duration = Duration::from_millis(2500);
+
+fn is_browser_temp(n: &str) -> bool {
+    let Some(rest) = n.strip_prefix('.') else { return false };
+    let parts: Vec<&str> = rest.split('.').collect();
+    parts.len() >= 4
+        && ["com", "org", "net", "io", "ru", "app"].contains(&parts[0])
+        && parts.last().is_some_and(|l| l.len() == 6 && l.chars().all(|c| c.is_ascii_alphanumeric()))
+}
+
+fn is_partial(n: &str) -> bool {
+    PARTIAL.iter().any(|s| n.ends_with(s)) || is_browser_temp(n)
+}
 
 struct Downloads {
     dir: PathBuf,
     fd: i32,
     count: Option<usize>,
+    wds: HashMap<i32, PathBuf>,
+    writes: HashMap<PathBuf, (Instant, Instant)>,
 }
 
 impl Downloads {
     fn new() -> Downloads {
         let dir = home().join("Downloads");
         let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
-        if fd >= 0 {
-            let mut c = dir.as_os_str().as_bytes().to_vec();
-            c.push(0);
-            let mask = libc::IN_CREATE | libc::IN_DELETE | libc::IN_MOVED_FROM | libc::IN_MOVED_TO;
-            unsafe { libc::inotify_add_watch(fd, c.as_ptr().cast(), mask) };
-        }
-        Downloads { dir, fd, count: None }
+        let mut d = Downloads { dir, fd, count: None, wds: HashMap::new(), writes: HashMap::new() };
+        d.rewatch();
+        d
     }
 
-    fn drain(&self) {
-        let mut buf = [0u8; 4096];
-        while unsafe { libc::read(self.fd, buf.as_mut_ptr().cast(), buf.len()) } > 0 {}
+    fn walk(&self) -> Vec<PathBuf> {
+        let mut v = vec![self.dir.clone()];
+        let mut i = 0;
+        while i < v.len() && v.len() < 2000 {
+            let d = v[i].clone();
+            i += 1;
+            for e in fs::read_dir(&d).into_iter().flatten().flatten() {
+                let hidden = e.file_name().to_string_lossy().starts_with('.');
+                if !hidden && e.file_type().is_ok_and(|t| t.is_dir()) {
+                    v.push(e.path());
+                }
+            }
+        }
+        v
+    }
+
+    fn rewatch(&mut self) {
+        if self.fd < 0 {
+            return;
+        }
+        let mask = libc::IN_CREATE
+            | libc::IN_DELETE
+            | libc::IN_MOVED_FROM
+            | libc::IN_MOVED_TO
+            | libc::IN_MODIFY
+            | libc::IN_CLOSE_WRITE;
+        for d in self.walk() {
+            let mut c = d.as_os_str().as_bytes().to_vec();
+            c.push(0);
+            let wd = unsafe { libc::inotify_add_watch(self.fd, c.as_ptr().cast(), mask) };
+            if wd >= 0 {
+                self.wds.insert(wd, d);
+            }
+        }
+    }
+
+    fn drain(&mut self) {
+        let mut buf = [0u8; 8192];
+        let mut dirs_changed = false;
+        let now = Instant::now();
+        loop {
+            let n = unsafe { libc::read(self.fd, buf.as_mut_ptr().cast(), buf.len()) };
+            if n <= 0 {
+                break;
+            }
+            let n = n as usize;
+            let mut off = 0usize;
+            while off + 16 <= n {
+                let wd = i32::from_ne_bytes(buf[off..off + 4].try_into().unwrap());
+                let mask = u32::from_ne_bytes(buf[off + 4..off + 8].try_into().unwrap());
+                let len = u32::from_ne_bytes(buf[off + 12..off + 16].try_into().unwrap()) as usize;
+                let name = &buf[off + 16..(off + 16 + len).min(n)];
+                let name = name.split(|b| *b == 0).next().unwrap_or(&[]);
+                off += 16 + len;
+                if mask & libc::IN_IGNORED != 0 {
+                    self.wds.remove(&wd);
+                    continue;
+                }
+                if mask & libc::IN_ISDIR != 0 {
+                    dirs_changed = true;
+                    continue;
+                }
+                let Some(dir) = self.wds.get(&wd) else { continue };
+                let path = dir.join(std::ffi::OsStr::from_bytes(name));
+                if mask & libc::IN_MODIFY != 0 {
+                    let e = self.writes.entry(path).or_insert((now, now));
+                    if now.duration_since(e.1) > GROW_IDLE {
+                        e.0 = now;
+                    }
+                    e.1 = now;
+                } else if mask & (libc::IN_CLOSE_WRITE | libc::IN_DELETE | libc::IN_MOVED_FROM) != 0 {
+                    self.writes.remove(&path);
+                }
+            }
+        }
+        if dirs_changed {
+            self.rewatch();
+        }
+    }
+
+    fn growing(&mut self) -> usize {
+        let now = Instant::now();
+        self.writes.retain(|_, w| now.duration_since(w.1) < GROW_IDLE);
+        self.writes
+            .iter()
+            .filter(|(p, w)| {
+                let n = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                !is_partial(&n) && w.1.duration_since(w.0) >= GROW_MIN
+            })
+            .count()
+    }
+
+    fn busy(&self) -> bool {
+        !self.writes.is_empty()
     }
 
     fn partials(&self) -> usize {
-        fs::read_dir(&self.dir)
-            .map(|rd| {
-                rd.flatten()
-                    .filter(|e| {
-                        let n = e.file_name();
-                        let n = n.to_string_lossy();
-                        PARTIAL.iter().any(|s| n.ends_with(s)) && e.file_type().is_ok_and(|t| t.is_file())
-                    })
-                    .count()
+        self.wds
+            .values()
+            .flat_map(|d| fs::read_dir(d).into_iter().flatten().flatten())
+            .filter(|e| {
+                let n = e.file_name();
+                let n = n.to_string_lossy();
+                is_partial(&n) && e.file_type().is_ok_and(|t| t.is_file())
             })
-            .unwrap_or(0)
+            .count()
     }
 
     fn newest_done(&self) -> String {
         let cutoff = SystemTime::now() - Duration::from_secs(20);
         let mut best: Option<(SystemTime, PathBuf)> = None;
-        for e in fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+        for e in self.wds.values().flat_map(|d| fs::read_dir(d).into_iter().flatten().flatten()) {
             let n = e.file_name();
-            if PARTIAL.iter().any(|s| n.to_string_lossy().ends_with(s)) {
+            if is_partial(&n.to_string_lossy()) {
                 continue;
             }
             let Ok(m) = e.metadata() else { continue };
@@ -68,7 +169,7 @@ impl Downloads {
     }
 
     fn check(&mut self) {
-        let n = self.partials();
+        let n = self.partials() + self.growing();
         let was = self.count;
         if was == Some(n) {
             return;
@@ -439,6 +540,9 @@ pub fn run() {
         if let Some(d) = cam.due {
             next = next.min(d);
         }
+        if dl.busy() {
+            next = next.min(Instant::now() + Duration::from_millis(300));
+        }
         let wait = next.saturating_duration_since(Instant::now());
         let mut p = [
             libc::pollfd { fd: dl.fd, events: libc::POLLIN, revents: 0 },
@@ -456,6 +560,9 @@ pub fn run() {
             dl.drain();
             std::thread::sleep(Duration::from_millis(50));
             dl.drain();
+            dl.check();
+        }
+        if dl.busy() {
             dl.check();
         }
     }

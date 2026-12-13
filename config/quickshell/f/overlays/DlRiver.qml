@@ -65,7 +65,7 @@ Scope {
 
     Process {
         id: sizer
-        command: ["sh", "-c", "for f in \"$1\"/*.part \"$1\"/*.crdownload \"$1\"/*.download \"$1\"/.com.google.Chrome.*; do [ -f \"$f\" ] && stat -c %s \"$f\"; done; echo end", "sh", root.dir]
+        command: ["sh", "-c", "find \"$1\" -name '.?*' -type d -prune -o -type f \\( -name '*.part' -o -name '*.crdownload' -o -name '*.download' -o -name '*.wkdownload' -o -name '*.partial' -o -name '*.opdownload' -o -name '.com.*' -o -name '.org.*' -o -name '.net.*' -o -name '.io.*' -o -name '.ru.*' -o -name '.app.*' -o \\( ! -name '.*' -newermt '3 seconds ago' \\) \\) -printf '%s\\n' 2>/dev/null; echo end", "sh", root.dir]
         stdout: StdioCollector {
             onStreamFinished: {
                 let sum = 0;
