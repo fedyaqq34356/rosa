@@ -1,11 +1,11 @@
 {
   "date": "2026-12-14",
   "title": {
-    "ru": "rosa 2.9.03",
-    "en": "rosa 2.9.03"
+    "ru": "rosa 2.9.04",
+    "en": "rosa 2.9.04"
   },
   "items": [
-    {"g": "󰏗", "ru": "Исправлена ошибка, из-за которой обновление обрывалось с «could not satisfy dependencies»: теперь недостающие пакеты ставятся вместе с полным обновлением системы", "en": "Fixed the bug where an update stopped with \"could not satisfy dependencies\": missing packages now come with a full system upgrade"},
-    {"g": "󰚰", "ru": "Обновление больше не трогает pacman и AUR, если все пакеты уже на месте", "en": "Updates no longer touch pacman or the AUR when every package is already installed"}
+    {"g": "󰌌", "ru": "Подсказка по клавишам (Super+/) показывает новые сочетания: проводник, карман, корзину, Rosa Music, батарею и другие", "en": "The key cheat sheet (Super+/) shows the new shortcuts: explorer, pocket, trash, Rosa Music, battery and more"},
+    {"g": "󰏗", "ru": "Исправлена ошибка, из-за которой обновление обрывалось с «could not satisfy dependencies»", "en": "Fixed the bug where an update stopped with \"could not satisfy dependencies\""}
   ]
 }

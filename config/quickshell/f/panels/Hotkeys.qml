@@ -40,9 +40,12 @@ Scope {
             ["Alt Shift", "сменить раскладку", "switch layout"]
         ] },
         { ru: "файлы и программы", en: "files and apps", items: [
-            ["Super+E", "файлы в терминале", "terminal file manager"],
-            ["Super+Shift+Y", "файлы в окне", "file manager"],
+            ["Super+E", "проводник", "explorer"],
+            ["Super+Alt+E", "файлы в терминале", "terminal file manager"],
             ["Super+Shift+B", "панель файлов", "files panel"],
+            ["Super+O", "карман для файлов", "file pocket"],
+            ["Super+Delete", "корзина", "trash"],
+            ["Super+Shift+Delete", "очистить корзину", "empty trash"],
             ["Super+C", "калькулятор", "calculator"],
             ["Super+V", "буфер обмена", "clipboard"],
             ["Super+Shift+V", "очистить буфер", "wipe clipboard"],
@@ -66,6 +69,7 @@ Scope {
             ["Shift+Print", "область и рисовать", "region and edit"],
             ["Alt+Print", "окно", "window"],
             ["Ctrl+Print", "все экраны", "all screens"],
+            ["Super+S", "этот экран", "this screen"],
             ["Super+Print", "этот экран", "this screen"],
             ["Super+Shift+X", "область с размытием", "blurred region"],
             ["Super+Shift+T", "текст с экрана", "text from screen"],
@@ -78,9 +82,11 @@ Scope {
         { ru: "звук", en: "sound", items: [
             ["Super+= / -", "громкость", "volume"],
             ["Super+M", "микрофон вкл/выкл", "mute mic"],
+            ["Super+Ctrl+M", "усиление микрофона", "mic boost"],
             ["Super+Shift+= / -", "громкость микрофона", "mic volume"],
             ["Super+Shift+M", "панель звука", "audio panel"],
             ["Super+Shift+Q", "эквалайзер", "equalizer"],
+            ["Super+Y", "Rosa Music", "Rosa Music"],
             ["Super+A", "плеер", "media"],
             ["Super+G", "режим спорт", "sport mode"]
         ] },
@@ -89,6 +95,7 @@ Scope {
             ["Super+B", "Bluetooth", "Bluetooth"],
             ["Super+Ctrl+S", "скорость интернета", "network speed"],
             ["Super+Ctrl+D", "мониторы", "displays"],
+            ["Super+Ctrl+B", "батарея", "battery"],
             ["Super+Ctrl+P", "печать", "print"]
         ] },
         { ru: "игры", en: "games", items: [
@@ -136,7 +143,7 @@ Scope {
                 out.push(root.modNames[p]);
             } else {
                 const k = root.keyNames[p] || p;
-                if (!/^([A-Z0-9]|F[0-9]{1,2}|Tab|Print|Return|Escape|slash)$/.test(k))
+                if (!/^([A-Z0-9]|F[0-9]{1,2}|Tab|Print|Return|Escape|slash|Delete)$/.test(k))
                     return "";
                 out.push(k);
             }
