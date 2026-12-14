@@ -170,8 +170,11 @@ ShellRoot {
         job.write(root.pass + "\n");
         root.asking = false;
         root.lastAnswer = Date.now();
+        root.answeredPid = root.askPid;
     }
     property real lastAnswer: 0
+    property int askPid: 0
+    property int answeredPid: -1
 
     function handle(o) {
         switch (o.ev) {
@@ -188,9 +191,11 @@ ShellRoot {
                 root.progress = Math.min(root.progress + 0.002, (root.phaseProgress[root.phase] || 0) + 0.07);
             break;
         case "ask":
-            if (root.pass !== "" && Date.now() - root.lastAnswer > 4000) {
+            root.askPid = o.pid || 0;
+            if (root.pass !== "" && (o.pid ? o.pid !== root.answeredPid : Date.now() - root.lastAnswer > 4000)) {
                 job.write(root.pass + "\n");
                 root.lastAnswer = Date.now();
+                root.answeredPid = root.askPid;
             } else {
                 root.wrongPass = root.pass !== "";
                 root.pass = "";

@@ -1,12 +1,10 @@
 {
   "date": "2026-12-14",
   "title": {
-    "ru": "rosa 2.9.05",
-    "en": "rosa 2.9.05"
+    "ru": "rosa 2.9.06",
+    "en": "rosa 2.9.06"
   },
   "items": [
-    {"g": "󰌾", "ru": "Окно обновления снова спрашивает пароль sudo: раньше запрос не запускался и обновление падало на пакетах", "en": "The update window asks for the sudo password again: before, the prompt failed to start and the update stopped at packages"},
-    {"g": "󰒲", "ru": "Следующее обновление больше не пишет «уже идёт в другом окне» сразу после предыдущего", "en": "The next update no longer says \"already running in another window\" right after the previous one"},
-    {"g": "󰚰", "ru": "Если обновлений накопилось несколько, каждый шаг ставится уже исправленным обновлятором", "en": "When several updates are waiting, each step runs with the fixed updater"}
+    {"g": "󰌾", "ru": "Окно обновления больше не просит ввести правильный пароль несколько раз подряд", "en": "The update window no longer asks for a correct password several times in a row"}
   ]
 }
