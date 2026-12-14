@@ -262,7 +262,7 @@ reload_session() {
     fi
     if pgrep -x quickshell >/dev/null; then
         pkill -x quickshell
-        setsid -f "$HOME/.local/bin/shell-autostart" >/dev/null 2>&1
+        setsid -f "$HOME/.local/bin/shell-autostart" >/dev/null 2>&1 9>&-
     fi
 }
 
@@ -306,7 +306,8 @@ setup_askpass() {
     local dir="$CACHE/askpass"
     mkdir -p "$dir/bin"
     chmod 700 "$dir"
-    cat > "$dir/askpass" <<ASK
+    printf '#!/usr/bin/env bash\n' > "$dir/askpass"
+    cat >> "$dir/askpass" <<ASK
 printf '{"ev":"ask"}\n' > "/proc/$$/fd/3" 2>/dev/null || exit 1
 IFS= read -r pw < "/proc/$$/fd/4" || exit 1
 [[ -n "\$pw" ]] || exit 1
@@ -340,7 +341,7 @@ run_installer() {
         else
             printf '%s\n' "$line"
         fi
-    done < <(bash "$INSTALLER" --update --pulled -y </dev/null 2>&1; printf '\x1f%d\n' "$?")
+    done < <(bash "$INSTALLER" --update --pulled -y </dev/null 2>&1 9>&-; printf '\x1f%d\n' "$?")
     return 0
 }
 
@@ -511,6 +512,7 @@ cmd_run() {
 
     phase install
     run_installer
+    keep_newest_updater
     [[ "$INSTALL_RC" == 0 ]] || fail "$(t 'установщик завершился с ошибкой' 'the installer exited with an error') ($INSTALL_RC)"
 
     if shell_broken; then
@@ -552,6 +554,7 @@ cmd_rollback() {
     fi
     [[ -n "$to" ]] && printf '%s\n' "$to" > "$SKIP_FILE"
     logline "$(t 'файлы возвращены' 'files restored')"
+    keep_newest_updater
 
     phase reload
     reload_session
@@ -597,7 +600,7 @@ cmd_gui() {
     ln -sfn "$bin" "$dir/rosa-updater"
     screen=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.monitor // empty' 2>/dev/null)
     UPD_ENGINE="$dir/rosa-update" UPD_ROOT="$(dirname "$qml")" UPD_LANG="${ROSA_LANG:-${LANG:-}}" UPD_SCREEN="$screen" \
-        UPD_ACTION="${1:-}" setsid -f "$dir/rosa-updater" -p "$dir/updater.qml" >/dev/null 2>&1 </dev/null
+        UPD_ACTION="${1:-}" setsid -f "$dir/rosa-updater" -p "$dir/updater.qml" >/dev/null 2>&1 </dev/null 9>&-
 }
 
 cmd_terminal() {
@@ -634,6 +637,18 @@ cmd_terminal() {
     read -r reply </dev/tty || reply=n
     [[ "$reply" =~ ^[YyДд]$ ]] || exit 0
     exec bash "$0" run
+}
+
+keep_newest_updater() {
+    local up dst tmp
+    up=$(git -C "$SRC" rev-parse -q --verify '@{u}' 2>/dev/null) || return 0
+    [[ "$(git -C "$SRC" rev-parse HEAD 2>/dev/null)" != "$up" ]] || return 0
+    dst="$HOME/.local/bin/rosa-update"
+    tmp=$(mktemp "$dst.XXXXXX") || return 0
+    if git -C "$SRC" show "$up:bin/rosa-update" > "$tmp" 2>/dev/null && [[ -s "$tmp" ]] && bash -n "$tmp" 2>/dev/null; then
+        chmod 755 "$tmp" && mv -f "$tmp" "$dst" && logline "$(t 'обновлятор взят из последней версии' 'updater taken from the latest version')"
+    fi
+    rm -f "$tmp"
 }
 
 reexec_copy() {

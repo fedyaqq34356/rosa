@@ -1,11 +1,12 @@
 {
   "date": "2026-12-14",
   "title": {
-    "ru": "rosa 2.9.04",
-    "en": "rosa 2.9.04"
+    "ru": "rosa 2.9.05",
+    "en": "rosa 2.9.05"
   },
   "items": [
-    {"g": "󰌌", "ru": "Подсказка по клавишам (Super+/) показывает новые сочетания: проводник, карман, корзину, Rosa Music, батарею и другие", "en": "The key cheat sheet (Super+/) shows the new shortcuts: explorer, pocket, trash, Rosa Music, battery and more"},
-    {"g": "󰏗", "ru": "Исправлена ошибка, из-за которой обновление обрывалось с «could not satisfy dependencies»", "en": "Fixed the bug where an update stopped with \"could not satisfy dependencies\""}
+    {"g": "󰌾", "ru": "Окно обновления снова спрашивает пароль sudo: раньше запрос не запускался и обновление падало на пакетах", "en": "The update window asks for the sudo password again: before, the prompt failed to start and the update stopped at packages"},
+    {"g": "󰒲", "ru": "Следующее обновление больше не пишет «уже идёт в другом окне» сразу после предыдущего", "en": "The next update no longer says \"already running in another window\" right after the previous one"},
+    {"g": "󰚰", "ru": "Если обновлений накопилось несколько, каждый шаг ставится уже исправленным обновлятором", "en": "When several updates are waiting, each step runs with the fixed updater"}
   ]
 }
