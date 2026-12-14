@@ -291,7 +291,12 @@ install_packages() {
     local extra=()
     mapfile -t extra < <(gpu_packages; game_packages)
     if ((UPDATE)); then
-        run sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}" "${extra[@]}"
+        local missing=()
+        mapfile -t missing < <(pacman -T "${PACMAN_PKGS[@]}" "${extra[@]}" 2>/dev/null)
+        if ((${#missing[@]})); then
+            log "Missing packages: ${missing[*]} — full system upgrade so versions match"
+            run sudo pacman -Syu --needed --noconfirm "${missing[@]}"
+        fi
     else
         run sudo pacman -Syu --needed --noconfirm "${PACMAN_PKGS[@]}" "${extra[@]}"
     fi
@@ -300,16 +305,22 @@ install_packages() {
     fi
     ok "repository packages ready"
 
+    local aur=("${AUR_PKGS[@]}")
+    if ((UPDATE)); then
+        mapfile -t aur < <(pacman -T "${AUR_PKGS[@]}" 2>/dev/null)
+        ((${#aur[@]})) || { ok "AUR packages ready"; return; }
+    fi
+
     local helper
     helper=$(detect_aur_helper)
     if [[ -z "$helper" ]]; then
         bootstrap_aur_helper
         helper=$(detect_aur_helper)
     fi
-    [[ -n "$helper" ]] || { warn "no AUR helper available, skipping: ${AUR_PKGS[*]}"; return; }
+    [[ -n "$helper" ]] || { warn "no AUR helper available, skipping: ${aur[*]}"; return; }
 
     log "Installing AUR packages with $helper"
-    run "$helper" -S --needed --noconfirm "${AUR_PKGS[@]}"
+    run "$helper" -S --needed --noconfirm "${aur[@]}"
     ok "AUR packages ready"
 }
 
