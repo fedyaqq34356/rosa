@@ -493,10 +493,9 @@ Scope {
 
                                         IconImage {
                                             anchors.centerIn: parent
-                                            visible: group.modelData.icon !== ""
+                                            visible: source !== ""
                                             implicitSize: 14
-                                            source: group.modelData.icon === "" ? ""
-                                                : Quickshell.iconPath(group.modelData.icon, "")
+                                            source: NotifHistory.iconUrl(group.modelData.icon)
                                         }
 
                                         Text {

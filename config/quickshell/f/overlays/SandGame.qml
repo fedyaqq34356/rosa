@@ -664,6 +664,7 @@ Scope {
     FileView {
         id: file
         path: Quickshell.statePath("sand.json")
+        printErrors: false
         JsonAdapter {
             id: store
             property int best: 0

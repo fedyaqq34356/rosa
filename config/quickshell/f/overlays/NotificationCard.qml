@@ -228,11 +228,10 @@ Rectangle {
             anchors.topMargin: 11
 
             readonly property string icon: {
-                if (card.modelData.image !== "")
-                    return card.modelData.image;
-                if (!card.modelData.appIcon || card.modelData.appIcon === "")
-                    return "";
-                return Quickshell.iconPath(card.modelData.appIcon, "");
+                const im = String(card.modelData.image || "");
+                if (im !== "")
+                    return im.startsWith("/") ? "file://" + im : im;
+                return NotifHistory.iconUrl(card.modelData.appIcon);
             }
 
             readonly property bool portrait: card.modelData.image !== ""

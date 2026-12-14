@@ -59,7 +59,7 @@ Item {
         return out;
     }
 
-    readonly property bool canReply: !!card.live && card.live.hasInlineReply
+    readonly property bool canReply: !!card.live && card.live.hasInlineReply === true
     readonly property bool hasTools: card.canReply || card.acts.length > 0
 
     readonly property real toolsH: 30
@@ -68,8 +68,8 @@ Item {
 
     readonly property string iconSrc:
         card.notifIcon === "" ? ""
-        : card.notifIcon.startsWith("/") || card.notifIcon.startsWith("file:")
-          || card.notifIcon.startsWith("image:")
+        : card.notifIcon.startsWith("/") ? "file://" + card.notifIcon
+        : card.notifIcon.startsWith("file:") || card.notifIcon.startsWith("image:")
           ? card.notifIcon : Quickshell.iconPath(card.notifIcon, true)
 
     function openDefault() {

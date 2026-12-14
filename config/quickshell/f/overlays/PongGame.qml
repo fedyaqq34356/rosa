@@ -536,6 +536,7 @@ Scope {
     FileView {
         id: file
         path: Quickshell.statePath("pong.json")
+        printErrors: false
         JsonAdapter {
             id: store
             property int wins: 0

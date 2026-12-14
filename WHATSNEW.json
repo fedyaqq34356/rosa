@@ -1,10 +1,14 @@
 {
-  "date": "2026-12-13",
+  "date": "2026-12-14",
   "title": {
-    "ru": "rosa 2.9.01",
-    "en": "rosa 2.9.01"
+    "ru": "rosa 2.9.02",
+    "en": "rosa 2.9.02"
   },
   "items": [
-    {"g": "󰃤", "ru": "Исправлено несколько багов", "en": "Fixed some bugs"}
+    {"g": "󰉋", "ru": "Проводник: снова можно создать папку и переименовать файл, буквы из поля больше не срабатывают как хоткеи списка", "en": "Explorer: creating folders and renaming files works again, typed letters no longer fire list hotkeys"},
+    {"g": "󰑕", "ru": "Проводник предупреждает, если имя уже занято, а колонки в узком окне не налезают на имена", "en": "Explorer warns when a name is taken, and columns no longer cover names in a narrow window"},
+    {"g": "󰺢", "ru": "Эквалайзер снова работает и включает сохранённый пресет сразу после входа", "en": "The equalizer works again and applies your saved preset right after login"},
+    {"g": "󰂚", "ru": "Иконки и картинки в уведомлениях и их истории больше не пропадают", "en": "Icons and pictures in notifications and their history no longer go missing"},
+    {"g": "󰅍", "ru": "Картинки в буфере обмена показываются, а не остаются пустыми", "en": "Images in the clipboard show up instead of staying blank"}
   ]
 }

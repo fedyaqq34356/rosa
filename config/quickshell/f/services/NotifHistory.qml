@@ -19,9 +19,23 @@ Singleton {
             return [];
 
         const out = [];
-        for (let i = 0; i < v.length; i++)
-            out.push(v[i]);
+        for (let i = 0; i < v.length; i++) {
+            const e = v[i];
+            out.push(e && String(e.image || "").startsWith("image:") ? Object.assign({}, e, { image: "" }) : e);
+        }
         return out;
+    }
+
+    function fileUrl(s) {
+        s = String(s || "");
+        return s.startsWith("/") ? "file://" + s : s.startsWith("file:") ? s : "";
+    }
+    function iconUrl(s) {
+        s = String(s || "");
+        if (s === "") return "";
+        if (s.startsWith("/") || s.startsWith("file:")) return root.fileUrl(s);
+        if (s.startsWith("image:")) return "";
+        return Quickshell.iconPath(s, true);
     }
 
     readonly property int count: items.length
@@ -62,7 +76,7 @@ Singleton {
             id: String(n.id),
             app: n.appName || I18n.t("notif.system"),
             icon: n.appIcon || "",
-            image: n.image || "",
+            image: String(n.image || "").startsWith("image:") ? "" : (n.image || ""),
             summary: n.summary || "",
             body: (n.body || "").replace(/<[^>]*>/g, "").trim(),
             critical: n.urgency === NotificationUrgency.Critical,

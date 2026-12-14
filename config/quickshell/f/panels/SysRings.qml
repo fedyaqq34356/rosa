@@ -395,7 +395,8 @@ Scope {
                         }
 
                         Text {
-                            anchors.baseline: wNow.baseline
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
                             text: {
                                 const p = [];
                                 if (Sys.cpuW >= 0)

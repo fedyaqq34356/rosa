@@ -663,7 +663,8 @@ Scope {
 
     readonly property string notifIconUrl:
         root.notifIcon === "" ? ""
-        : root.notifIcon.startsWith("/") || root.notifIcon.startsWith("file:")
+        : root.notifIcon.startsWith("/") ? "file://" + root.notifIcon
+        : root.notifIcon.startsWith("file:")
           || root.notifIcon.startsWith("image:")
           ? root.notifIcon : Quickshell.iconPath(root.notifIcon, true)
 
@@ -840,8 +841,8 @@ Scope {
 
     readonly property string callIconUrl: {
         const i = root.call ? root.call.icon : "";
-        return i === "" ? "" : i.startsWith("/") || i.startsWith("image:")
-            ? i : Quickshell.iconPath(i, true);
+        return i === "" ? "" : i.startsWith("/") ? "file://" + i
+            : i.startsWith("file:") || i.startsWith("image:") ? i : Quickshell.iconPath(i, true);
     }
 
     readonly property string callClock: {

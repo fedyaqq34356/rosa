@@ -113,6 +113,7 @@ ShellRoot {
     readonly property var barBuilder: barBuilderL.item
     readonly property var islandPanel: islandL.item
     readonly property var aulaPanel: aulaL.item
+    readonly property bool eqBoot: Equalizer.available
 
     Lock {
         id: lock

@@ -108,18 +108,28 @@ Scope {
                     root.shown = true;
                 }
                 if (imageIds.length > 0) {
-                    decoder.command = ["sh", "-c",
+                    decoder.next = ["sh", "-c",
                         "d=\"$1\"; shift; mkdir -p \"$d\"; for i in \"$@\"; do " +
-                        "[ -s \"$d/$i\" ] || cliphist decode \"$i\" > \"$d/$i\" 2>/dev/null; done",
+                        "[ -s \"$d/$i\" ] || { cliphist decode \"$i\" > \"$d/.$i\" 2>/dev/null && mv -f \"$d/.$i\" \"$d/$i\"; }; rm -f \"$d/.$i\"; done",
                         "sh", root.previewDir].concat(imageIds);
-                    decoder.running = true;
+                    decoder.kick();
                 }
                 root.loadTexts();
             }
         }
     }
 
-    Process { id: decoder }
+    Process {
+        id: decoder
+        property var next: null
+        function kick() {
+            if (decoder.running || !decoder.next) return;
+            decoder.command = decoder.next;
+            decoder.next = null;
+            decoder.running = true;
+        }
+        onRunningChanged: if (!decoder.running) Qt.callLater(decoder.kick)
+    }
     readonly property bool decoding: decoder.running
 
     readonly property bool isle: {
@@ -159,7 +169,7 @@ Scope {
     }
 
     function previewOf(e) {
-        return "file://" + root.previewDir + "/" + e.id;
+        return root.decoding ? "" : "file://" + root.previewDir + "/" + e.id;
     }
 
     property var fullText: ({})
@@ -681,7 +691,7 @@ Scope {
                                         asynchronous: true
                                         cache: false
                                         sourceSize.width: 200
-                                        source: clipRow.modelData.isImage
+                                        source: clipRow.modelData.isImage && !root.decoding
                                             ? "file://" + root.previewDir + "/" + clipRow.modelData.id
                                             : ""
                                     }

@@ -94,8 +94,8 @@ Singleton {
         id: finder
         running: true
         command: ["sh", "-c",
-                  "pw-cli ls Node 2>/dev/null | grep -B12 'shell_eq_input' "
-                  + "| grep -m1 '^\\s*id ' | tr -dc '0-9'"]
+                  "pw-cli ls Node 2>/dev/null | awk '/^[ \\t]*id [0-9]+,/{id=$2; sub(\",\",\"\",id)} "
+                  + "/node.name = \"shell_eq_input\"/{print id; exit}'"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const id = parseInt(text.trim());
@@ -104,6 +104,13 @@ Singleton {
                     root.push();
             }
         }
+    }
+
+    Timer {
+        interval: 8000
+        repeat: true
+        running: !root.available && !finder.running
+        onTriggered: root.rescan()
     }
 
     function rescan() {

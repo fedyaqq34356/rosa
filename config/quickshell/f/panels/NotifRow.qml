@@ -16,7 +16,9 @@ Rectangle {
     readonly property bool critical: entry.critical === true
     readonly property color edge: critical ? Colors.bad : Colors.accent
 
-    readonly property bool hasArt: entry.image !== "" || entry.icon !== ""
+    readonly property string imgUrl: NotifHistory.fileUrl(entry.image)
+    readonly property string iconUrl: NotifHistory.iconUrl(entry.icon)
+    readonly property bool hasArt: imgUrl !== "" || iconUrl !== ""
     readonly property color avatar: NotifHistory.appColor(entry.app)
 
     property bool leaving: false
@@ -71,7 +73,7 @@ Rectangle {
         width: 34
         height: 34
 
-        readonly property bool portrait: row.entry.image !== ""
+        readonly property bool portrait: row.imgUrl !== ""
 
         Rectangle {
             anchors.fill: parent
@@ -93,7 +95,7 @@ Rectangle {
 
             Image {
                 anchors.fill: parent
-                source: iconBox.portrait ? row.entry.image : ""
+                source: iconBox.portrait ? row.imgUrl : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 sourceSize.width: 68
@@ -104,8 +106,7 @@ Rectangle {
             anchors.centerIn: parent
             visible: !iconBox.portrait && row.hasArt
             implicitSize: 19
-            source: (iconBox.portrait || !row.hasArt)
-                ? "" : Quickshell.iconPath(row.entry.icon, "")
+            source: (iconBox.portrait || !row.hasArt) ? "" : row.iconUrl
         }
 
         Text {

@@ -172,6 +172,11 @@ Scope {
         return root.parentOf(p) === root.home && root.placeNames[b] ? I18n.t(root.placeNames[b]) : b;
     }
 
+    property real listW: 0
+    readonly property real colSize: root.listW >= 330 ? root.listW - 96 : -1
+    readonly property real colDate: root.listW >= 560 ? root.listW - 270 : -1
+    readonly property real nameW: Math.max(40, (root.colDate > 0 ? root.colDate : root.colSize > 0 ? root.colSize : root.listW - 8) - 54 - 16)
+
     readonly property string curPath: root.pathAt(root.cur)
     readonly property bool curIsDir: root.isDirAt(root.cur)
 
@@ -241,6 +246,7 @@ Scope {
         root.filter = "";
         search.clear();
         root.clearMarks();
+        root.anchor = -1;
         root.menu = false;
         root.navAt = Date.now();
         root.cur = 0;
@@ -339,7 +345,7 @@ Scope {
 
     function click(i, mods) {
         root.menu = false;
-        root.focusList();
+        if (root.prompt === "") root.focusList();
         if (mods & Qt.ShiftModifier && root.anchor >= 0) {
             root.markRange(root.anchor, i);
         } else if (mods & Qt.ControlModifier) {
@@ -367,12 +373,12 @@ Scope {
     function say(t) { root.toast = t; toastOff.restart(); }
     Timer { id: toastOff; interval: 2600; onTriggered: root.toast = "" }
 
-    function run(argv, done) {
+    function run(argv, done, errs) {
         root.busy++;
         const p = opProc.createObject(root, { command: argv });
         p.exited.connect((code) => {
             root.busy = Math.max(0, root.busy - 1);
-            if (code !== 0) root.say(I18n.t("ex.failed"));
+            if (code !== 0) { root.pendingSelect = ""; root.say(errs && errs[code] ? errs[code] : I18n.t("ex.failed")); }
             else if (done) done();
             p.destroy();
         });
@@ -463,7 +469,9 @@ Scope {
     }
     function purge() {
         const t = root.targets();
-        root.run(["rm", "-rf", "--"].concat(t), () => root.say(I18n.t("ex.deletedN") + " " + t.length));
+        if (t.length === 0) return;
+        root.run(["sh", "-c", 'f=$1; shift; for p; do rm -rf -- "$p" || exit 1; [ "${p%/*}" = "$f" ] && rm -f -- "${f%/files}/info/${p##*/}.trashinfo"; done; exit 0',
+                  "sh", root.trashDir].concat(t), () => root.say(I18n.t("ex.deletedN") + " " + t.length));
         root.clearMarks();
     }
     function restore() {
@@ -475,7 +483,8 @@ Scope {
     function terminal() { Quickshell.execDetached(["kitty", "--directory", root.dir]); root.close(true); }
     function copyPath() {
         const t = root.targets();
-        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$*" | wl-copy', "sh"].concat(t));
+        if (t.length === 0) return;
+        Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$@" | head -c -1 | wl-copy', "sh"].concat(t));
         root.say(I18n.t("ex.pathCopied"));
     }
     function extract() {
@@ -497,17 +506,34 @@ Scope {
 
     function ask(kind) {
         root.menu = false;
+        root.help = false;
+        if ((kind === "rename" || kind === "purge") && root.targets().length === 0) return;
+        if (kind === "new" && root.inTrash) return;
         root.prompt = kind;
         if (kind === "rename") {
             root.promptFor = root.curPath;
             promptField.text = root.baseOf(root.curPath);
+            Qt.callLater(() => promptField.selectStem());
         } else if (kind === "path") {
             promptField.text = root.pretty(root.dir) + (root.dir === "/" ? "" : "/");
         } else {
             promptField.text = "";
         }
-        if (kind !== "purge")
-            Qt.callLater(() => promptField.grab());
+        if (kind !== "purge") {
+            promptField.grab();
+            promptGrab.tries = 0;
+            promptGrab.restart();
+        }
+    }
+    Timer {
+        id: promptGrab
+        property int tries: 0
+        interval: 30
+        repeat: true
+        onTriggered: {
+            if (root.prompt === "" || root.prompt === "purge" || promptField.focused || ++promptGrab.tries > 20) { stop(); return; }
+            promptField.grab();
+        }
     }
     function cancelPrompt() { root.prompt = ""; root.focusList(); }
     function commitPrompt(v) {
@@ -518,19 +544,24 @@ Scope {
         v = v.trim();
         if (v === "") return;
         if (kind === "rename") {
-            const to = root.parentOf(root.promptFor) + "/" + v;
-            if (to === root.promptFor) return;
+            if (v.indexOf("/") >= 0 || v === "." || v === "..") { root.say(I18n.t("ex.badName")); return; }
+            const from = root.promptFor;
+            const to = root.parentOf(from) + "/" + v;
+            if (to === from || from === "") return;
             root.pendingSelect = v;
-            root.run(["mv", "-n", "--", root.promptFor, to]);
+            root.run(["sh", "-c", 'if [ -e "$2" ] || [ -L "$2" ]; then [ "$(stat -c %i -- "$1")" = "$(stat -c %i -- "$2")" ] || exit 3; fi; mv -T -- "$1" "$2"', "sh", from, to],
+                     () => root.say(I18n.t("ex.renamed")), { 3: I18n.t("ex.exists") });
         } else if (kind === "new") {
             const isDir = v.endsWith("/");
-            const name = isDir ? v.substring(0, v.length - 1) : v;
-            const full = root.dir + "/" + name;
+            const name = root.norm(isDir ? v.substring(0, v.length - 1) : v).replace(/^\/+/, "");
+            if (name === "" || name.split("/").some(s => s === "." || s === "..")) { root.say(I18n.t("ex.badName")); return; }
+            const full = root.dir === "/" ? "/" + name : root.dir + "/" + name;
             root.pendingSelect = name.split("/")[0];
-            root.run(isDir ? ["mkdir", "-p", "--", full]
-                           : ["sh", "-c", 'mkdir -p -- "${1%/*}" && touch -- "$1"', "sh", full]);
+            root.run(["sh", "-c", '[ -e "$2" ] || [ -L "$2" ] && exit 3; if [ "$1" = d ]; then mkdir -p -- "$2"; else mkdir -p -- "$(dirname -- "$2")" && : > "$2"; fi', "sh", isDir ? "d" : "f", full],
+                     () => root.say(isDir ? I18n.t("ex.madeDir") : I18n.t("ex.madeFile")), { 3: I18n.t("ex.exists") });
         } else if (kind === "path") {
-            root.cd(v);
+            const p = root.norm(v);
+            root.run(["test", "-d", p], () => root.cd(p), { 1: I18n.t("ex.noDir") });
         }
     }
 
@@ -797,6 +828,13 @@ Scope {
                         ev.accepted = true;
                         return;
                     }
+                    if (root.prompt !== "") {
+                        if (k === Qt.Key_Escape) root.cancelPrompt();
+                        else if (k === Qt.Key_Return || k === Qt.Key_Enter) root.commitPrompt(promptField.text);
+                        else promptField.grab();
+                        ev.accepted = true;
+                        return;
+                    }
                     if (k === Qt.Key_Escape) root.close(false);
                     else if (k === Qt.Key_F1 || k === Qt.Key_Question || (k === Qt.Key_Slash && s)) root.help = !root.help;
                     else if (root.help) root.help = false;
@@ -839,7 +877,7 @@ Scope {
                     else if (k === Qt.Key_F3 || k === Qt.Key_Tab) root.side = !root.side;
                     else if (k === Qt.Key_F4 || k === Qt.Key_T) root.terminal();
                     else if (k === Qt.Key_AsciiTilde) root.cd(root.home);
-                    else if (k === Qt.Key_Menu) { root.menuOnItem = true; root.menuX = 300; root.menuY = 200; root.menu = true; }
+                    else if (k === Qt.Key_Menu) { root.menuOnItem = root.count > 0; root.menuX = 300; root.menuY = 200; root.menu = true; }
                     else return;
                     ev.accepted = true;
                 }
@@ -1153,7 +1191,7 @@ Scope {
                                 onPressed: (m) => {
                                     if (m.button !== Qt.LeftButton) return;
                                     root.menu = false;
-                                    root.focusList();
+                                    if (root.prompt === "") root.focusList();
                                     lassoMa.x0 = lassoMa.x1 = m.x;
                                     lassoMa.y0 = lassoMa.y1 = m.y;
                                     lassoMa.cy0 = lassoMa.view.contentY;
@@ -1211,8 +1249,8 @@ Scope {
                                 height: root.grid ? 0 : 28
 
                                 ExSortHead { ctl: root; hue: drip.glow; x: 50; label: I18n.t("ex.name"); key: "name" }
-                                ExSortHead { ctl: root; hue: drip.glow; x: head.width - 270; label: I18n.t("ex.modified"); key: "time" }
-                                ExSortHead { ctl: root; hue: drip.glow; x: head.width - 96; label: I18n.t("ex.size"); key: "size" }
+                                ExSortHead { ctl: root; hue: drip.glow; visible: root.colDate > 0; x: root.colDate; label: I18n.t("ex.modified"); key: "time" }
+                                ExSortHead { ctl: root; hue: drip.glow; visible: root.colSize > 0; x: root.colSize; label: I18n.t("ex.size"); key: "size" }
                             }
 
                             ListView {
@@ -1221,6 +1259,8 @@ Scope {
                                 y: head.height
                                 width: parent.width
                                 height: parent.height - head.height
+                                onWidthChanged: root.listW = width
+                                Component.onCompleted: root.listW = width
                                 clip: true
                                 interactive: false
                                 model: root.grid ? 0 : (root.filter !== "" ? root.vis.length : fm)
@@ -1518,9 +1558,15 @@ Scope {
                         border.width: 1
                         border.color: Colors.alpha(root.prompt === "purge" ? Colors.bad : drip.glow, 0.35)
                         opacity: root.prompt !== "" ? 1 : 0
-                        visible: opacity > 0.01
+                        visible: root.prompt !== "" || opacity > 0.01
                         Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.expo } }
                         Behavior on opacity { NumberAnimation { duration: 200 } }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onPressed: if (root.prompt !== "purge") promptField.grab()
+                        }
 
                         Text {
                             x: 20
@@ -1848,7 +1894,7 @@ Scope {
 
         Text {
             x: 54
-            width: parent.width - 54 - 290
+            width: root.nameW
             anchors.verticalCenter: parent.verticalCenter
             text: rw.name
             elide: Text.ElideMiddle
@@ -1858,7 +1904,8 @@ Scope {
             font.pixelSize: Fonts.headingSize
         }
         Text {
-            x: parent.width - 270
+            x: root.colDate
+            visible: root.colDate > 0
             anchors.verticalCenter: parent.verticalCenter
             text: rw.row < 0 ? "" : root.when(fm.get(rw.row, "fileModified"))
             color: Colors.fgDim
@@ -1868,7 +1915,8 @@ Scope {
             font.pixelSize: Fonts.tiny
         }
         Text {
-            x: parent.width - 96
+            x: root.colSize
+            visible: root.colSize > 0
             anchors.verticalCenter: parent.verticalCenter
             text: rw.isDir || rw.row < 0 ? "" : root.human(fm.get(rw.row, "fileSize"))
             color: Colors.fgDim

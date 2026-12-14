@@ -17,6 +17,11 @@ Rectangle {
 
     function grab() { input.forceActiveFocus(); }
     function clear() { input.text = ""; }
+    function selectStem() {
+        const t = input.text;
+        const i = t.lastIndexOf(".");
+        input.select(0, i > 0 ? i : t.length);
+    }
 
     height: 44
     radius: Shape.chip

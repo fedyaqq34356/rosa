@@ -18,8 +18,8 @@ Item {
     readonly property string image: cc.call ? cc.call.image : ""
     readonly property string iconSrc: {
         const i = cc.call ? cc.call.icon : "";
-        return i === "" ? "" : i.startsWith("/") || i.startsWith("image:")
-            ? i : Quickshell.iconPath(i, true);
+        return i === "" ? "" : i.startsWith("/") ? "file://" + i
+            : i.startsWith("file:") || i.startsWith("image:") ? i : Quickshell.iconPath(i, true);
     }
 
     readonly property color green: Qt.rgba(0.20, 0.78, 0.35, 1)

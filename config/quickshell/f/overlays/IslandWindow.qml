@@ -1077,8 +1077,8 @@ PanelWindow {
 
         readonly property string icon: {
             const i = comet.e ? comet.e.icon || "" : "";
-            return i === "" ? "" : i.startsWith("/") || i.startsWith("file:") || i.startsWith("image:")
-                ? i : Quickshell.iconPath(i, true);
+            return i === "" ? "" : i.startsWith("/") ? "file://" + i
+                : i.startsWith("file:") || i.startsWith("image:") ? i : Quickshell.iconPath(i, true);
         }
 
         Connections {
