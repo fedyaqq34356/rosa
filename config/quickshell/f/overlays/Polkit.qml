@@ -13,7 +13,18 @@ Scope {
         id: agent
         onAuthenticationRequestStarted: {
             root.error = "";
-            Sfx.panelIn();
+            PolkitBus.error = "";
+            if (!PolkitBus.claimed)
+                Sfx.panelIn();
+        }
+        Component.onCompleted: PolkitBus.agent = agent
+    }
+
+    Connections {
+        target: PolkitBus
+        function onClaimedChanged() {
+            if (!PolkitBus.claimed && root.active)
+                Qt.callLater(() => password.grab());
         }
     }
 
@@ -25,7 +36,7 @@ Scope {
         return IslandConfig.s("inBar") ? Prefs.barAtTop : IslandConfig.s("edge") === "top";
     }
 
-    onActiveChanged: if (root.active) Qt.callLater(() => password.grab())
+    onActiveChanged: if (root.active && !PolkitBus.claimed) Qt.callLater(() => password.grab())
 
     readonly property var flow: agent.flow
     readonly property bool active: agent.isActive
@@ -38,6 +49,8 @@ Scope {
             root.error = agent.flow && agent.flow.supplementaryMessage
                 ? agent.flow.supplementaryMessage
                 : I18n.t("polkit.failed");
+            PolkitBus.error = root.error;
+            PolkitBus.failed();
             Sfx.critical();
             shake.restart();
             IslandBus.failed("󰌾", I18n.t("isle.polkit.wrong"));
@@ -61,7 +74,7 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
             screen: Focus.screen
-            visible: root.active || drip.living
+            visible: (root.active || drip.living) && !PolkitBus.claimed
 
             anchors {
                 top: true

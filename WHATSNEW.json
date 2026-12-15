@@ -1,10 +1,33 @@
 {
-  "date": "2026-12-14",
+  "date": "2026-12-15",
+  "film": {
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-3.0/rosa-3.0.mp4",
+    "credit": "Justice — Starting From Zero (feat. Michael McDonald)"
+  },
   "title": {
-    "ru": "rosa 2.9.06",
-    "en": "rosa 2.9.06"
+    "ru": "rosa 3.0 · Just Like Paradise",
+    "en": "rosa 3.0 · Just Like Paradise"
   },
   "items": [
-    {"g": "󰌾", "ru": "Окно обновления больше не просит ввести правильный пароль несколько раз подряд", "en": "The update window no longer asks for a correct password several times in a row"}
+    {
+      "g": "󰏓",
+      "ru": "Свой магазин приложений: Super+Ctrl+A открывает 3D-полку из 170 свободных программ, у каждой плитки свой цвет",
+      "en": "Your own app store: Super+Ctrl+A opens a 3D shelf of 170 free apps, every tile in its own colour"
+    },
+    {
+      "g": "󰍉",
+      "ru": "Поиск сразу по репозиториям, AUR и Flathub, а пока он идёт, экран превращается в живой океан из плиток",
+      "en": "Search covers the repositories, the AUR and Flathub at once, and while it runs the screen turns into a living ocean of tiles"
+    },
+    {
+      "g": "󰚰",
+      "ru": "Установка — вихрь света, который втягивается в плитку и взрывается, когда программа готова; пароль вводится прямо в магазине",
+      "en": "Installing is a vortex of light that pulls into the tile and bursts when the app is ready; the password goes right into the store"
+    },
+    {
+      "g": "󰄲",
+      "ru": "Пробел или Ctrl+клик отмечают несколько программ, и Enter ставит их все с одним паролем",
+      "en": "Space or Ctrl+click marks several apps, and Enter installs them all with one password"
+    }
   ]
 }

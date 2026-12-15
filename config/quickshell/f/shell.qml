@@ -73,6 +73,7 @@ ShellRoot {
     LazyLoader { id: sysRingsL; SysRings {} }
     LazyLoader { id: procsL; Procs {} }
     LazyLoader { id: speedL; Speed {} }
+    LazyLoader { id: storeL; Store {} }
     LazyLoader { id: batteryL; BatteryPanel {} }
     LazyLoader { id: displaysL; Displays {} }
     LazyLoader { id: timerL; TimerPanel {} }
@@ -85,7 +86,7 @@ ShellRoot {
     LazyLoader { id: aulaL; AulaPanel {} }
 
     Instantiator {
-        model: [wallpapersL, filesL, printL, sysRingsL, procsL, speedL, batteryL,
+        model: [wallpapersL, filesL, printL, sysRingsL, procsL, speedL, storeL, batteryL,
                 displaysL, timerL, settingsL, guideL, keysL, eqL, barBuilderL, islandL, aulaL]
         delegate: PanelReaper {
             required property var modelData
@@ -500,6 +501,13 @@ ShellRoot {
         appid: "quickshell"
         name: "speed"
         onPressed: panelDo(speedL, p => p.toggle())
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "store"
+        description: "Store: install apps"
+        onPressed: panelDo(storeL, p => p.toggle())
     }
 
     Connections {

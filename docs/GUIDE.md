@@ -1109,6 +1109,15 @@ playlist (and creates it), `-name` takes it out. Loudness is evened out per trac
 Playback is `mpv` + `yt-dlp` behind `rosa-music`; on first run it makes its own venv with
 `ytmusicapi`. Likes and playlists live in `~/.local/share/rosa-music`.
 
+`Super` + `Ctrl` + `A` opens the app store: a full-screen 3D shelf of about 170 hand-picked free and
+open source apps, each tile in its own colour. `←` `→` move through apps, `Tab` and `↑` `↓` switch
+categories, typing searches the repositories, the AUR and Flathub (closed apps show up only there,
+never in the catalogue). Enter installs or opens the app, holding `Delete` removes it. `Space` (with
+an empty search), `Ctrl` + `Space` or `Ctrl` + click mark several apps, and Enter then installs them
+all with one password. The password is asked right in the store, and the install itself is a light
+vortex that pulls into the tile and bursts when it is done. Repository apps go through `pkexec pacman`
+or `yay`, Flathub apps install per user without a password. Needs `qt6-quick3d`.
+
 </details>
 
 <details>
@@ -1244,6 +1253,7 @@ back on the way out. Brightness, volume, refresh rate and idle timeouts are deli
 | `Super` + `Shift` + `Y` | Thunar, for dragging files into other apps |
 | `Super` + `O` | file pocket on the island |
 | `Super` + `Y` | music: search, likes, playlists |
+| `Super` + `Ctrl` + `A` | app store |
 | `Super` + `Delete` | trash: look inside and empty it |
 | `Super` + `Shift` + `Delete` | empty the trash without a window |
 | `Super` + `Q` | close window |

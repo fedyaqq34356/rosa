@@ -52,3 +52,4 @@ singleton LoginTheme LoginTheme.qml
 singleton Pocket Pocket.qml
 singleton Trash Trash.qml
 singleton Music Music.qml
+singleton PolkitBus PolkitBus.qml

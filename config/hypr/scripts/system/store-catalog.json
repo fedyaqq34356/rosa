@@ -1,0 +1,1507 @@
+[
+ {
+  "pkg": "firefox",
+  "name": "Firefox",
+  "icon": "firefox",
+  "cat": "web",
+  "en": "Open browser from Mozilla",
+  "ru": "Открытый браузер от Mozilla",
+  "color": "#fa7a15"
+ },
+ {
+  "pkg": "zen-browser-bin",
+  "name": "Zen",
+  "icon": "zen-browser",
+  "cat": "web",
+  "en": "Calm Firefox-based browser with vertical tabs",
+  "ru": "Спокойный браузер на Firefox с вертикальными вкладками",
+  "color": "#f37458"
+ },
+ {
+  "pkg": "chromium",
+  "name": "Chromium",
+  "icon": "chromium",
+  "cat": "web",
+  "en": "Open-source base of Chrome",
+  "ru": "Открытая основа Chrome",
+  "color": "#4e86ec"
+ },
+ {
+  "pkg": "brave-bin",
+  "name": "Brave",
+  "icon": "brave-browser",
+  "cat": "web",
+  "en": "Chromium browser with built-in ad blocking",
+  "ru": "Браузер на Chromium со встроенным блокировщиком рекламы",
+  "color": "#eb4a2a"
+ },
+ {
+  "pkg": "thunderbird",
+  "name": "Thunderbird",
+  "icon": "thunderbird",
+  "cat": "web",
+  "en": "Mail, calendar and contacts",
+  "ru": "Почта, календарь и контакты",
+  "color": "#0674ef"
+ },
+ {
+  "pkg": "qbittorrent",
+  "name": "qBittorrent",
+  "icon": "qbittorrent",
+  "cat": "web",
+  "en": "Torrent client without ads",
+  "ru": "Торрент-клиент без рекламы",
+  "color": "#2667bd"
+ },
+ {
+  "pkg": "filezilla",
+  "name": "FileZilla",
+  "icon": "filezilla",
+  "cat": "web",
+  "en": "FTP and SFTP client",
+  "ru": "FTP и SFTP клиент",
+  "color": "#e72b2b"
+ },
+ {
+  "pkg": "telegram-desktop",
+  "name": "Telegram",
+  "icon": "telegram",
+  "cat": "chat",
+  "en": "Official Telegram app",
+  "ru": "Официальный Telegram",
+  "color": "#1a9fe1"
+ },
+ {
+  "pkg": "ayugram-desktop",
+  "name": "AyuGram",
+  "icon": "telegram",
+  "cat": "chat",
+  "en": "Telegram fork that keeps deleted messages",
+  "ru": "Форк Telegram, сохраняет удалённые сообщения",
+  "color": "#1a9fe1"
+ },
+ {
+  "pkg": "vesktop-bin",
+  "name": "Vesktop",
+  "icon": "vesktop",
+  "cat": "chat",
+  "en": "Discord with Vencord and working screen share on Wayland",
+  "ru": "Discord с Vencord и рабочей демонстрацией экрана на Wayland",
+  "color": "#ef5d48"
+ },
+ {
+  "pkg": "signal-desktop",
+  "name": "Signal",
+  "icon": "signal-desktop",
+  "cat": "chat",
+  "en": "Private encrypted messenger",
+  "ru": "Зашифрованный мессенджер",
+  "color": "#417aef"
+ },
+ {
+  "pkg": "element-desktop",
+  "name": "Element",
+  "icon": "element-desktop",
+  "cat": "chat",
+  "en": "Matrix client",
+  "ru": "Клиент Matrix",
+  "color": "#02bd87"
+ },
+ {
+  "pkg": "vlc",
+  "name": "VLC",
+  "icon": "vlc",
+  "cat": "media",
+  "en": "Plays any video or stream",
+  "ru": "Играет любое видео и стримы",
+  "color": "#fa8500"
+ },
+ {
+  "pkg": "mpv",
+  "name": "mpv",
+  "icon": "mpv",
+  "cat": "media",
+  "en": "Minimal fast video player",
+  "ru": "Минималистичный быстрый плеер",
+  "color": "#b639b8"
+ },
+ {
+  "pkg": "celluloid",
+  "name": "Celluloid",
+  "icon": "io.github.celluloid_player.Celluloid",
+  "cat": "media",
+  "en": "Simple GTK front-end for mpv",
+  "ru": "Простой GTK-плеер поверх mpv",
+  "color": "#1c61b8"
+ },
+ {
+  "pkg": "freetube-bin",
+  "name": "FreeTube",
+  "icon": "freetube",
+  "cat": "media",
+  "en": "YouTube without ads and tracking",
+  "ru": "YouTube без рекламы и слежки",
+  "color": "#ef3939"
+ },
+ {
+  "pkg": "easyeffects",
+  "name": "EasyEffects",
+  "icon": "com.github.wwmm.easyeffects",
+  "cat": "media",
+  "en": "Audio effects and equalizer for PipeWire",
+  "ru": "Эффекты и эквалайзер для PipeWire",
+  "color": "#1b9cfa"
+ },
+ {
+  "pkg": "obs-studio",
+  "name": "OBS Studio",
+  "icon": "com.obsproject.Studio",
+  "cat": "create",
+  "en": "Screen recording and streaming",
+  "ru": "Запись экрана и стримы"
+ },
+ {
+  "pkg": "gimp",
+  "name": "GIMP",
+  "icon": "gimp",
+  "cat": "create",
+  "en": "Photo and image editor",
+  "ru": "Редактор фото и картинок",
+  "color": "#b88f4a"
+ },
+ {
+  "pkg": "krita",
+  "name": "Krita",
+  "icon": "krita",
+  "cat": "create",
+  "en": "Digital painting",
+  "ru": "Цифровое рисование",
+  "color": "#07f5fa"
+ },
+ {
+  "pkg": "inkscape",
+  "name": "Inkscape",
+  "icon": "inkscape",
+  "cat": "create",
+  "en": "Vector graphics",
+  "ru": "Векторная графика"
+ },
+ {
+  "pkg": "blender",
+  "name": "Blender",
+  "icon": "blender",
+  "cat": "create",
+  "en": "3D modelling, animation and render",
+  "ru": "3D-моделирование, анимация и рендер",
+  "color": "#f2ae31"
+ },
+ {
+  "pkg": "kdenlive",
+  "name": "Kdenlive",
+  "icon": "kdenlive",
+  "cat": "create",
+  "en": "Video editor",
+  "ru": "Видеоредактор",
+  "color": "#4985cb"
+ },
+ {
+  "pkg": "shotcut",
+  "name": "Shotcut",
+  "icon": "shotcut",
+  "cat": "create",
+  "en": "Light video editor",
+  "ru": "Лёгкий видеоредактор",
+  "color": "#0b8ab8"
+ },
+ {
+  "pkg": "audacity",
+  "name": "Audacity",
+  "icon": "audacity",
+  "cat": "create",
+  "en": "Record and edit audio",
+  "ru": "Запись и монтаж звука",
+  "color": "#324bb8"
+ },
+ {
+  "pkg": "darktable",
+  "name": "darktable",
+  "icon": "darktable",
+  "cat": "create",
+  "en": "RAW photo workflow",
+  "ru": "Обработка RAW-фото",
+  "color": "#dd8c0e"
+ },
+ {
+  "pkg": "handbrake",
+  "name": "HandBrake",
+  "icon": "fr.handbrake.ghb",
+  "cat": "create",
+  "en": "Convert and compress video",
+  "ru": "Конвертирует и сжимает видео",
+  "color": "#b88622"
+ },
+ {
+  "pkg": "libreoffice-fresh",
+  "name": "LibreOffice",
+  "icon": "libreoffice-startcenter",
+  "cat": "office",
+  "en": "Documents, sheets and slides",
+  "ru": "Документы, таблицы и презентации"
+ },
+ {
+  "pkg": "onlyoffice-bin",
+  "name": "ONLYOFFICE",
+  "icon": "onlyoffice-desktopeditors",
+  "cat": "office",
+  "en": "Office that opens Word files cleanly",
+  "ru": "Офис, который аккуратно открывает Word-файлы",
+  "color": "#2e98d9"
+ },
+ {
+  "pkg": "anki",
+  "name": "Anki",
+  "icon": "anki",
+  "cat": "office",
+  "en": "Flashcards with spaced repetition",
+  "ru": "Карточки с интервальным повторением",
+  "color": "#0087d0"
+ },
+ {
+  "pkg": "calibre",
+  "name": "Calibre",
+  "icon": "calibre-gui",
+  "cat": "office",
+  "en": "E-book library and reader",
+  "ru": "Библиотека и читалка книг",
+  "color": "#00b8a6"
+ },
+ {
+  "pkg": "okular",
+  "name": "Okular",
+  "icon": "okular",
+  "cat": "office",
+  "en": "PDF and document viewer",
+  "ru": "Просмотр PDF и документов",
+  "color": "#248fd3"
+ },
+ {
+  "pkg": "gnome-calculator",
+  "name": "Calculator",
+  "icon": "org.gnome.Calculator",
+  "cat": "office",
+  "en": "Calculator with units and currency",
+  "ru": "Калькулятор с единицами и валютами",
+  "color": "#fa7805"
+ },
+ {
+  "pkg": "loupe",
+  "name": "Loupe",
+  "icon": "org.gnome.Loupe",
+  "cat": "office",
+  "en": "Fast image viewer",
+  "ru": "Быстрый просмотр картинок",
+  "color": "#5066d1"
+ },
+ {
+  "pkg": "code",
+  "name": "Code OSS",
+  "icon": "code",
+  "cat": "code",
+  "en": "Open build of VS Code",
+  "ru": "Открытая сборка VS Code",
+  "color": "#0090dd"
+ },
+ {
+  "pkg": "zed",
+  "name": "Zed",
+  "icon": "zed",
+  "cat": "code",
+  "en": "Very fast code editor",
+  "ru": "Очень быстрый редактор кода"
+ },
+ {
+  "pkg": "neovim",
+  "name": "Neovim",
+  "icon": "nvim",
+  "cat": "code",
+  "en": "Modal editor in the terminal",
+  "ru": "Модальный редактор в терминале",
+  "color": "#76bd45"
+ },
+ {
+  "pkg": "dbeaver",
+  "name": "DBeaver",
+  "icon": "dbeaver",
+  "cat": "code",
+  "en": "Client for any SQL database",
+  "ru": "Клиент для любых SQL-баз",
+  "color": "#b8725c"
+ },
+ {
+  "pkg": "virt-manager",
+  "name": "Virt Manager",
+  "icon": "virt-manager",
+  "cat": "code",
+  "en": "Virtual machines on KVM",
+  "ru": "Виртуальные машины на KVM",
+  "color": "#b83c5f"
+ },
+ {
+  "pkg": "lutris",
+  "name": "Lutris",
+  "icon": "lutris",
+  "cat": "games",
+  "en": "One place for all game launchers",
+  "ru": "Все игровые лаунчеры в одном месте",
+  "color": "#db8129"
+ },
+ {
+  "pkg": "heroic-games-launcher-bin",
+  "name": "Heroic",
+  "icon": "heroic",
+  "cat": "games",
+  "en": "Epic, GOG and Amazon games",
+  "ru": "Игры из Epic, GOG и Amazon",
+  "color": "#41b6ea"
+ },
+ {
+  "pkg": "prismlauncher",
+  "name": "Prism Launcher",
+  "icon": "org.prismlauncher.PrismLauncher",
+  "cat": "games",
+  "en": "Minecraft with many instances and mods",
+  "ru": "Minecraft со сборками и модами",
+  "color": "#b87547"
+ },
+ {
+  "pkg": "bottles",
+  "name": "Bottles",
+  "icon": "com.usebottles.bottles",
+  "cat": "games",
+  "en": "Run Windows apps in Wine",
+  "ru": "Windows-программы через Wine",
+  "color": "#fa8f1f"
+ },
+ {
+  "pkg": "protonup-qt",
+  "name": "ProtonUp-Qt",
+  "icon": "net.davidotek.pupgui2",
+  "cat": "games",
+  "en": "Install Proton-GE and Wine-GE",
+  "ru": "Ставит Proton-GE и Wine-GE",
+  "color": "#1abf6e"
+ },
+ {
+  "pkg": "osu-lazer-bin",
+  "name": "osu!",
+  "icon": "osu",
+  "cat": "games",
+  "en": "Rhythm game",
+  "ru": "Ритм-игра",
+  "color": "#f8599f"
+ },
+ {
+  "pkg": "localsend-bin",
+  "name": "LocalSend",
+  "icon": "localsend",
+  "cat": "system",
+  "en": "Send files to phone over Wi-Fi",
+  "ru": "Файлы на телефон по Wi-Fi",
+  "color": "#09b8b8"
+ },
+ {
+  "pkg": "keepassxc",
+  "name": "KeePassXC",
+  "icon": "keepassxc",
+  "cat": "system",
+  "en": "Offline password manager",
+  "ru": "Офлайн-менеджер паролей",
+  "color": "#5fb840"
+ },
+ {
+  "pkg": "bitwarden",
+  "name": "Bitwarden",
+  "icon": "bitwarden",
+  "cat": "system",
+  "en": "Password manager with sync",
+  "ru": "Менеджер паролей с синхронизацией",
+  "color": "#0a54da"
+ },
+ {
+  "pkg": "syncthing",
+  "name": "Syncthing",
+  "icon": "syncthing",
+  "cat": "system",
+  "en": "Sync folders between devices",
+  "ru": "Синхронизация папок между устройствами",
+  "color": "#12a1d3"
+ },
+ {
+  "pkg": "nextcloud-client",
+  "name": "Nextcloud",
+  "icon": "nextcloud",
+  "cat": "system",
+  "en": "Desktop sync for Nextcloud",
+  "ru": "Синхронизация с Nextcloud",
+  "color": "#008dd9"
+ },
+ {
+  "pkg": "rustdesk-bin",
+  "name": "RustDesk",
+  "icon": "rustdesk",
+  "cat": "system",
+  "en": "Open remote desktop",
+  "ru": "Открытый удалённый рабочий стол",
+  "color": "#006ffa"
+ },
+ {
+  "pkg": "mission-center",
+  "name": "Mission Center",
+  "icon": "io.missioncenter.MissionCenter",
+  "cat": "system",
+  "en": "CPU, GPU, RAM and disk monitor",
+  "ru": "Монитор CPU, GPU, памяти и дисков",
+  "color": "#1c9add"
+ },
+ {
+  "pkg": "btop",
+  "name": "btop",
+  "icon": "btop",
+  "cat": "system",
+  "en": "Resource monitor in the terminal",
+  "ru": "Монитор ресурсов в терминале",
+  "color": "#b81515"
+ },
+ {
+  "pkg": "gparted",
+  "name": "GParted",
+  "icon": "gparted",
+  "cat": "system",
+  "en": "Disk partitions",
+  "ru": "Разделы дисков",
+  "color": "#46b875"
+ },
+ {
+  "pkg": "timeshift",
+  "name": "Timeshift",
+  "icon": "timeshift",
+  "cat": "system",
+  "en": "System snapshots and restore",
+  "ru": "Снимки системы и откат",
+  "color": "#cf4133"
+ },
+ {
+  "pkg": "torbrowser-launcher",
+  "name": "Tor Browser",
+  "icon": "torbrowser",
+  "cat": "web",
+  "en": "Browse anonymously over Tor",
+  "ru": "Анонимный браузер через Tor",
+  "color": "#8218b8"
+ },
+ {
+  "pkg": "falkon",
+  "name": "Falkon",
+  "icon": "falkon",
+  "cat": "web",
+  "en": "Light Qt browser from KDE",
+  "ru": "Лёгкий Qt-браузер от KDE",
+  "color": "#815ed8"
+ },
+ {
+  "pkg": "epiphany",
+  "name": "GNOME Web",
+  "icon": "org.gnome.Epiphany",
+  "cat": "web",
+  "en": "Simple browser from GNOME",
+  "ru": "Простой браузер GNOME",
+  "color": "#1589de"
+ },
+ {
+  "pkg": "transmission-gtk",
+  "name": "Transmission",
+  "icon": "transmission",
+  "cat": "web",
+  "en": "Simple torrent client",
+  "ru": "Простой торрент-клиент",
+  "color": "#f53838"
+ },
+ {
+  "pkg": "fragments",
+  "name": "Fragments",
+  "icon": "de.haeckerfelix.Fragments",
+  "cat": "web",
+  "en": "Pretty GNOME torrent client",
+  "ru": "Красивый торрент-клиент GNOME",
+  "color": "#2a79d8"
+ },
+ {
+  "pkg": "warp",
+  "name": "Warp",
+  "icon": "app.drey.Warp",
+  "cat": "web",
+  "en": "Send files with a code word",
+  "ru": "Передача файлов по кодовому слову",
+  "color": "#520ae0"
+ },
+ {
+  "pkg": "dino",
+  "name": "Dino",
+  "icon": "im.dino.Dino",
+  "cat": "chat",
+  "en": "Modern XMPP chat",
+  "ru": "Современный XMPP-чат",
+  "color": "#00b8a7"
+ },
+ {
+  "pkg": "fractal",
+  "name": "Fractal",
+  "icon": "org.gnome.Fractal",
+  "cat": "chat",
+  "en": "Matrix chat for GNOME",
+  "ru": "Matrix-чат для GNOME",
+  "color": "#35f0f0"
+ },
+ {
+  "pkg": "hexchat",
+  "name": "HexChat",
+  "icon": "io.github.Hexchat",
+  "cat": "chat",
+  "en": "IRC client",
+  "ru": "IRC-клиент",
+  "color": "#fa6a00"
+ },
+ {
+  "pkg": "kdeconnect",
+  "name": "KDE Connect",
+  "icon": "kdeconnect",
+  "cat": "system",
+  "en": "Phone and PC as one",
+  "ru": "Телефон и ПК как одно целое"
+ },
+ {
+  "pkg": "rhythmbox",
+  "name": "Rhythmbox",
+  "icon": "org.gnome.Rhythmbox3",
+  "cat": "media",
+  "en": "Music library player",
+  "ru": "Плеер для музыкальной библиотеки",
+  "color": "#f0b400"
+ },
+ {
+  "pkg": "strawberry",
+  "name": "Strawberry",
+  "icon": "strawberry",
+  "cat": "media",
+  "en": "Player for big music collections",
+  "ru": "Плеер для больших коллекций",
+  "color": "#d5291b"
+ },
+ {
+  "pkg": "amberol",
+  "name": "Amberol",
+  "icon": "io.bassi.Amberol",
+  "cat": "media",
+  "en": "Tiny player that just plays",
+  "ru": "Маленький плеер, который просто играет",
+  "color": "#0099e4"
+ },
+ {
+  "pkg": "shortwave",
+  "name": "Shortwave",
+  "icon": "de.haeckerfelix.Shortwave",
+  "cat": "media",
+  "en": "Internet radio",
+  "ru": "Интернет-радио",
+  "color": "#c78a00"
+ },
+ {
+  "pkg": "kodi",
+  "name": "Kodi",
+  "icon": "kodi",
+  "cat": "media",
+  "en": "Home media center",
+  "ru": "Домашний медиацентр",
+  "color": "#24aae0"
+ },
+ {
+  "pkg": "haruna",
+  "name": "Haruna",
+  "icon": "org.kde.haruna",
+  "cat": "media",
+  "en": "Video player from KDE",
+  "ru": "Видеоплеер от KDE"
+ },
+ {
+  "pkg": "audacious",
+  "name": "Audacious",
+  "icon": "audacious",
+  "cat": "media",
+  "en": "Light classic music player",
+  "ru": "Лёгкий классический плеер"
+ },
+ {
+  "pkg": "rawtherapee",
+  "name": "RawTherapee",
+  "icon": "rawtherapee",
+  "cat": "create",
+  "en": "RAW photo editor",
+  "ru": "Редактор RAW-фото",
+  "color": "#fa6316"
+ },
+ {
+  "pkg": "pinta",
+  "name": "Pinta",
+  "icon": "pinta",
+  "cat": "create",
+  "en": "Simple image editor",
+  "ru": "Простой редактор картинок",
+  "color": "#2685e8"
+ },
+ {
+  "pkg": "kolourpaint",
+  "name": "KolourPaint",
+  "icon": "kolourpaint",
+  "cat": "create",
+  "en": "Paint-like drawing",
+  "ru": "Рисовалка в духе Paint",
+  "color": "#72b809"
+ },
+ {
+  "pkg": "ardour",
+  "name": "Ardour",
+  "icon": "ardour",
+  "cat": "create",
+  "en": "Record and mix music",
+  "ru": "Запись и сведение музыки",
+  "color": "#c2281c"
+ },
+ {
+  "pkg": "lmms",
+  "name": "LMMS",
+  "icon": "lmms",
+  "cat": "create",
+  "en": "Make beats and music",
+  "ru": "Битмейкинг и музыка",
+  "color": "#17c656"
+ },
+ {
+  "pkg": "musescore",
+  "name": "MuseScore",
+  "icon": "mscore",
+  "cat": "create",
+  "en": "Write sheet music",
+  "ru": "Нотный редактор",
+  "color": "#3b3cb8"
+ },
+ {
+  "pkg": "openshot",
+  "name": "OpenShot",
+  "icon": "openshot",
+  "cat": "create",
+  "en": "Easy video editor",
+  "ru": "Простой видеоредактор",
+  "color": "#2c67b8"
+ },
+ {
+  "pkg": "pitivi",
+  "name": "Pitivi",
+  "icon": "org.pitivi.Pitivi",
+  "cat": "create",
+  "en": "Video editor for GNOME",
+  "ru": "Видеоредактор для GNOME",
+  "color": "#8340b8"
+ },
+ {
+  "pkg": "freecad",
+  "name": "FreeCAD",
+  "icon": "freecad",
+  "cat": "create",
+  "en": "Parametric 3D CAD",
+  "ru": "Параметрический 3D CAD",
+  "color": "#e43d45"
+ },
+ {
+  "pkg": "kicad",
+  "name": "KiCad",
+  "icon": "kicad",
+  "cat": "create",
+  "en": "Design circuit boards",
+  "ru": "Проектирование печатных плат",
+  "color": "#364ab8"
+ },
+ {
+  "pkg": "godot",
+  "name": "Godot",
+  "icon": "godot",
+  "cat": "create",
+  "en": "Game engine",
+  "ru": "Игровой движок",
+  "color": "#3185c3"
+ },
+ {
+  "pkg": "kooha",
+  "name": "Kooha",
+  "icon": "io.github.seadve.Kooha",
+  "cat": "create",
+  "en": "Simple screen recorder",
+  "ru": "Простая запись экрана",
+  "color": "#ef2c63"
+ },
+ {
+  "pkg": "upscayl-bin",
+  "name": "Upscayl",
+  "icon": "upscayl",
+  "cat": "create",
+  "en": "AI image upscaler",
+  "ru": "Увеличение картинок нейросетью",
+  "color": "#478dcd"
+ },
+ {
+  "pkg": "papers",
+  "name": "Papers",
+  "icon": "org.gnome.Papers",
+  "cat": "office",
+  "en": "PDF reader for GNOME",
+  "ru": "Читалка PDF для GNOME",
+  "color": "#e83039"
+ },
+ {
+  "pkg": "foliate",
+  "name": "Foliate",
+  "icon": "com.github.johnfactotum.Foliate",
+  "cat": "office",
+  "en": "Beautiful e-book reader",
+  "ru": "Красивая читалка книг",
+  "color": "#0fbdbd"
+ },
+ {
+  "pkg": "xournalpp",
+  "name": "Xournal++",
+  "icon": "com.github.xournalpp.xournalpp",
+  "cat": "office",
+  "en": "Handwritten notes and PDF marks",
+  "ru": "Рукописные заметки и пометки в PDF",
+  "color": "#fa7700"
+ },
+ {
+  "pkg": "joplin-desktop",
+  "name": "Joplin",
+  "icon": "joplin",
+  "cat": "office",
+  "en": "Notes with sync and encryption",
+  "ru": "Заметки с синхронизацией и шифрованием",
+  "color": "#0a68d0"
+ },
+ {
+  "pkg": "logseq-desktop-bin",
+  "name": "Logseq",
+  "icon": "logseq",
+  "cat": "office",
+  "en": "Outliner notes graph",
+  "ru": "Заметки-аутлайнер с графом",
+  "color": "#2aa1b8"
+ },
+ {
+  "pkg": "gnome-text-editor",
+  "name": "Text Editor",
+  "icon": "org.gnome.TextEditor",
+  "cat": "office",
+  "en": "Simple text editor",
+  "ru": "Простой текстовый редактор",
+  "color": "#fa8119"
+ },
+ {
+  "pkg": "simple-scan",
+  "name": "Document Scanner",
+  "icon": "org.gnome.SimpleScan",
+  "cat": "office",
+  "en": "Scan documents",
+  "ru": "Сканирование документов",
+  "color": "#00dbd4"
+ },
+ {
+  "pkg": "gnucash",
+  "name": "GnuCash",
+  "icon": "gnucash",
+  "cat": "office",
+  "en": "Personal finance",
+  "ru": "Личные финансы",
+  "color": "#e1ad2f"
+ },
+ {
+  "pkg": "kate",
+  "name": "Kate",
+  "icon": "kate",
+  "cat": "code",
+  "en": "Powerful text and code editor",
+  "ru": "Мощный редактор текста и кода",
+  "color": "#1099fa"
+ },
+ {
+  "pkg": "helix",
+  "name": "Helix",
+  "icon": "helix",
+  "cat": "code",
+  "en": "Modal editor with LSP built in",
+  "ru": "Модальный редактор со встроенным LSP",
+  "color": "#61c4da"
+ },
+ {
+  "pkg": "meld",
+  "name": "Meld",
+  "icon": "org.gnome.Meld",
+  "cat": "code",
+  "en": "Compare files and folders",
+  "ru": "Сравнение файлов и папок",
+  "color": "#fa8b22"
+ },
+ {
+  "pkg": "gitg",
+  "name": "gitg",
+  "icon": "org.gnome.gitg",
+  "cat": "code",
+  "en": "Git history viewer",
+  "ru": "Просмотр истории Git",
+  "color": "#256abe"
+ },
+ {
+  "pkg": "sqlitebrowser",
+  "name": "DB Browser for SQLite",
+  "icon": "sqlitebrowser",
+  "cat": "code",
+  "en": "Edit SQLite databases",
+  "ru": "Редактор баз SQLite"
+ },
+ {
+  "pkg": "wireshark-qt",
+  "name": "Wireshark",
+  "icon": "org.wireshark.Wireshark",
+  "cat": "code",
+  "en": "Inspect network traffic",
+  "ru": "Анализ сетевого трафика",
+  "color": "#4089d7"
+ },
+ {
+  "pkg": "qtcreator",
+  "name": "Qt Creator",
+  "icon": "QtProject-qtcreator",
+  "cat": "code",
+  "en": "IDE for Qt and C++",
+  "ru": "IDE для Qt и C++",
+  "color": "#34c645"
+ },
+ {
+  "pkg": "emacs",
+  "name": "Emacs",
+  "icon": "emacs",
+  "cat": "code",
+  "en": "The extensible editor",
+  "ru": "Расширяемый редактор",
+  "color": "#5f5cb8"
+ },
+ {
+  "pkg": "podman-desktop",
+  "name": "Podman Desktop",
+  "icon": "io.podman_desktop.PodmanDesktop",
+  "cat": "code",
+  "en": "Containers with a GUI",
+  "ru": "Контейнеры с интерфейсом",
+  "color": "#2597fa"
+ },
+ {
+  "pkg": "lazygit",
+  "name": "lazygit",
+  "icon": "git",
+  "cat": "code",
+  "en": "Git in a fast TUI",
+  "ru": "Git в быстром TUI",
+  "color": "#c12b1f"
+ },
+ {
+  "pkg": "retroarch",
+  "name": "RetroArch",
+  "icon": "retroarch",
+  "cat": "games",
+  "en": "All retro consoles in one",
+  "ru": "Все ретро-консоли в одном"
+ },
+ {
+  "pkg": "dolphin-emu",
+  "name": "Dolphin",
+  "icon": "dolphin-emu",
+  "cat": "games",
+  "en": "GameCube and Wii emulator",
+  "ru": "Эмулятор GameCube и Wii",
+  "color": "#0f99f0"
+ },
+ {
+  "pkg": "ppsspp",
+  "name": "PPSSPP",
+  "icon": "ppsspp",
+  "cat": "games",
+  "en": "PSP emulator",
+  "ru": "Эмулятор PSP",
+  "color": "#00aaee"
+ },
+ {
+  "pkg": "luanti",
+  "name": "Luanti",
+  "icon": "minetest",
+  "cat": "games",
+  "en": "Open voxel sandbox",
+  "ru": "Открытая воксельная песочница",
+  "color": "#6db922"
+ },
+ {
+  "pkg": "supertuxkart",
+  "name": "SuperTuxKart",
+  "icon": "supertuxkart",
+  "cat": "games",
+  "en": "Kart racing",
+  "ru": "Картинг-гонки",
+  "color": "#ed371f"
+ },
+ {
+  "pkg": "0ad",
+  "name": "0 A.D.",
+  "icon": "0ad",
+  "cat": "games",
+  "en": "Historic real-time strategy",
+  "ru": "Историческая RTS",
+  "color": "#b88f44"
+ },
+ {
+  "pkg": "openttd",
+  "name": "OpenTTD",
+  "icon": "openttd",
+  "cat": "games",
+  "en": "Transport tycoon",
+  "ru": "Транспортный магнат",
+  "color": "#f27e05"
+ },
+ {
+  "pkg": "wesnoth",
+  "name": "Wesnoth",
+  "icon": "wesnoth",
+  "cat": "games",
+  "en": "Turn-based fantasy strategy",
+  "ru": "Пошаговая фэнтези-стратегия",
+  "color": "#f0ac06"
+ },
+ {
+  "pkg": "gamescope",
+  "name": "Gamescope",
+  "icon": "steam",
+  "cat": "games",
+  "en": "Game compositor for smooth play",
+  "ru": "Игровой композитор для плавности",
+  "color": "#1357b8"
+ },
+ {
+  "pkg": "gnome-disk-utility",
+  "name": "Disks",
+  "icon": "org.gnome.DiskUtility",
+  "cat": "system",
+  "en": "Disks, images and SMART",
+  "ru": "Диски, образы и SMART"
+ },
+ {
+  "pkg": "baobab",
+  "name": "Disk Usage",
+  "icon": "org.gnome.baobab",
+  "cat": "system",
+  "en": "See what eats disk space",
+  "ru": "Что занимает место на диске",
+  "color": "#15d55a"
+ },
+ {
+  "pkg": "filelight",
+  "name": "Filelight",
+  "icon": "filelight",
+  "cat": "system",
+  "en": "Disk usage rings",
+  "ru": "Кольца занятого места",
+  "color": "#00c185"
+ },
+ {
+  "pkg": "bleachbit",
+  "name": "BleachBit",
+  "icon": "bleachbit",
+  "cat": "system",
+  "en": "Clean junk files",
+  "ru": "Чистка мусора",
+  "color": "#faca3b"
+ },
+ {
+  "pkg": "flameshot",
+  "name": "Flameshot",
+  "icon": "flameshot",
+  "cat": "system",
+  "en": "Screenshots with markup",
+  "ru": "Скриншоты с пометками",
+  "color": "#a546b8"
+ },
+ {
+  "pkg": "gnome-boxes",
+  "name": "Boxes",
+  "icon": "org.gnome.Boxes",
+  "cat": "system",
+  "en": "Virtual machines, simple",
+  "ru": "Простые виртуальные машины"
+ },
+ {
+  "pkg": "piper",
+  "name": "Piper",
+  "icon": "org.freedesktop.Piper",
+  "cat": "system",
+  "en": "Gaming mouse settings",
+  "ru": "Настройка игровых мышей",
+  "color": "#b8812a"
+ },
+ {
+  "pkg": "solaar",
+  "name": "Solaar",
+  "icon": "solaar",
+  "cat": "system",
+  "en": "Logitech devices",
+  "ru": "Устройства Logitech",
+  "color": "#00b2b8"
+ },
+ {
+  "pkg": "openrgb",
+  "name": "OpenRGB",
+  "icon": "openrgb",
+  "cat": "system",
+  "en": "Control RGB lighting",
+  "ru": "Управление RGB-подсветкой",
+  "color": "#fa9a00"
+ },
+ {
+  "pkg": "corectrl",
+  "name": "CoreCtrl",
+  "icon": "corectrl",
+  "cat": "system",
+  "en": "GPU and CPU profiles",
+  "ru": "Профили GPU и CPU",
+  "color": "#e87835"
+ },
+ {
+  "pkg": "nvtop",
+  "name": "nvtop",
+  "icon": "nvtop",
+  "cat": "system",
+  "en": "GPU monitor in terminal",
+  "ru": "Монитор GPU в терминале",
+  "color": "#a660c0"
+ },
+ {
+  "pkg": "pavucontrol",
+  "name": "Volume Control",
+  "icon": "pavucontrol",
+  "cat": "system",
+  "en": "Per-app sound settings",
+  "ru": "Звук по приложениям",
+  "color": "#f2b600"
+ },
+ {
+  "pkg": "ventoy-bin",
+  "name": "Ventoy",
+  "icon": "ventoy",
+  "cat": "system",
+  "en": "Bootable USB with many ISOs",
+  "ru": "Загрузочная флешка с кучей ISO",
+  "color": "#0068ce"
+ },
+ {
+  "pkg": "mangohud",
+  "name": "MangoHud",
+  "icon": "goverlay",
+  "cat": "games",
+  "en": "FPS and stats overlay",
+  "ru": "Оверлей FPS и статистики"
+ },
+ {
+  "pkg": "goverlay",
+  "name": "GOverlay",
+  "icon": "goverlay",
+  "cat": "games",
+  "en": "Set up MangoHud with a GUI",
+  "ru": "Настройка MangoHud через интерфейс"
+ },
+ {
+  "pkg": "newsflash",
+  "name": "NewsFlash",
+  "icon": "com.gitlab.newsflash",
+  "cat": "web",
+  "en": "RSS reader",
+  "ru": "Читалка RSS",
+  "color": "#fa7600"
+ },
+ {
+  "pkg": "planify",
+  "name": "Planify",
+  "icon": "com.github.alainm23.planner",
+  "cat": "office",
+  "en": "Tasks and to-do",
+  "ru": "Задачи и дела",
+  "color": "#238dfa"
+ },
+ {
+  "pkg": "qpwgraph",
+  "name": "qpwgraph",
+  "icon": "jackpatch",
+  "cat": "system",
+  "en": "PipeWire patchbay",
+  "ru": "Коммутация PipeWire"
+ },
+ {
+  "pkg": "impression",
+  "name": "Impression",
+  "icon": "usb-creator",
+  "cat": "system",
+  "en": "Write ISO to USB",
+  "ru": "Запись ISO на флешку",
+  "color": "#33cf37"
+ },
+ {
+  "pkg": "librewolf",
+  "name": "LibreWolf",
+  "icon": "librewolf",
+  "cat": "web",
+  "en": "Firefox tuned for privacy",
+  "ru": "Firefox с упором на приватность",
+  "color": "#28a6e2"
+ },
+ {
+  "pkg": "ungoogled-chromium-bin",
+  "name": "Ungoogled Chromium",
+  "icon": "chromium",
+  "cat": "web",
+  "en": "Chromium without Google",
+  "ru": "Chromium без Google",
+  "color": "#4e86ec"
+ },
+ {
+  "pkg": "mullvad-browser-bin",
+  "name": "Mullvad Browser",
+  "icon": "mullvad-browser",
+  "cat": "web",
+  "en": "Private browser by Mullvad",
+  "ru": "Приватный браузер от Mullvad",
+  "color": "#f9cc0e"
+ },
+ {
+  "pkg": "deluge-gtk",
+  "name": "Deluge",
+  "icon": "deluge",
+  "cat": "web",
+  "en": "Torrent client with plugins",
+  "ru": "Торрент-клиент с плагинами",
+  "color": "#2067c2"
+ },
+ {
+  "pkg": "motrix-bin",
+  "name": "Motrix",
+  "icon": "motrix",
+  "cat": "web",
+  "en": "Download manager",
+  "ru": "Менеджер загрузок",
+  "color": "#a16bd5"
+ },
+ {
+  "pkg": "remmina",
+  "name": "Remmina",
+  "icon": "org.remmina.Remmina",
+  "cat": "web",
+  "en": "Remote desktop client",
+  "ru": "Клиент удалённого рабочего стола",
+  "color": "#3788db"
+ },
+ {
+  "pkg": "quassel-client",
+  "name": "Quassel",
+  "icon": "quassel",
+  "cat": "chat",
+  "en": "IRC that stays online",
+  "ru": "IRC, который всегда онлайн",
+  "color": "#0086c2"
+ },
+ {
+  "pkg": "gajim",
+  "name": "Gajim",
+  "icon": "org.gajim.Gajim",
+  "cat": "chat",
+  "en": "XMPP chat with encryption",
+  "ru": "XMPP-чат с шифрованием",
+  "color": "#74c129"
+ },
+ {
+  "pkg": "nheko",
+  "name": "Nheko",
+  "icon": "nheko",
+  "cat": "chat",
+  "en": "Fast Matrix client",
+  "ru": "Быстрый Matrix-клиент",
+  "color": "#498ad9"
+ },
+ {
+  "pkg": "jami-qt",
+  "name": "Jami",
+  "icon": "jami",
+  "cat": "chat",
+  "en": "Calls with no servers",
+  "ru": "Звонки без серверов",
+  "color": "#009ee5"
+ },
+ {
+  "pkg": "mumble",
+  "name": "Mumble",
+  "icon": "mumble",
+  "cat": "chat",
+  "en": "Low-latency voice chat",
+  "ru": "Голосовой чат без задержек",
+  "color": "#0c7be5"
+ },
+ {
+  "pkg": "clementine",
+  "name": "Clementine",
+  "icon": "clementine",
+  "cat": "media",
+  "en": "Music player and organizer",
+  "ru": "Плеер и органайзер музыки",
+  "color": "#f89c35"
+ },
+ {
+  "pkg": "elisa",
+  "name": "Elisa",
+  "icon": "org.kde.elisa",
+  "cat": "media",
+  "en": "Simple music player from KDE",
+  "ru": "Простой плеер от KDE",
+  "color": "#13abbb"
+ },
+ {
+  "pkg": "lollypop",
+  "name": "Lollypop",
+  "icon": "org.gnome.Lollypop",
+  "cat": "media",
+  "en": "Album-first music player",
+  "ru": "Плеер по альбомам",
+  "color": "#f74487"
+ },
+ {
+  "pkg": "gnome-podcasts",
+  "name": "Podcasts",
+  "icon": "org.gnome.Podcasts",
+  "cat": "media",
+  "en": "Listen to podcasts",
+  "ru": "Слушать подкасты",
+  "color": "#e93139"
+ },
+ {
+  "pkg": "jellyfin-media-player",
+  "name": "Jellyfin Player",
+  "icon": "com.github.iwalton3.jellyfin-media-player",
+  "cat": "media",
+  "en": "Client for your Jellyfin",
+  "ru": "Клиент для своего Jellyfin",
+  "color": "#4a72b8"
+ },
+ {
+  "pkg": "nicotine+",
+  "name": "Nicotine+",
+  "icon": "org.nicotine_plus.Nicotine",
+  "cat": "media",
+  "en": "Soulseek music sharing",
+  "ru": "Обмен музыкой через Soulseek",
+  "color": "#fa9c1f"
+ },
+ {
+  "pkg": "video-downloader",
+  "name": "Video Downloader",
+  "icon": "com.github.unrud.VideoDownloader",
+  "cat": "media",
+  "en": "Save videos from the web",
+  "ru": "Скачать видео из сети",
+  "color": "#ed5028"
+ },
+ {
+  "pkg": "mousai",
+  "name": "Mousai",
+  "icon": "io.github.seadve.Mousai",
+  "cat": "media",
+  "en": "Name that song",
+  "ru": "Узнать песню",
+  "color": "#f86097"
+ },
+ {
+  "pkg": "digikam",
+  "name": "digiKam",
+  "icon": "digikam",
+  "cat": "create",
+  "en": "Photo library manager",
+  "ru": "Менеджер фотоархива",
+  "color": "#208bb9"
+ },
+ {
+  "pkg": "synfigstudio",
+  "name": "Synfig",
+  "icon": "org.synfig.SynfigStudio",
+  "cat": "create",
+  "en": "2D animation",
+  "ru": "2D-анимация",
+  "color": "#1283ea"
+ },
+ {
+  "pkg": "natron",
+  "name": "Natron",
+  "icon": "natron",
+  "cat": "create",
+  "en": "Node compositing",
+  "ru": "Нодовый композитинг"
+ },
+ {
+  "pkg": "gnome-sound-recorder",
+  "name": "Sound Recorder",
+  "icon": "org.gnome.SoundRecorder",
+  "cat": "create",
+  "en": "Record your voice",
+  "ru": "Запись голоса",
+  "color": "#e00a14"
+ },
+ {
+  "pkg": "drawing",
+  "name": "Drawing",
+  "icon": "com.github.maoschanz.drawing",
+  "cat": "create",
+  "en": "Quick sketches",
+  "ru": "Быстрые наброски",
+  "color": "#f1403d"
+ },
+ {
+  "pkg": "zathura",
+  "name": "Zathura",
+  "icon": "org.pwmt.zathura",
+  "cat": "office",
+  "en": "Keyboard PDF reader",
+  "ru": "PDF-читалка с клавиатуры",
+  "color": "#1478f1"
+ },
+ {
+  "pkg": "zotero",
+  "name": "Zotero",
+  "icon": "zotero",
+  "cat": "office",
+  "en": "Collect and cite sources",
+  "ru": "Сбор и цитирование источников",
+  "color": "#f46667"
+ },
+ {
+  "pkg": "ghostwriter",
+  "name": "ghostwriter",
+  "icon": "ghostwriter",
+  "cat": "office",
+  "en": "Focused Markdown writing",
+  "ru": "Письмо в Markdown без отвлечений"
+ },
+ {
+  "pkg": "pdfarranger",
+  "name": "PDF Arranger",
+  "icon": "com.github.jeromerobert.pdfarranger",
+  "cat": "office",
+  "en": "Merge, split and reorder PDF",
+  "ru": "Склейка, разрезка и порядок PDF",
+  "color": "#21b864"
+ },
+ {
+  "pkg": "geany",
+  "name": "Geany",
+  "icon": "geany",
+  "cat": "code",
+  "en": "Light fast IDE",
+  "ru": "Лёгкая быстрая IDE",
+  "color": "#fabb00"
+ },
+ {
+  "pkg": "ghex",
+  "name": "GHex",
+  "icon": "org.gnome.GHex",
+  "cat": "code",
+  "en": "Hex editor",
+  "ru": "Hex-редактор",
+  "color": "#7bb841"
+ },
+ {
+  "pkg": "mindustry",
+  "name": "Mindustry",
+  "icon": "mindustry",
+  "cat": "games",
+  "en": "Factory tower defense",
+  "ru": "Заводская башенная защита",
+  "color": "#f1af48"
+ },
+ {
+  "pkg": "xonotic",
+  "name": "Xonotic",
+  "icon": "xonotic",
+  "cat": "games",
+  "en": "Fast arena shooter",
+  "ru": "Быстрый арена-шутер",
+  "color": "#e44646"
+ },
+ {
+  "pkg": "veloren-bin",
+  "name": "Veloren",
+  "icon": "veloren",
+  "cat": "games",
+  "en": "Open voxel RPG",
+  "ru": "Открытая воксельная RPG",
+  "color": "#3b94b8"
+ },
+ {
+  "pkg": "seahorse",
+  "name": "Passwords and Keys",
+  "icon": "org.gnome.seahorse.Application",
+  "cat": "system",
+  "en": "Keys and keyring",
+  "ru": "Ключи и связка паролей",
+  "color": "#25b873"
+ },
+ {
+  "pkg": "czkawka-gui",
+  "name": "Czkawka",
+  "icon": "com.github.qarmin.czkawka",
+  "cat": "system",
+  "en": "Find duplicates and junk",
+  "ru": "Поиск дублей и мусора",
+  "color": "#9549b8"
+ },
+ {
+  "pkg": "ark",
+  "name": "Ark",
+  "icon": "ark",
+  "cat": "system",
+  "en": "Archives of any kind",
+  "ru": "Архивы любых форматов",
+  "color": "#46b84b"
+ },
+ {
+  "pkg": "file-roller",
+  "name": "File Roller",
+  "icon": "org.gnome.FileRoller",
+  "cat": "system",
+  "en": "Simple archive manager",
+  "ru": "Простой архиватор",
+  "color": "#46b84b"
+ },
+ {
+  "pkg": "nwg-look",
+  "name": "nwg-look",
+  "icon": "nwg-look",
+  "cat": "system",
+  "en": "GTK theme settings",
+  "ru": "Настройка GTK-тем",
+  "color": "#1791f1"
+ }
+]

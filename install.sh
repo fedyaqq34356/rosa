@@ -144,7 +144,7 @@ PACMAN_PKGS=(
     cliphist wl-clipboard grim slurp satty hyprpicker ffmpeg imagemagick jq python rust
     git pciutils mesa vulkan-icd-loader mpv yt-dlp python-dbus python-gobject
     waybar fuzzel mako networkmanager foot nnn udisks2 xwayland-satellite socat
-    qt5ct qt6ct qt6-multimedia qt6-multimedia-ffmpeg kvantum kvantum-qt5 papirus-icon-theme xdg-user-dirs polkit
+    qt5ct qt6ct qt6-multimedia qt6-multimedia-ffmpeg qt6-quick3d flatpak librsvg kvantum kvantum-qt5 papirus-icon-theme xdg-user-dirs polkit
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
     zsh zsh-autosuggestions zsh-syntax-highlighting
 )
@@ -304,6 +304,10 @@ install_packages() {
         warn "NVIDIA card found but no driver installed — install it as the README describes, then run install.sh --update"
     fi
     ok "repository packages ready"
+    if command -v flatpak >/dev/null; then
+        run flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+            || warn "could not add the Flathub remote, the app store will only show repository apps"
+    fi
 
     local aur=("${AUR_PKGS[@]}")
     if ((UPDATE)); then

@@ -14,6 +14,7 @@ Item {
     Behavior on glow { ColorAnimation { duration: 1100; easing.type: Easing.InOutCubic } }
     property real radius: 28
     property real gap: 12
+    property real response: 0.72
 
     default property alias content: face.data
     readonly property Item card: card
@@ -111,7 +112,7 @@ Item {
 
     MorphSpring {
         id: life
-        response: 0.72
+        response: drip.response
         damping: 0.96
         closeMs: !drip.isle ? 720 : drip.liquid ? 1050 : 300
         softClose: true

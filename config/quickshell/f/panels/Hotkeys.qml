@@ -43,6 +43,7 @@ Scope {
             ["Super+E", "проводник", "explorer"],
             ["Super+Alt+E", "файлы в терминале", "terminal file manager"],
             ["Super+Shift+B", "панель файлов", "files panel"],
+            ["Super+Ctrl+A", "магазин приложений", "app store"],
             ["Super+O", "карман для файлов", "file pocket"],
             ["Super+Delete", "корзина", "trash"],
             ["Super+Shift+Delete", "очистить корзину", "empty trash"],
