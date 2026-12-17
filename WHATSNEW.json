@@ -1,12 +1,10 @@
 {
   "date": "2026-12-17",
   "title": {
-    "ru": "rosa 3.00.3 · исправления проводника",
-    "en": "rosa 3.00.3 · explorer fixes"
+    "ru": "rosa 3.00.4 · исправление вылета",
+    "en": "rosa 3.00.4 · crash fix"
   },
   "items": [
-    {"g": "󰑕", "ru": "Проводник: новое имя файла видно сразу после переименования, больше не нужно выходить из папки и заходить снова", "en": "Explorer: a renamed file shows its new name right away, no need to leave the folder and come back"},
-    {"g": "󰁕", "ru": "Курсор остаётся на своём файле, когда в папке что-то меняется, даже при включённом поиске", "en": "The cursor stays on its file when something in the folder changes, even with search on"},
-    {"g": "󰌑", "ru": "Enter при переименовании больше не открывает файл и не закрывает проводник", "en": "Enter while renaming no longer opens the file or closes the explorer"}
+    {"g": "󰀦", "ru": "Шелл больше не падает на части видеокарт при включённой музыке: шейдеры капель и эквалайзера собираются и на старом OpenGL", "en": "The shell no longer crashes on some GPUs while music plays: the drop and equalizer shaders now build on older OpenGL too"}
   ]
 }

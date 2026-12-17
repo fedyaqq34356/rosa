@@ -79,10 +79,23 @@ float smin(float a, float b, float k) {
     return max(k, min(a, b)) - length(max(vec2(k) - vec2(a, b), vec2(0.0)));
 }
 
+vec4 rectAt(int i) {
+    if (i == 0) return r0;
+    if (i == 1) return r1;
+    if (i == 2) return r2;
+    if (i == 3) return r3;
+    if (i == 4) return r4;
+    if (i == 5) return r5;
+    if (i == 6) return r6;
+    if (i == 7) return r7;
+    if (i == 8) return r8;
+    if (i == 9) return r9;
+    if (i == 10) return r10;
+    return r11;
+}
+
 void main() {
     vec2 p = qt_TexCoord0 * size;
-
-    vec4 R[12] = vec4[12](r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11);
 
     // 1e9 — нейтральный элемент для smin: сливаться не с чем, остаётся сам
     // прямоугольник.
@@ -93,7 +106,7 @@ void main() {
         if (i >= count)
             break;
 
-        float di = sdRoundBox(p, R[i]);
+        float di = sdRoundBox(p, rectAt(i));
         d = smin(d, di, max(fuse, 0.001));
 
         if (i == hoverIndex)

@@ -29,18 +29,24 @@ layout(std140, binding = 0) uniform buf {
     vec4 deep;
 };
 
-const float LF[10] = float[10](5.0, 6.0, 6.9658, 7.9658, 8.9658,
-                               9.9658, 10.9658, 11.9658, 12.9658, 13.9658);
+float lf(int i) {
+    return i < 2 ? 5.0 + float(i) : 6.9658 + float(i - 2);
+}
+
+float comp(vec4 v, int k) {
+    return k == 0 ? v.x : k == 1 ? v.y : k == 2 ? v.z : v.w;
+}
 
 float gainAt(int i) {
-    float g[10] = float[10](g0.x, g0.y, g0.z, g0.w, g1.x, g1.y, g1.z, g1.w, g2.x, g2.y);
-    return g[i];
+    if (i < 4) return comp(g0, i);
+    if (i < 8) return comp(g1, i - 4);
+    return i == 8 ? g2.x : g2.y;
 }
 
 float levelAt(int i) {
-    float m[12] = float[12](m0.x, m0.y, m0.z, m0.w, m1.x, m1.y, m1.z, m1.w,
-                            m2.x, m2.y, m2.z, m2.w);
-    return m[i];
+    if (i < 4) return comp(m0, i);
+    if (i < 8) return comp(m1, i - 4);
+    return comp(m2, i - 8);
 }
 
 float response(float x) {
@@ -48,7 +54,7 @@ float response(float x) {
     float l = log2(20.0) + f * log2(1000.0);
     float db = 0.0;
     for (int i = 0; i < 10; i++) {
-        float o = l - LF[i];
+        float o = l - lf(i);
         db += gainAt(i) * exp(-(o * o) / 0.72);
     }
     return clamp(db, -range * 1.2, range * 1.2);
