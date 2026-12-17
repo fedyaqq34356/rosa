@@ -1604,6 +1604,8 @@ Scope {
                             placeholder: root.prompt === "new" ? I18n.t("ex.qNewHint") : ""
                             onAccepted: (v) => root.commitPrompt(v)
                             Keys.onEscapePressed: root.cancelPrompt()
+                            Keys.onReturnPressed: (ev) => ev.accepted = true
+                            Keys.onEnterPressed: (ev) => ev.accepted = true
                         }
                     }
                 }

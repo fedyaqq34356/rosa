@@ -1,34 +1,10 @@
 {
   "date": "2026-12-17",
   "title": {
-    "ru": "rosa 3.00.1 · руны",
-    "en": "rosa 3.00.1 · runes"
+    "ru": "rosa 3.00.2 · исправления проводника",
+    "en": "rosa 3.00.2 · explorer fixes"
   },
   "items": [
-    {
-      "g": "󰏬",
-      "ru": "Руны: зажми Super и колесо мыши и рисуй знак. Экран темнеет, за курсором ложится белая тушь, как кистью",
-      "en": "Runes: hold Super and the mouse wheel button and draw a sign. The screen dims and white ink follows the cursor like a brush"
-    },
-    {
-      "g": "󰹑",
-      "ru": "○ круг снимает обведённую область, ϟ молния включает спорт, ✓ галочка ставит «не беспокоить», ✕ крест из двух штрихов убирает стол",
-      "en": "○ a circle shoots the area inside it, ϟ a bolt starts sport mode, ✓ a check sets do not disturb, ✕ a two-stroke cross clears the desk"
-    },
-    {
-      "g": "󰁔",
-      "ru": "Линия → или ← листает столы, ↑ открывает обзор, ↓ терминал, △ блокировка, □ окно на весь экран",
-      "en": "A line → or ← flips desks, ↑ opens the overview, ↓ a terminal, △ locks, □ makes the window fullscreen"
-    },
-    {
-      "g": "󰋑",
-      "ru": "♥ лайкает играющий трек, W открывает обои, S настройки, M музыку. Узнанный знак скрепляется красной печатью",
-      "en": "♥ likes the playing track, W opens wallpapers, S settings, M music. A recognised sign gets a red seal"
-    },
-    {
-      "g": "󰘥",
-      "ru": "Не помнишь знак? Нарисуй что угодно, и кистью проявятся все руны с подписями. Система подстраивается под твой почерк, выключить можно в настройках",
-      "en": "Forgot a sign? Draw anything and every rune is brushed in with its name. Runes adapt to your hand, and you can turn them off in settings"
-    }
+    {"g": "󰑕", "ru": "Проводник: Enter при переименовании больше не открывает файл и не закрывает окно, файл спокойно получает новое имя", "en": "Explorer: pressing Enter while renaming no longer opens the file and closes the window, the file just gets its new name"}
   ]
 }
