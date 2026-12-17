@@ -227,6 +227,7 @@ ShellRoot {
     Fresh {}
     LensScan {}
     ShotPin {}
+    Rune {}
     PocketShelf {}
     TrashPanel {}
     TrashSwirl {}

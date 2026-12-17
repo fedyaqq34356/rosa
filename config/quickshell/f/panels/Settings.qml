@@ -632,6 +632,7 @@ Scope {
                         { key: "drawEnabled",         title: I18n.t("set.draw"),     hint: I18n.t("set.drawHint") },
                         { key: "greetingEnabled",     title: I18n.t("set.greeting"), hint: I18n.t("set.greetingHint") },
                         { key: "windowPhysics",       title: I18n.t("set.physics"),  hint: I18n.t("set.physicsHint") },
+                        { key: "runes",               title: I18n.t("set.runes"),    hint: I18n.t("set.runesHint") },
                         { key: "liveWall",            title: I18n.t("set.liveWall"), hint: I18n.t("set.liveWallHint") }
                     ]
 

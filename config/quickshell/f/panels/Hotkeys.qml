@@ -62,7 +62,8 @@ Scope {
             ["Super+стрелки", "двигать окно", "move window"],
             ["Super+Shift+стрелки", "размер окна", "resize window"],
             ["Super+ЛКМ", "тащить окно", "drag window"],
-            ["Super+ПКМ", "размер мышью", "resize with mouse"]
+            ["Super+ПКМ", "размер мышью", "resize with mouse"],
+            ["Super+колесо", "руна: ○ снимок ϟ спорт ✕ стол ✓ тишина ⟶ стол", "rune: ○ shot ϟ sport ✕ desk ✓ dnd ⟶ desk"]
         ] },
         { ru: "скриншоты и запись", en: "capture", items: [
             ["Print", "область", "region"],

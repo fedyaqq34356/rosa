@@ -130,7 +130,7 @@ finish() {
 }
 
 case "$MODE" in
-    blur|region|edit|window|output|all) solid ;;
+    blur|region|edit|window|output|all|geom) solid ;;
 esac
 
 case "$MODE" in
@@ -211,6 +211,12 @@ case "$MODE" in
         ;;
     all)
         grim "$FILE" || exit 1
+        finish
+        ;;
+    geom)
+        GEOM="${2:-}"
+        [[ "$GEOM" =~ ^-?[0-9]+,-?[0-9]+\ [0-9]+x[0-9]+$ ]] || exit 1
+        grim -g "$GEOM" "$FILE" || exit 1
         finish
         ;;
     color)

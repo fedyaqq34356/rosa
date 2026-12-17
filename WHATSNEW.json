@@ -1,33 +1,34 @@
 {
-  "date": "2026-12-15",
-  "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-3.0/rosa-3.0.mp4",
-    "credit": "Justice — Starting From Zero (feat. Michael McDonald)"
-  },
+  "date": "2026-12-17",
   "title": {
-    "ru": "rosa 3.0 · Just Like Paradise",
-    "en": "rosa 3.0 · Just Like Paradise"
+    "ru": "rosa 3.00.1 · руны",
+    "en": "rosa 3.00.1 · runes"
   },
   "items": [
     {
-      "g": "󰏓",
-      "ru": "Свой магазин приложений: Super+Ctrl+A открывает 3D-полку из 170 свободных программ, у каждой плитки свой цвет",
-      "en": "Your own app store: Super+Ctrl+A opens a 3D shelf of 170 free apps, every tile in its own colour"
+      "g": "󰏬",
+      "ru": "Руны: зажми Super и колесо мыши и рисуй знак. Экран темнеет, за курсором ложится белая тушь, как кистью",
+      "en": "Runes: hold Super and the mouse wheel button and draw a sign. The screen dims and white ink follows the cursor like a brush"
     },
     {
-      "g": "󰍉",
-      "ru": "Поиск сразу по репозиториям, AUR и Flathub, а пока он идёт, экран превращается в живой океан из плиток",
-      "en": "Search covers the repositories, the AUR and Flathub at once, and while it runs the screen turns into a living ocean of tiles"
+      "g": "󰹑",
+      "ru": "○ круг снимает обведённую область, ϟ молния включает спорт, ✓ галочка ставит «не беспокоить», ✕ крест из двух штрихов убирает стол",
+      "en": "○ a circle shoots the area inside it, ϟ a bolt starts sport mode, ✓ a check sets do not disturb, ✕ a two-stroke cross clears the desk"
     },
     {
-      "g": "󰚰",
-      "ru": "Установка — вихрь света, который втягивается в плитку и взрывается, когда программа готова; пароль вводится прямо в магазине",
-      "en": "Installing is a vortex of light that pulls into the tile and bursts when the app is ready; the password goes right into the store"
+      "g": "󰁔",
+      "ru": "Линия → или ← листает столы, ↑ открывает обзор, ↓ терминал, △ блокировка, □ окно на весь экран",
+      "en": "A line → or ← flips desks, ↑ opens the overview, ↓ a terminal, △ locks, □ makes the window fullscreen"
     },
     {
-      "g": "󰄲",
-      "ru": "Пробел или Ctrl+клик отмечают несколько программ, и Enter ставит их все с одним паролем",
-      "en": "Space or Ctrl+click marks several apps, and Enter installs them all with one password"
+      "g": "󰋑",
+      "ru": "♥ лайкает играющий трек, W открывает обои, S настройки, M музыку. Узнанный знак скрепляется красной печатью",
+      "en": "♥ likes the playing track, W opens wallpapers, S settings, M music. A recognised sign gets a red seal"
+    },
+    {
+      "g": "󰘥",
+      "ru": "Не помнишь знак? Нарисуй что угодно, и кистью проявятся все руны с подписями. Система подстраивается под твой почерк, выключить можно в настройках",
+      "en": "Forgot a sign? Draw anything and every rune is brushed in with its name. Runes adapt to your hand, and you can turn them off in settings"
     }
   ]
 }

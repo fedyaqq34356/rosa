@@ -42,6 +42,7 @@ BtGlyph BtGlyph.qml
 Fresh Fresh.qml
 LensScan LensScan.qml
 ShotPin ShotPin.qml
+Rune Rune.qml
 SnakeGame SnakeGame.qml
 SportPlayer SportPlayer.qml
 PongGame PongGame.qml
