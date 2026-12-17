@@ -1,10 +1,12 @@
 {
   "date": "2026-12-17",
   "title": {
-    "ru": "rosa 3.00.2 · исправления проводника",
-    "en": "rosa 3.00.2 · explorer fixes"
+    "ru": "rosa 3.00.3 · исправления проводника",
+    "en": "rosa 3.00.3 · explorer fixes"
   },
   "items": [
-    {"g": "󰑕", "ru": "Проводник: Enter при переименовании больше не открывает файл и не закрывает окно, файл спокойно получает новое имя", "en": "Explorer: pressing Enter while renaming no longer opens the file and closes the window, the file just gets its new name"}
+    {"g": "󰑕", "ru": "Проводник: новое имя файла видно сразу после переименования, больше не нужно выходить из папки и заходить снова", "en": "Explorer: a renamed file shows its new name right away, no need to leave the folder and come back"},
+    {"g": "󰁕", "ru": "Курсор остаётся на своём файле, когда в папке что-то меняется, даже при включённом поиске", "en": "The cursor stays on its file when something in the folder changes, even with search on"},
+    {"g": "󰌑", "ru": "Enter при переименовании больше не открывает файл и не закрывает проводник", "en": "Enter while renaming no longer opens the file or closes the explorer"}
   ]
 }

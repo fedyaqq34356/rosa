@@ -271,15 +271,18 @@ Scope {
     }
 
     function rowAt(i) { return root.filter !== "" ? root.vis[i] : i; }
+    property int rev: 0
+    function at(row, role) { root.rev; return fm.get(row, role); }
     function get(i, role) {
         if (i < 0 || i >= root.count) return undefined;
-        return fm.get(root.rowAt(i), role);
+        return root.at(root.rowAt(i), role);
     }
     function pathAt(i) { const v = root.get(i, "filePath"); return v === undefined ? "" : String(v); }
     function nameAt(i) { const v = root.get(i, "fileName"); return v === undefined ? "" : String(v); }
     function isDirAt(i) { return root.get(i, "fileIsDir") === true; }
 
-    function rebuild() {
+    function rebuild(keep) {
+        const row = keep === true ? root.rowAt(root.cur) : -1;
         if (root.filter === "") {
             root.vis = [];
             return;
@@ -287,15 +290,25 @@ Scope {
         const q = root.filter.toLowerCase();
         const out = [];
         for (let i = 0; i < fm.count; i++) {
-            if (String(fm.get(i, "fileName")).toLowerCase().indexOf(q) >= 0)
+            if (String(root.at(i, "fileName")).toLowerCase().indexOf(q) >= 0)
                 out.push(i);
         }
         root.vis = out;
-        root.cur = 0;
+        root.cur = Math.max(0, out.indexOf(row));
     }
     onFilterChanged: rebuildLater.restart()
     Timer { id: rebuildLater; interval: 40; onTriggered: root.rebuild() }
+    Timer { id: refilterLater; interval: 40; onTriggered: root.rebuild(true) }
 
+    property string holdPath: ""
+    function restoreHold() {
+        const h = root.holdPath;
+        root.holdPath = "";
+        if (h === "" || root.parentOf(h) !== root.dir) return;
+        for (let i = 0; i < root.count; i++) {
+            if (root.pathAt(i) === h) { root.cur = i; return; }
+        }
+    }
     function pickPending() {
         if (root.pendingSelect === "")
             return;
@@ -620,9 +633,20 @@ Scope {
                  : root.sortBy === "size" ? FolderListModel.Size
                  : root.sortBy === "type" ? FolderListModel.Type : FolderListModel.Name
         sortReversed: root.reversed
-        onStatusChanged: if (fm.status === FolderListModel.Ready) { if (root.filter !== "") root.rebuild(); root.pickPending(); }
+        onStatusChanged: {
+            if (fm.status === FolderListModel.Loading) { root.holdPath = root.curPath; return; }
+            if (fm.status !== FolderListModel.Ready) return;
+            if (root.filter !== "") root.rebuild();
+            root.restoreHold();
+            root.pickPending();
+        }
+        onDataChanged: {
+            root.rev++;
+            if (root.filter !== "") refilterLater.restart();
+            if (root.pendingSelect !== "") pickLater.restart();
+        }
         onCountChanged: {
-            if (root.filter !== "") rebuildLater.restart();
+            if (root.filter !== "") refilterLater.restart();
             if (root.pendingSelect !== "") pickLater.restart();
             if (root.cur >= root.count) root.cur = Math.max(0, root.count - 1);
         }
@@ -1836,9 +1860,9 @@ Scope {
         id: rw
         required property int index
         readonly property int row: root.filter !== "" ? (root.vis[rw.index] === undefined ? -1 : root.vis[rw.index]) : rw.index
-        readonly property string name: rw.row < 0 ? "" : String(fm.get(rw.row, "fileName"))
-        readonly property string path: rw.row < 0 ? "" : String(fm.get(rw.row, "filePath"))
-        readonly property bool isDir: rw.row >= 0 && fm.get(rw.row, "fileIsDir") === true
+        readonly property string name: rw.row < 0 ? "" : String(root.at(rw.row, "fileName"))
+        readonly property string path: rw.row < 0 ? "" : String(root.at(rw.row, "filePath"))
+        readonly property bool isDir: rw.row >= 0 && root.at(rw.row, "fileIsDir") === true
         readonly property string kind: root.kindOf(rw.name, rw.isDir)
         readonly property bool marked: !!root.marks[rw.path]
         readonly property bool cut: root.clip.cut && root.clip.paths.indexOf(rw.path) >= 0
@@ -1909,7 +1933,7 @@ Scope {
             x: root.colDate
             visible: root.colDate > 0
             anchors.verticalCenter: parent.verticalCenter
-            text: rw.row < 0 ? "" : root.when(fm.get(rw.row, "fileModified"))
+            text: rw.row < 0 ? "" : root.when(root.at(rw.row, "fileModified"))
             color: Colors.fgDim
             opacity: 0.5
             font.family: Fonts.mono
@@ -1920,7 +1944,7 @@ Scope {
             x: root.colSize
             visible: root.colSize > 0
             anchors.verticalCenter: parent.verticalCenter
-            text: rw.isDir || rw.row < 0 ? "" : root.human(fm.get(rw.row, "fileSize"))
+            text: rw.isDir || rw.row < 0 ? "" : root.human(root.at(rw.row, "fileSize"))
             color: Colors.fgDim
             opacity: 0.5
             font.family: Fonts.mono
@@ -2001,9 +2025,9 @@ Scope {
         id: cl
         required property int index
         readonly property int row: root.filter !== "" ? (root.vis[cl.index] === undefined ? -1 : root.vis[cl.index]) : cl.index
-        readonly property string name: cl.row < 0 ? "" : String(fm.get(cl.row, "fileName"))
-        readonly property string path: cl.row < 0 ? "" : String(fm.get(cl.row, "filePath"))
-        readonly property bool isDir: cl.row >= 0 && fm.get(cl.row, "fileIsDir") === true
+        readonly property string name: cl.row < 0 ? "" : String(root.at(cl.row, "fileName"))
+        readonly property string path: cl.row < 0 ? "" : String(root.at(cl.row, "filePath"))
+        readonly property bool isDir: cl.row >= 0 && root.at(cl.row, "fileIsDir") === true
         readonly property string kind: root.kindOf(cl.name, cl.isDir)
         readonly property bool marked: !!root.marks[cl.path]
         readonly property bool cut: root.clip.cut && root.clip.paths.indexOf(cl.path) >= 0
