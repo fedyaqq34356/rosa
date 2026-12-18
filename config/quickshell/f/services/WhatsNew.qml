@@ -51,7 +51,7 @@ Singleton {
                 continue;
             }
             meta.push({ title: root.pick(rel.title), date: rel.date || "" });
-            for (const it of items.slice(0, 8)) {
+            for (const it of items.slice(0, meta.length === 1 ? 24 : 8)) {
                 it.rel = meta.length - 1;
                 out.push(it);
             }

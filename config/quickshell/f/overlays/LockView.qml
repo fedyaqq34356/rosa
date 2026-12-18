@@ -665,6 +665,7 @@ Item {
                         surface.entry = "";
                         sink.text = "";
                         gate.burst = 0;
+                        sink.forceActiveFocus();
                     }
                 }
             }

@@ -387,9 +387,9 @@ Item {
 
                 Repeater {
                     model: [
-                        { glyph: "󰔏", label: "feels", value: Math.round(Weather.feels) + "°" },
-                        { glyph: "󰖌", label: "humid", value: Weather.humidity + "%" },
-                        { glyph: "󰖝", label: "wind",  value: Math.round(Weather.wind) + " km/h" },
+                        { glyph: "󰔏", label: "feels", value: Weather.ready ? Math.round(Weather.feels) + "°" : "—" },
+                        { glyph: "󰖌", label: "humid", value: Weather.ready ? Weather.humidity + "%" : "—" },
+                        { glyph: "󰖝", label: "wind",  value: Weather.ready ? Math.round(Weather.wind) + " km/h" : "—" },
                         { glyph: "󰔐", label: "range",
                           value: face.today ? face.today.min + "° / " + face.today.max + "°" : "—" }
                     ]

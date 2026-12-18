@@ -213,7 +213,7 @@ Item {
 
             Timer {
                 interval: 1000
-                running: true
+                running: Stage.freeCount > 0 || DeskLayout.editing
                 repeat: true
                 triggeredOnStart: true
 
@@ -345,7 +345,7 @@ Item {
 
             Timer {
                 interval: 1000
-                running: true
+                running: Stage.freeCount > 0 || DeskLayout.editing
                 repeat: true
                 onTriggered: {
                     const peak = Math.max(Network.rxRate, Network.txRate, 65536);

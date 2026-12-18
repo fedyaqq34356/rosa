@@ -211,11 +211,12 @@ Singleton {
                     const cur = j.current_condition[0];
                     const area = j.nearest_area && j.nearest_area[0];
 
-                    root.temp = Number(cur.temp_C);
-                    root.feels = Number(cur.FeelsLikeC);
-                    root.humidity = Number(cur.humidity);
-                    root.wind = Number(cur.windspeedKmph);
-                    root.code = Number(cur.weatherCode);
+                    const num = (v, old) => { const n = Number(v); return v === undefined || v === null || v === "" || !isFinite(n) ? old : n; };
+                    root.temp = num(cur.temp_C, root.temp);
+                    root.feels = num(cur.FeelsLikeC, root.temp);
+                    root.humidity = num(cur.humidity, root.humidity);
+                    root.wind = num(cur.windspeedKmph, root.wind);
+                    root.code = num(cur.weatherCode, root.code);
                     root.text = cur.weatherDesc && cur.weatherDesc[0]
                         ? cur.weatherDesc[0].value : "";
                     root.city = area && area.areaName && area.areaName[0]

@@ -156,6 +156,8 @@ Scope {
         if (!root.shown)
             return;
         root.shown = false;
+        root.keyL = 0;
+        root.keyR = 0;
         bornAnim.to = 0;
         bornAnim.duration = 620;
         bornAnim.restart();

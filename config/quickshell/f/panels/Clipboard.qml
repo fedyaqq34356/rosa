@@ -163,6 +163,8 @@ Scope {
 
     function accept() {
         const e = root.isle ? root.results[root.index] : root.results[list.currentIndex];
+        if (!e)
+            return;
         if (root.isle)
             clipDrip.take();
         root.copyEntry(e);

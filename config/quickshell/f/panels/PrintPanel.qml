@@ -1249,8 +1249,8 @@ Scope {
                 }
             }
 
-            Keys.onReturnPressed: if (Printing.doc) Printing.submit()
-            Keys.onEnterPressed: if (Printing.doc) Printing.submit()
+            Keys.onReturnPressed: if (Printing.doc && Printing.ready && Printing.rangeValid && !Printing.sending) Printing.submit()
+            Keys.onEnterPressed: if (Printing.doc && Printing.ready && Printing.rangeValid && !Printing.sending) Printing.submit()
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Backspace && Printing.doc) {
                     Printing.drop();

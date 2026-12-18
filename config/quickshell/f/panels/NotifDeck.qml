@@ -37,7 +37,7 @@ Scope {
 
     function step(d) {
         const n = deck.results.length;
-        if (n === 0)
+        if (n === 0 || deck.sipping)
             return;
         const next = Math.max(0, Math.min(n - 1, deck.index + d));
         face.dir = d;
@@ -93,10 +93,12 @@ Scope {
     }
 
     property bool sipping: false
+    property var sipId: -1
     function drop() {
         if (!deck.entry || deck.sipping)
             return;
         deck.sipping = true;
+        deck.sipId = deck.entry.id;
         sip.target = 1;
         Sfx.swoosh();
         sipDone.restart();
@@ -105,8 +107,9 @@ Scope {
         id: sipDone
         interval: 360
         onTriggered: {
-            if (deck.entry)
-                NotifHistory.removeId(deck.entry.id);
+            if (deck.sipId !== -1)
+                NotifHistory.removeId(deck.sipId);
+            deck.sipId = -1;
             if (deck.index >= deck.results.length)
                 deck.index = Math.max(0, deck.results.length - 1);
             face.dir = 1;

@@ -141,7 +141,8 @@ Rectangle {
 
         function apply(mouse) {
             const raw = Math.max(0, Math.min(1, mouse.x / control.width));
-            const snapped = Math.round(raw / control.step) * control.step;
+            const snapped = control.step > 0 && isFinite(control.step)
+                ? Math.round(raw / control.step) * control.step : raw;
             if (Math.abs(snapped - control.value) < control.step / 2)
                 return;
             control.value = snapped;

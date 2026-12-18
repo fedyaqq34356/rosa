@@ -135,6 +135,12 @@ Scope {
             scale: emerge.on ? 1 : (root.shown ? 1 : 0.95)
             transform: Translate { x: emerge.dx; y: emerge.dy }
             Behavior on opacity { enabled: !emerge.on; NumberAnimation { duration: Motion.base } }
+
+            MouseArea {
+                anchors.fill: parent
+                z: -1
+                acceptedButtons: Qt.AllButtons
+            }
             Behavior on scale {
                 enabled: !emerge.on
                 SpringAnimation {

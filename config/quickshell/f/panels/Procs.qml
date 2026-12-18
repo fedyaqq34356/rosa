@@ -242,6 +242,8 @@ Scope {
             root.groups = [];
             root.hist = {};
         } else {
+            charge.stop();
+            charge.reset();
             closeDelay.restart();
         }
     }

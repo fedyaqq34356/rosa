@@ -23,6 +23,19 @@ Item {
     readonly property real maxHeight:
         loader.item && loader.item.maxHeight !== undefined ? loader.item.maxHeight : 0
 
+    readonly property bool rawCava: ["mirror", "dots", "line", "grid", "flame", "tape"].indexOf(face.variant) >= 0
+    property bool holding: false
+    onRawCavaChanged: face.syncHold()
+    Component.onCompleted: face.syncHold()
+    Component.onDestruction: if (face.holding) Cava.release()
+    function syncHold() {
+        if (face.rawCava === face.holding)
+            return;
+        face.holding = face.rawCava;
+        if (face.holding) Cava.hold();
+        else Cava.release();
+    }
+
     opacity: Media.playing ? 1 : 0.22
     Behavior on opacity { NumberAnimation { duration: Motion.slow } }
 

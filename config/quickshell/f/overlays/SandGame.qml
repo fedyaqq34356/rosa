@@ -112,6 +112,7 @@ Scope {
         if (!root.shown)
             return;
         root.shown = false;
+        root.soft = false;
         Sfx.panelOut();
     }
 

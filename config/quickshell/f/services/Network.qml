@@ -293,6 +293,12 @@ Singleton {
         id: action
         onExited: code => {
             root.busy = false;
+            if (root.queued) {
+                const next = root.queued;
+                root.queued = null;
+                root.run(next);
+                return;
+            }
             root.refresh();
         }
         stderr: StdioCollector {
@@ -300,8 +306,14 @@ Singleton {
         }
     }
 
+    property var queued: null
+
     function run(cmd) {
-        if (root.busy) return;
+        if (root.busy) {
+            if (cmd[3] !== "rescan")
+                root.queued = cmd;
+            return;
+        }
         root.error = "";
         root.busy = true;
         action.command = cmd;

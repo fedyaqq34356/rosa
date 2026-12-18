@@ -141,6 +141,7 @@ Item {
                 y: line.y + 1
                 width: line.width
                 text: line.text
+                textFormat: Text.PlainText
                 wrapMode: line.wrapMode
                 maximumLineCount: line.maximumLineCount
                 elide: line.elide
@@ -154,6 +155,7 @@ Item {
                 y: 4
                 width: parent.width - 20
                 text: row.text
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

@@ -1835,7 +1835,7 @@ PanelWindow {
                     id: tide
                     anchors.fill: parent
 
-                    readonly property var t: Timers.soonest
+                    readonly property var t: Timers.nextRunning
                     readonly property bool want: IslandConfig.s("tide")
                         && IslandConfig.on("timer") && Timers.anyRunning
                         && (!win.wide || win.wideKind === "timer") && !win.big
@@ -2109,7 +2109,7 @@ PanelWindow {
 
                 IslandSand {
                     anchors.fill: parent
-                    readonly property var tm: Timers.soonest
+                    readonly property var tm: Timers.nextRunning
                     readonly property bool want: IslandConfig.on("timer") && Timers.anyRunning
                         && !IslandConfig.s("tide")
                         && !win.seeking && (!win.wide || win.wideKind === "timer")

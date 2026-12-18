@@ -30,6 +30,14 @@ Singleton {
         return best || (root.items.length > 0 ? root.items[0] : null);
     }
 
+    readonly property var nextRunning: {
+        let best = null;
+        for (const t of root.items)
+            if (t.running && (!best || t.endsAt < best.endsAt))
+                best = t;
+        return best;
+    }
+
     function left(t) {
         if (!t)
             return 0;

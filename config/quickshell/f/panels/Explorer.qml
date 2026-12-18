@@ -418,7 +418,7 @@ Scope {
         if (t.length === 0) return;
         root.clip = { paths: t, cut: cut };
         root.say((cut ? I18n.t("ex.cutN") : I18n.t("ex.copiedN")) + " " + t.length);
-        Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$@" | sed "s|^|file://|" | wl-copy -t text/uri-list', "sh"].concat(t));
+        Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$@" | wl-copy -t text/uri-list', "sh"].concat(t.map(p => root.url(p))));
         root.clearMarks();
     }
     function paste() {
@@ -1967,7 +1967,7 @@ Scope {
         DropArea {
             id: dz
             anchors.fill: parent
-            enabled: rw.isDir && !(rw.marked && root.dragging) && root.dragPaths.indexOf(rw.path) < 0
+            enabled: rw.isDir && !(rw.marked && root.dragging) && !(root.dragging && root.dragPaths.indexOf(rw.path) >= 0)
             onEntered: (d) => { root.hoverDrop(rw.path, d); const p = rw.path; root.springOver("dir:" + p, () => root.cd(p)); }
             onPositionChanged: (d) => root.hoverDrop(rw.path, d)
             onExited: { root.leaveDrop(rw.path); root.springOver("", null); }
@@ -2104,7 +2104,7 @@ Scope {
         DropArea {
             id: cdz
             anchors.fill: parent
-            enabled: cl.isDir && !(cl.marked && root.dragging) && root.dragPaths.indexOf(cl.path) < 0
+            enabled: cl.isDir && !(cl.marked && root.dragging) && !(root.dragging && root.dragPaths.indexOf(cl.path) >= 0)
             onEntered: (d) => { root.hoverDrop(cl.path, d); const p = cl.path; root.springOver("dir:" + p, () => root.cd(p)); }
             onPositionChanged: (d) => root.hoverDrop(cl.path, d)
             onExited: { root.leaveDrop(cl.path); root.springOver("", null); }

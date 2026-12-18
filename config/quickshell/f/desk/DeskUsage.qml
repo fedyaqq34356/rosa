@@ -730,7 +730,7 @@ Item {
 
             Timer {
                 interval: 2000
-                running: true
+                running: Stage.freeCount > 0 || DeskLayout.editing
                 repeat: true
                 triggeredOnStart: true
 

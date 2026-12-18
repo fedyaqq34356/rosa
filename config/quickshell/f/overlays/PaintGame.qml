@@ -92,6 +92,10 @@ Scope {
         if (!root.shown)
             return;
         root.shown = false;
+        root.keyU = 0;
+        root.keyD = 0;
+        root.keyL = 0;
+        root.keyR = 0;
         Sfx.panelOut();
     }
 

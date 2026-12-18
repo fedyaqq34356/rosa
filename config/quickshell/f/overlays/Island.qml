@@ -711,6 +711,13 @@ Scope {
         root.lastNotifAt = now;
         root.lastNotifCount = count;
         root.notifStack = next;
+        if (root.replyOn !== "" && root.notifLive) {
+            const keep = next.findIndex(x => x.live === root.notifLive);
+            if (keep >= 0) {
+                root.notifIndex = keep;
+                return;
+            }
+        }
         root.notifIndex = 0;
         root.showNotif();
     }

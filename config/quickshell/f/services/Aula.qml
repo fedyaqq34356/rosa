@@ -35,7 +35,7 @@ Singleton {
     }
 
     readonly property int liveBattery: root.hwBattery >= 0 ? root.hwBattery
-        : root.upDevice ? Math.round(root.upDevice.percentage * 100) : -1
+        : root.upDevice && isFinite(root.upDevice.percentage) ? Math.round(root.upDevice.percentage * 100) : -1
 
     readonly property bool charging: root.connection === "wired"
         || (!!root.upDevice && root.upDevice.state === UPowerDeviceState.Charging)
@@ -533,7 +533,7 @@ Singleton {
                 let ev;
                 try { ev = JSON.parse(line); } catch (e) { return; }
                 if (ev.event === "battery") {
-                    root.hwBattery = ev.battery === null ? -1 : ev.battery;
+                    root.hwBattery = ev.battery === undefined || ev.battery === null ? -1 : ev.battery;
                     return;
                 }
                 if (ev.event !== "device")
