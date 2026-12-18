@@ -661,6 +661,12 @@ Scope {
             width: Prefs.apple ? 560 : 660
             height: Prefs.apple ? 430 : 500
 
+            MouseArea {
+                anchors.fill: parent
+                z: -1
+                acceptedButtons: Qt.AllButtons
+            }
+
             opacity: emerge.on ? emerge.cardOpacity : (root.shown ? 1 : 0)
             scale: emerge.on ? 1 : (root.shown ? 1 : 0.94)
             transform: Translate {

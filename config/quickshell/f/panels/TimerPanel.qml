@@ -164,8 +164,8 @@ Scope {
                 else
                     root.startComposed();
             }
-            Keys.onReturnPressed: root.startComposed()
-            Keys.onEnterPressed: root.startComposed()
+            Keys.onReturnPressed: if (root.view === "count") root.startComposed()
+            Keys.onEnterPressed: if (root.view === "count") root.startComposed()
 
             Rectangle {
                 anchors.fill: parent

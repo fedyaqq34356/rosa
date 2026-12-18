@@ -107,6 +107,12 @@ Scope {
 
             Keys.onEscapePressed: root.close()
 
+            MouseArea {
+                anchors.fill: parent
+                z: -1
+                acceptedButtons: Qt.AllButtons
+            }
+
             Glass {
                 anchors.fill: parent
                 radius: Shape.modal

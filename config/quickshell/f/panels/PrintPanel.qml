@@ -219,6 +219,12 @@ Scope {
                 radius: Shape.modal
                 clip: true
 
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
+                    acceptedButtons: Qt.AllButtons
+                }
+
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: Colors.alpha(Colors.bgAlt, 0.96) }
                     GradientStop { position: 0.5; color: Colors.alpha(Colors.bg, 0.985) }

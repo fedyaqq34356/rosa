@@ -440,7 +440,7 @@ Scope {
                         y: 0
                         spacing: 0
                         Text {
-                            text: root.sky ? root.sky.temp + "°" : ""
+                            text: root.sky && isFinite(root.sky.temp) ? root.sky.temp + "°" : ""
                             color: "white"
                             font.family: Fonts.display
                             font.features: { "tnum": 1 }
@@ -448,7 +448,7 @@ Scope {
                             font.weight: Font.DemiBold
                         }
                         Text {
-                            visible: root.sky !== null && !isNaN(root.sky.min)
+                            visible: root.sky !== null && isFinite(root.sky.min) && isFinite(root.sky.max)
                             text: root.sky ? root.sky.min + "° · " + root.sky.max + "°" : ""
                             color: Qt.rgba(1, 1, 1, 0.45)
                             font.family: Fonts.display

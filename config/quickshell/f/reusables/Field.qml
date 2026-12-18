@@ -56,6 +56,9 @@ Rectangle {
             input.lastLength = input.text.length;
         }
 
+        Keys.onReturnPressed: event => { input.accepted(); event.accepted = true; }
+        Keys.onEnterPressed: event => { input.accepted(); event.accepted = true; }
+
         onAccepted: field.accepted(input.text)
     }
 

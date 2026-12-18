@@ -1,119 +1,15 @@
 {
   "date": "2026-12-18",
   "title": {
-    "ru": "rosa 3.00.5 · большая чистка багов",
-    "en": "rosa 3.00.5 · big bug sweep"
+    "ru": "rosa 3.00.6 · ещё одна чистка багов",
+    "en": "rosa 3.00.6 · another bug sweep"
   },
   "items": [
-    {
-      "g": "󰃢",
-      "ru": "Проверили весь шелл, все 270 файлов. Исправлений: 21.",
-      "en": "We went through the whole shell, all 270 files. 21 fixes."
-    },
-    {
-      "g": "󰔛",
-      "ru": "Остров: если один таймер уже звенит, а второй ещё идёт, вода и песок больше не уходят в ноль. Они показывают таймер, который идёт.",
-      "en": "Island: when one timer rings and another is still running, the water and sand no longer drain to empty. They follow the running timer."
-    },
-    {
-      "g": "󰍩",
-      "ru": "Остров: ответ на уведомление больше не стирается, если в это время пришло новое. Новое встаёт в стопку, черновик остаётся.",
-      "en": "Island: a notification reply you are typing is no longer wiped when another notification arrives. The new one joins the stack and your draft stays."
-    },
-    {
-      "g": "󰌾",
-      "ru": "Экран блокировки: после неверного пароля можно сразу печатать снова, без клика мышкой.",
-      "en": "Lock screen: after a wrong password you can type again right away, without a mouse click."
-    },
-    {
-      "g": "󱎫",
-      "ru": "Таймеры: клик по пустому месту внутри карточки больше не закрывает панель.",
-      "en": "Timers: clicking empty space inside the card no longer closes the panel."
-    },
-    {
-      "g": "󰂚",
-      "ru": "Колода уведомлений: если нажать стрелку сразу после удаления, удалялось соседнее уведомление. Теперь удаляется то, которое вы выбрали.",
-      "en": "Notification deck: pressing an arrow right after a delete used to remove the neighbouring notification. Now it removes the one you picked."
-    },
-    {
-      "g": "󰖩",
-      "ru": "Wi-Fi: подключение к сети в первые секунды после открытия панели больше не теряется молча. Раньше его съедал фоновый поиск сетей.",
-      "en": "Wi-Fi: connecting in the first seconds after opening the panel is no longer silently dropped by the background scan."
-    },
-    {
-      "g": "󰍛",
-      "ru": "Процессы: если зажать Enter на «убить» и закрыть панель, процесс больше не убивается после закрытия.",
-      "en": "Processes: if you hold Enter on kill and close the panel, the process is no longer killed after the panel is gone."
-    },
-    {
-      "g": "󰐪",
-      "ru": "Печать: Enter больше не отправляет документ на принтер, который выключен, офлайн или с ошибкой. Кнопка уже была серой, а Enter всё равно работал.",
-      "en": "Printing: Enter no longer sends a job to a printer that is stopped, offline or faulty. The button was already greyed out, but Enter still worked."
-    },
-    {
-      "g": "󰉋",
-      "ru": "Проводник: файлы с # или % в имени теперь правильно вставляются в другие приложения после копирования.",
-      "en": "Explorer: files with # or % in the name now paste correctly into other apps after copying."
-    },
-    {
-      "g": "󰉋",
-      "ru": "Проводник: папку, которую начали перетаскивать и отпустили, снова можно использовать как цель для перетаскивания.",
-      "en": "Explorer: a folder you started dragging and then released works as a drop target again."
-    },
-    {
-      "g": "󰅌",
-      "ru": "Буфер обмена: Enter при пустом результате поиска больше не прячет карточку до переоткрытия.",
-      "en": "Clipboard: pressing Enter when the search has no matches no longer hides the card until you reopen it."
-    },
-    {
-      "g": "󰎈",
-      "ru": "Рабочий стол: визуализатор в видах mirror, dots, line, grid, flame и tape больше не стоит на нуле, музыка снова двигает полоски.",
-      "en": "Desktop: the visualizer in mirror, dots, line, grid, flame and tape modes no longer sits flat. Music moves it again."
-    },
-    {
-      "g": "󰖐",
-      "ru": "Рабочий стол: погода без сети больше не показывает «0°», «0%» или «NaN°». Вместо этого стоит прочерк.",
-      "en": "Desktop: offline weather no longer shows \"0°\", \"0%\" or \"NaN°\". You get a dash instead."
-    },
-    {
-      "g": "󰎚",
-      "ru": "Рабочий стол: заметки с символами вроде <b> или & показываются так, как написаны.",
-      "en": "Desktop: notes with characters like <b> or & show exactly as typed."
-    },
-    {
-      "g": "󰓅",
-      "ru": "Рабочий стол: виджеты нагрузки и сети больше не тратят процессор, пока рабочий стол скрыт игрой.",
-      "en": "Desktop: the usage and network widgets no longer use CPU while a game hides the desktop."
-    },
-    {
-      "g": "󰍹",
-      "ru": "Рабочий стол: виджет, сохранённый за краем экрана (например, после смены монитора), возвращается в видимую область.",
-      "en": "Desktop: a widget saved off-screen (for example after a monitor change) comes back into view."
-    },
-    {
-      "g": "󰊴",
-      "ru": "Игры: если держать стрелку и выйти по Esc, ракетка в понге больше не едет сама после повторного открытия.",
-      "en": "Games: if you hold an arrow and press Esc, the pong paddle no longer drifts on its own when you reopen the game."
-    },
-    {
-      "g": "󰊴",
-      "ru": "Игры: то же исправление в paint и в песке. Игрок не бежит сам, фигуры не падают ускоренно.",
-      "en": "Games: the same fix in paint and sand. The player no longer runs by itself and pieces no longer fall fast."
-    },
-    {
-      "g": "󰌌",
-      "ru": "Клавиатура Aula: если система отдаёт заряд с ошибкой, панель больше не показывает 0% и не присылает уведомление о разряде.",
-      "en": "Aula keyboard: a bad battery reading no longer shows 0% or triggers a low-battery warning."
-    },
-    {
-      "g": "󰖕",
-      "ru": "Погода: если в ответе сервера не хватает поля, на экране больше не появляется NaN, остаётся прошлое значение.",
-      "en": "Weather: if the server reply is missing a field, NaN no longer appears on screen and the last value stays."
-    },
-    {
-      "g": "󰒓",
-      "ru": "Слайдеры: ползунок с нулевым шагом больше не ломает значение.",
-      "en": "Sliders: a slider with a zero step no longer breaks its value."
-    }
+    {"g": "󱎫", "ru": "Лаунчер, печать, настройки клавиатуры Aula, сеть и конструктор панели: клик по пустому месту внутри карточки больше не закрывает панель.", "en": "Launcher, printing, Aula keyboard, network and the bar builder: clicking empty space inside the card no longer closes the panel."},
+    {"g": "󰔛", "ru": "Таймер: Enter в поле «для чего» запускал два таймера сразу. Теперь один. На вкладках звука и секундомера Enter больше не запускает невидимый отсчёт.", "en": "Timer: Enter in the label field used to start two timers at once. Now it starts one. On the sound and stopwatch tabs Enter no longer starts a hidden countdown."},
+    {"g": "󰍛", "ru": "Остров: значок нагрузки «sys» залипал и не уходил, пока не выключишь его в настройках. Теперь он гаснет, когда нагрузка и температура спадают.", "en": "Island: the \"sys\" load alert used to stick and stay until you turned it off in settings. Now it clears when load and temperature drop."},
+    {"g": "󰍹", "ru": "Дисплеи: текущую частоту и масштаб теперь всегда видно среди вариантов. Раньше при большом списке (например 200% на 4K) выбранное значение пропадало.", "en": "Displays: the current refresh rate and scale now always show among the options. With a long list (for example 200% on 4K) the selected value used to disappear."},
+    {"g": "󰃭", "ru": "Календарь: если у прогноза нет максимума или температуры, вместо «undefined°» ничего не пишется.", "en": "Calendar: when the forecast has no max or temperature, nothing is shown instead of \"undefined°\"."},
+    {"g": "󰖩", "ru": "Wi-Fi: Enter с пустым паролем больше не пытается подключиться.", "en": "Wi-Fi: Enter with an empty password no longer tries to connect."}
   ]
 }

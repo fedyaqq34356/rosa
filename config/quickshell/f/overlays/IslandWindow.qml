@@ -866,6 +866,7 @@ PanelWindow {
     SequentialAnimation {
         running: win.asleep && win.visible
         loops: Animation.Infinite
+        alwaysRunToEnd: true
         paused: running && Stage.gaming
         onStopped: win.breath = 0
         NumberAnimation {

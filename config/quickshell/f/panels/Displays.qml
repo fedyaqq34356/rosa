@@ -142,7 +142,10 @@ Scope {
             out.push(x.hz);
         }
         out.sort((a, b) => +b - +a);
-        return out.slice(0, 5);
+        const top = out.slice(0, 5);
+        if (!top.some(h => Math.round(+h) === Math.round(+m.hz)))
+            top.push(m.hz);
+        return top;
     }
 
     readonly property var scales: {
@@ -157,7 +160,11 @@ Scope {
         }
         if (!out.some(s => Math.abs(s - m.scale) < 1e-4))
             out.push(m.scale);
-        return out.sort((a, b) => a - b).slice(0, 6);
+        out.sort((a, b) => a - b);
+        let kept = out.slice(0, 6);
+        if (!kept.some(s => Math.abs(s - m.scale) < 1e-4))
+            kept.push(m.scale);
+        return kept;
     }
 
     function pickRes(r) {

@@ -285,6 +285,12 @@ Scope {
                 height: header.height + stage.height + caption.height + footer.height + 56
                 radius: Shape.modal
 
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
+                    acceptedButtons: Qt.AllButtons
+                }
+
                 gradient: Gradient {
                     GradientStop { position: 0.0
                         color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.96) }
@@ -931,7 +937,7 @@ Scope {
     }
 
     function submitPassword() {
-        if (root.pendingSsid === "") return;
+        if (root.pendingSsid === "" || password.text === "") return;
         Network.connect(root.pendingSsid, password.text);
         root.pendingSsid = "";
         password.text = "";

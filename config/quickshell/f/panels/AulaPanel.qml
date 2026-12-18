@@ -303,6 +303,12 @@ Scope {
                 height: controls.y + controls.height + 30 + footer.height + 18
                 radius: Shape.modal
 
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
+                    acceptedButtons: Qt.AllButtons
+                }
+
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: Colors.alpha(Colors.bgAlt, 0.96) }
                     GradientStop { position: 0.45; color: Colors.alpha(Colors.bg, 0.985) }
