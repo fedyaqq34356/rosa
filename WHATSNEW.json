@@ -1,15 +1,10 @@
 {
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "title": {
-    "ru": "rosa 3.00.6 · ещё одна чистка багов",
-    "en": "rosa 3.00.6 · another bug sweep"
+    "ru": "rosa 3.00.7 · звук без треска",
+    "en": "rosa 3.00.7 · no more audio crackle"
   },
   "items": [
-    {"g": "󱎫", "ru": "Лаунчер, печать, настройки клавиатуры Aula, сеть и конструктор панели: клик по пустому месту внутри карточки больше не закрывает панель.", "en": "Launcher, printing, Aula keyboard, network and the bar builder: clicking empty space inside the card no longer closes the panel."},
-    {"g": "󰔛", "ru": "Таймер: Enter в поле «для чего» запускал два таймера сразу. Теперь один. На вкладках звука и секундомера Enter больше не запускает невидимый отсчёт.", "en": "Timer: Enter in the label field used to start two timers at once. Now it starts one. On the sound and stopwatch tabs Enter no longer starts a hidden countdown."},
-    {"g": "󰍛", "ru": "Остров: значок нагрузки «sys» залипал и не уходил, пока не выключишь его в настройках. Теперь он гаснет, когда нагрузка и температура спадают.", "en": "Island: the \"sys\" load alert used to stick and stay until you turned it off in settings. Now it clears when load and temperature drop."},
-    {"g": "󰍹", "ru": "Дисплеи: текущую частоту и масштаб теперь всегда видно среди вариантов. Раньше при большом списке (например 200% на 4K) выбранное значение пропадало.", "en": "Displays: the current refresh rate and scale now always show among the options. With a long list (for example 200% on 4K) the selected value used to disappear."},
-    {"g": "󰃭", "ru": "Календарь: если у прогноза нет максимума или температуры, вместо «undefined°» ничего не пишется.", "en": "Calendar: when the forecast has no max or temperature, nothing is shown instead of \"undefined°\"."},
-    {"g": "󰖩", "ru": "Wi-Fi: Enter с пустым паролем больше не пытается подключиться.", "en": "Wi-Fi: Enter with an empty password no longer tries to connect."}
+    {"g": "󰓃", "ru": "Звук трещал и шумел при загруженном процессоре: PipeWire работал без приоритета реального времени. Установщик теперь выдаёт группе audio лимиты RT и добавляет тебя в неё. Нужен повторный вход в систему.", "en": "Audio crackled and hissed under CPU load because PipeWire ran without realtime priority. The installer now gives the audio group realtime limits and adds you to it. Log in again to apply."}
   ]
 }
