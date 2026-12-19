@@ -46,6 +46,7 @@ MANIFEST = [
     (".config/wireplumber", "config/wireplumber"),
     (".local/share/wireplumber/scripts", "home/.local/share/wireplumber/scripts"),
     ("Projects/f-sddm", "extras/sddm"),
+    ("Projects/Anti-School-Micro/camera", "extras/cam-crush"),
     ("Projects/islandd/Cargo.toml", "src/islandd/Cargo.toml"),
     ("Projects/islandd/Cargo.lock", "src/islandd/Cargo.lock"),
     ("Projects/islandd/src", "src/islandd/src"),
@@ -118,7 +119,7 @@ SKIP_PREFIXES = (
     ".config/rofi/scripts",
     ".config/rofi/images",
 )
-SKIP_SUFFIXES = {".log", ".bak", ".swp", ".pyc", ".png", ".jpg", ".jpeg"}
+SKIP_SUFFIXES = {".pid", ".log", ".bak", ".swp", ".pyc", ".png", ".jpg", ".jpeg"}
 SKIP_EXACT = {
     "colors.conf", "lock-colors.conf", "current-wallpaper", "hyprpaper.conf",
     "monitors.conf",
