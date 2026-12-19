@@ -534,6 +534,19 @@ configure_gamemode() {
     ok "gamemode: performance governor and GPU level high while a game runs (card$card)"
 }
 
+configure_audio_rt() {
+    local dst=/etc/security/limits.d/25-audio-rt.conf
+    getent group audio >/dev/null || return 0
+    if [[ ! -f "$dst" ]]; then
+        log "realtime limits for the audio group (no crackle under CPU load)"
+        run sudo install -m 644 "$SRC_DIR/extras/audio/25-audio-rt.conf" "$dst"
+    fi
+    if ! id -nG "$USER" | tr ' ' '\n' | grep -qx audio; then
+        run sudo usermod -aG audio "$USER" && ok "added to audio group"
+    fi
+    ok "audio realtime limits set (log in again to apply)"
+}
+
 configure_zram() {
     ((HAS_BATTERY)) && return 0
     ((IS_ARTIX)) || { configure_zram_systemd; return 0; }
@@ -826,6 +839,7 @@ run_migrations
 ((SKIP_PACKAGES)) || configure_kms
 ((SKIP_PACKAGES)) || configure_cmdline
 ((SKIP_PACKAGES)) || configure_zram
+((SKIP_PACKAGES)) || configure_audio_rt
 ((SKIP_PACKAGES)) || configure_lact
 configure_gamemode
 ((SKIP_PACKAGES)) || install_printer
