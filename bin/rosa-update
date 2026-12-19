@@ -137,6 +137,22 @@ cmd_check() {
     fi
 }
 
+cmd_peek() {
+    local up remote local_sha
+    up=$(git -C "$SRC" rev-parse --abbrev-ref '@{u}' 2>/dev/null) || { printf '{"new":false}\n'; return; }
+    local_sha=$(git -C "$SRC" rev-parse '@{u}' 2>/dev/null)
+    if [[ -e "$STATE/update.lock" ]] && ! flock -n "$STATE/update.lock" true 2>/dev/null; then
+        printf '{"new":false}\n'
+        return
+    fi
+    remote=$(timeout 15 git -C "$SRC" ls-remote "${up%%/*}" "refs/heads/${up#*/}" 2>/dev/null | cut -f1)
+    if [[ -n "$remote" && "$remote" != "$local_sha" ]]; then
+        printf '{"new":true,"sha":"%s"}\n' "$remote"
+    else
+        printf '{"new":false}\n'
+    fi
+}
+
 cmd_info() {
     local ok=1 shellfix=false err=null to='null' from items
     shell_broken && shellfix=true
@@ -664,6 +680,7 @@ usage() {
     cat <<USAGE
 usage: rosa-update                 open the update window (terminal without Wayland)
        rosa-update --check         one JSON line for the bar button
+       rosa-update --peek          cheap: is there a new commit on GitHub
        rosa-update info            JSON: what the next update brings, what a rollback returns
        rosa-update run [--json]    install the next update: check, snapshot, install, verify
        rosa-update rollback        return the files and the source to the last snapshot
@@ -691,6 +708,7 @@ fi
 
 case "${1:-}" in
 --check) cmd_check ;;
+--peek) cmd_peek ;;
 info) cmd_info ;;
 run)
     [[ -n "${ROSA_UPDATE_COPY:-}" ]] || { ((JSON)) && exec 1>&3; reexec_copy "$@" $( ((JSON)) && echo --json) $( ((FORCE)) && echo --force); }

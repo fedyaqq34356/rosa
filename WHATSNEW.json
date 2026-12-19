@@ -1,11 +1,10 @@
 {
   "date": "2026-12-19",
   "title": {
-    "ru": "rosa 3.00.11 · quickshell больше не падает при смене монитора",
-    "en": "rosa 3.00.11 · quickshell no longer crashes when a monitor changes"
+    "ru": "rosa 3.00.12 · обновления приходят почти сразу",
+    "en": "rosa 3.00.12 · updates show up almost right away"
   },
   "items": [
-    {"g": "󰍹", "ru": "Quickshell мог упасть, когда монитор переподключался или просыпался (часто бывает на NVIDIA). Виноваты были анимированные цифры часов на острове и экране блокировки, теперь они переживают смену экрана.", "en": "Quickshell could crash when a monitor reconnected or woke up (common on NVIDIA). The animated clock digits on the island and lock screen caused it; they now survive a screen change."},
-    {"g": "󰏓", "ru": "Магазин остаётся на том мониторе, где его открыли, и не прыгает за фокусом. Переезд 3D-витрины на другой экран тоже ронял quickshell.", "en": "The store stays on the monitor it was opened on instead of following focus. Moving the 3D shelf to another screen could also crash quickshell."}
+    {"g": "󰚰", "ru": "Раньше rosa проверяла обновления раз в полчаса, и новая версия могла прийти с большой задержкой. Теперь раз в минуту идёт короткий запрос к GitHub, и кнопка обновления появляется примерно через минуту после выхода версии. После сна тоже.", "en": "rosa used to check for updates every half hour, so a new version could take a while to show up. Now it sends a short request to GitHub every minute, and the update button appears about a minute after a release. After sleep too."}
   ]
 }

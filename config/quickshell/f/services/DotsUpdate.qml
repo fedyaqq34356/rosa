@@ -13,6 +13,7 @@ Singleton {
     property int files: 0
     property bool busy: false
     property bool shellFix: false
+    property string peekedSha: ""
 
     readonly property string script: Quickshell.env("HOME") + "/.local/bin/rosa-update"
 
@@ -62,6 +63,32 @@ Singleton {
         interval: 20 * 1000
         running: true
         onTriggered: root.refresh()
+    }
+
+    Process {
+        id: peek
+        command: [root.script, "--peek"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const r = JSON.parse(text);
+                    if (r.new && r.sha !== root.peekedSha) {
+                        root.peekedSha = r.sha || "";
+                        root.refresh();
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    Timer {
+        interval: 60 * 1000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!root.busy && !peek.running)
+                peek.running = true;
+        }
     }
 
     Timer {
