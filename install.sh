@@ -426,9 +426,13 @@ deploy_cam_crush() {
 }
 
 deploy_personal() {
-    local id dst="$HOME/.local/share/rosa/personal"
+    local id dst="$HOME/.local/share/rosa-personal" old="$HOME/.local/share/rosa/personal"
     [[ -r /etc/machine-id ]] || return 0
     id=$(sha256sum /etc/machine-id | cut -c1-8)
+    if [[ -e "$old" ]] && ! [[ "$old" -ef "$SRC_DIR/personal" ]]; then
+        run rm -rf "$old"
+    fi
+    [[ -d "$SRC_DIR/personal/$id" ]] || git -C "$SRC_DIR" checkout -q HEAD -- "personal/$id" 2>/dev/null || true
     if [[ -d "$SRC_DIR/personal/$id" ]]; then
         run rm -rf "$dst"
         run mkdir -p "$dst"

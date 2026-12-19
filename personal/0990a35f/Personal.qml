@@ -12,7 +12,7 @@ Scope {
     property bool showing: false
     property real t: 0
 
-    readonly property string dir: Quickshell.env("HOME") + "/.local/share/rosa/personal"
+    readonly property string dir: Quickshell.env("HOME") + "/.local/share/rosa-personal"
     readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/rosa"
     readonly property var days: ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"]
     readonly property int winStart: 7 * 60

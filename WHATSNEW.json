@@ -1,12 +1,10 @@
 {
   "date": "2026-12-19",
   "title": {
-    "ru": "rosa 3.00.13 · текст больше не обрезается",
-    "en": "rosa 3.00.13 · text no longer gets cut off"
+    "ru": "rosa 3.00.14 · обновление снова ставится",
+    "en": "rosa 3.00.14 · updates install again"
   },
   "items": [
-    {"g": "󰗊", "ru": "Длинный заголовок в карточке новостей переносится на вторую строку, а описание показывается целиком. Карточка сама подстраивает высоту.", "en": "A long title in the news card wraps to a second line and the description shows in full. The card adjusts its height."},
-    {"g": "󰚰", "ru": "В окне обновления заголовок больше не обрезается: номер версии сверху, а что нового в ней, строкой ниже.", "en": "The update window title no longer gets cut off: the version on top, and what it brings on the line below."},
-    {"g": "󰃤", "ru": "Мелкие исправления стабильности.", "en": "Small stability fixes."}
+    {"g": "󰚰", "ru": "Обновление до 3.00.13 могло остановиться на шаге «раскладываю файлы» с ошибкой cp. Теперь оно проходит, а если прошлая попытка что-то удалила, нужные файлы вернутся сами.", "en": "The update to 3.00.13 could stop at the file copy step with a cp error. It now goes through, and anything the failed attempt removed comes back on its own."}
   ]
 }

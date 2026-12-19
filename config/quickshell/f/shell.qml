@@ -56,7 +56,7 @@ ShellRoot {
     Notifications {}
     FullscreenFlash {}
     FileView {
-        path: Quickshell.env("HOME") + "/.local/share/rosa/personal/Personal.qml"
+        path: Quickshell.env("HOME") + "/.local/share/rosa-personal/Personal.qml"
         printErrors: false
         watchChanges: false
         onLoaded: {
