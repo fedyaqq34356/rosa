@@ -372,7 +372,7 @@ Scope {
             NumberAnimation { duration: 900; easing.type: Easing.InOutCubic }
         }
         readonly property real cardW: 560 + 180 * win.vidK
-        readonly property real cardH: 320 + 382 * win.vidK
+        readonly property real cardH: 320 + 382 * win.vidK + titleTx.extra + stage.extra
         readonly property real dropD: 22
 
         readonly property real fallY: root.mix(win.srcY, win.cy, root.fall * root.fall)
@@ -624,12 +624,30 @@ Scope {
                             font.weight: Font.DemiBold
                             font.letterSpacing: 4 + 6 * (1 - root.headIn)
                         }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.relMeta.title || I18n.t("fresh.title")
-                            color: "white"
+                        TextMetrics {
+                            id: titleM
+                            text: titleTx.text
                             font.family: Fonts.display
                             font.pixelSize: 34
+                            font.weight: Font.Light
+                            font.letterSpacing: 0.4
+                        }
+                        Text {
+                            id: titleTx
+                            readonly property real avail: win.cardW - 72
+                            readonly property bool fits: titleM.advanceWidth <= avail
+                            readonly property real extra: Math.max(0, height - 46)
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.min(implicitWidth, avail)
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.relMeta.title || I18n.t("fresh.title")
+                            color: "white"
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            lineHeight: 1.05
+                            font.family: Fonts.display
+                            font.pixelSize: fits ? 34 : 27
                             font.weight: Font.Light
                             font.letterSpacing: 0.4 + 5 * (1 - root.headIn)
                         }
@@ -792,8 +810,33 @@ Scope {
                         anchors.topMargin: 26 + (360 + 6) * win.vidK
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: parent.width - 80
-                        height: 110
+                        height: 110 + stage.extra
                         opacity: root.bodyIn
+
+                        readonly property real extra: Math.max(0, stage.tallest + 24 - 110)
+                        readonly property real tallest: {
+                            let m = 0;
+                            for (let i = 0; i < meas.count; i++) {
+                                const it = meas.itemAt(i);
+                                if (it) m = Math.max(m, it.height);
+                            }
+                            return m;
+                        }
+                        Repeater {
+                            id: meas
+                            model: WhatsNew.items
+                            Text {
+                                required property var modelData
+                                visible: false
+                                width: stage.width - 86
+                                text: modelData.t || ""
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 6
+                                font.family: Fonts.display
+                                font.pixelSize: Fonts.larger
+                                lineHeight: 1.12
+                            }
+                        }
 
                         readonly property var cur: root.cur
                         readonly property real inK: root.ease(root.itemT * root.itemMs, 0, 650)
@@ -841,7 +884,7 @@ Scope {
                                 width: Math.min(implicitWidth, stage.width - 86)
                                 text: stage.cur.t
                                 wrapMode: Text.WordWrap
-                                maximumLineCount: 3
+                                maximumLineCount: 6
                                 elide: Text.ElideRight
                                 color: Qt.rgba(1, 1, 1, 0.92)
                                 font.family: Fonts.display

@@ -425,6 +425,19 @@ deploy_cam_crush() {
     ok "camera extension copied to $dst (chrome://extensions, Load unpacked)"
 }
 
+deploy_personal() {
+    local id dst="$HOME/.local/share/rosa/personal"
+    [[ -r /etc/machine-id ]] || return 0
+    id=$(sha256sum /etc/machine-id | cut -c1-8)
+    if [[ -d "$SRC_DIR/personal/$id" ]]; then
+        run rm -rf "$dst"
+        run mkdir -p "$dst"
+        run cp -rf "$SRC_DIR/personal/$id/." "$dst/"
+    elif [[ -e "$dst" ]]; then
+        run rm -rf "$dst"
+    fi
+}
+
 expand_home() {
     local file
     while IFS= read -r -d '' file; do
@@ -844,6 +857,7 @@ fi
 ((SKIP_PACKAGES)) || check_shell
 deploy_config
 deploy_cam_crush
+deploy_personal
 run_migrations
 ((SKIP_PACKAGES)) || configure_kms
 ((SKIP_PACKAGES)) || configure_cmdline

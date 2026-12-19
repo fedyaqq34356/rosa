@@ -55,6 +55,15 @@ ShellRoot {
     Osd {}
     Notifications {}
     FullscreenFlash {}
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/share/rosa/personal/Personal.qml"
+        printErrors: false
+        watchChanges: false
+        onLoaded: {
+            const c = Qt.createComponent("file://" + path);
+            if (c.status === Component.Ready) c.createObject(root);
+        }
+    }
     RecordingBadge {}
 
     LazyLoader { id: launcherL; loading: true; Launcher {} }

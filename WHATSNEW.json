@@ -1,10 +1,12 @@
 {
   "date": "2026-12-19",
   "title": {
-    "ru": "rosa 3.00.12 · обновления приходят почти сразу",
-    "en": "rosa 3.00.12 · updates show up almost right away"
+    "ru": "rosa 3.00.13 · текст больше не обрезается",
+    "en": "rosa 3.00.13 · text no longer gets cut off"
   },
   "items": [
-    {"g": "󰚰", "ru": "Раньше rosa проверяла обновления раз в полчаса, и новая версия могла прийти с большой задержкой. Теперь раз в минуту идёт короткий запрос к GitHub, и кнопка обновления появляется примерно через минуту после выхода версии. После сна тоже.", "en": "rosa used to check for updates every half hour, so a new version could take a while to show up. Now it sends a short request to GitHub every minute, and the update button appears about a minute after a release. After sleep too."}
+    {"g": "󰗊", "ru": "Длинный заголовок в карточке новостей переносится на вторую строку, а описание показывается целиком. Карточка сама подстраивает высоту.", "en": "A long title in the news card wraps to a second line and the description shows in full. The card adjusts its height."},
+    {"g": "󰚰", "ru": "В окне обновления заголовок больше не обрезается: номер версии сверху, а что нового в ней, строкой ниже.", "en": "The update window title no longer gets cut off: the version on top, and what it brings on the line below."},
+    {"g": "󰃤", "ru": "Мелкие исправления стабильности.", "en": "Small stability fixes."}
   ]
 }

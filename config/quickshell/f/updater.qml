@@ -84,6 +84,16 @@ ShellRoot {
         const s = root.ru ? (t.ru || t.en || "") : (t.en || t.ru || "");
         return s;
     }
+    function headTitle(t) {
+        const s = root.title(t);
+        const i = s.indexOf(" · ");
+        return i > 0 ? s.slice(0, i) : s;
+    }
+    function tagline(t) {
+        const s = root.title(t);
+        const i = s.indexOf(" · ");
+        return i > 0 ? s.slice(i + 3) : "";
+    }
     function shortVer(t) {
         const s = root.title(t);
         const m = s.match(/[0-9]+(\.[0-9]+)*/);
@@ -106,15 +116,15 @@ ShellRoot {
         case "checking": return root.tr("Смотрю, что нового", "Looking for news");
         case "ready": return root.info && root.info.shell && !root.info.to
                             ? root.tr("Оболочку нужно починить", "The shell needs a fix")
-                            : root.tr("Вышла ", "Here comes ") + root.title(root.info && root.info.to ? root.info.to.title : null);
+                            : root.tr("Вышла ", "Here comes ") + root.headTitle(root.info && root.info.to ? root.info.to.title : null);
         case "latest": return root.tr("Всё свежее", "All fresh");
         case "skipped": return root.tr("Обновление отложено", "Update on hold");
         case "offline": return root.tr("Не достучаться до GitHub", "GitHub is out of reach");
-        case "running": return root.tr("Ставлю ", "Installing ") + (root.info && root.info.to ? root.title(root.info.to.title) : "rosa");
-        case "done": return root.title(root.info && root.info.to ? root.info.to.title : null) + root.tr(" уже с тобой", " is here");
+        case "running": return root.tr("Ставлю ", "Installing ") + (root.info && root.info.to ? root.headTitle(root.info.to.title) : "rosa");
+        case "done": return root.headTitle(root.info && root.info.to ? root.info.to.title : null) + root.tr(" уже с тобой", " is here");
         case "fail": return root.tr("Обновление споткнулось", "The update stumbled");
         case "rolling": return root.tr("Возвращаю как было", "Turning back time");
-        case "rolled": return root.tr("Вернул ", "Back to ") + root.title(root.info && root.info.rollback ? root.info.rollback.title : (root.info ? root.info.from.title : null));
+        case "rolled": return root.tr("Вернул ", "Back to ") + root.headTitle(root.info && root.info.rollback ? root.info.rollback.title : (root.info ? root.info.from.title : null));
         case "busy": return root.tr("Обновление уже идёт", "Already updating");
         }
         return "";
@@ -126,7 +136,8 @@ ShellRoot {
         case "checking": return root.tr("пара секунд", "a couple of seconds");
         case "ready":
             if (!i || !i.to) return root.tr("Qt обновился, а оболочка собрана под старый: пересоберу её", "Qt moved on and the shell was built for the old one: I'll rebuild it");
-            return i.files + " " + root.tr(root.plural(i.files, "файл", "файла", "файлов"), i.files === 1 ? "file" : "files")
+            return (root.tagline(i.to.title) ? root.tagline(i.to.title) + "  ·  " : "")
+                   + i.files + " " + root.tr(root.plural(i.files, "файл", "файла", "файлов"), i.files === 1 ? "file" : "files")
                    + "  ·  " + root.human(i.bytes)
                    + (i.later > 0 ? "  ·  " + root.tr("дальше ещё " + i.later, i.later + " more after it") : "");
         case "latest": return root.tr("у тебя ", "you run ") + root.title(i ? i.from.title : null);
@@ -626,6 +637,8 @@ ShellRoot {
                         font.pixelSize: 25
                         font.weight: Font.DemiBold
                         font.letterSpacing: -0.3
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 18
                         elide: Text.ElideRight
                     }
 
