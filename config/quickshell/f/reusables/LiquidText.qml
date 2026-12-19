@@ -123,14 +123,17 @@ Row {
                 blur: cell.wave
             }
 
+            ShaderEffectSource { id: texA; sourceItem: blurA; hideSource: true; live: true; visible: false; width: 1; height: 1 }
+            ShaderEffectSource { id: texB; sourceItem: blurB; hideSource: true; live: true; visible: false; width: 1; height: 1 }
+
             ShaderEffect {
                 x: box.x
                 y: box.y
                 width: box.width
                 height: box.height
                 visible: cell.moving
-                property variant srcA: ShaderEffectSource { sourceItem: blurA; hideSource: true; live: true }
-                property variant srcB: ShaderEffectSource { sourceItem: blurB; hideSource: true; live: true }
+                property variant srcA: texA
+                property variant srcB: texB
                 property real t: cell.t
                 property color color: root.color
                 fragmentShader: Qt.resolvedUrl("../design/shaders/liquidtext2.frag.qsb")

@@ -14,6 +14,8 @@ Scope {
 
     property bool shown: false
     property var screenOverride: null
+    property var pinScreen: null
+    readonly property var winScreen: root.screenOverride || root.pinScreen || Focus.screen
 
     property var catalog: []
     property var results: []
@@ -452,6 +454,8 @@ Scope {
     onShownChanged: {
         Sfx.panel(root.shown);
         if (root.shown) {
+            if (!closeDelay.running)
+                root.pinScreen = root.screenOverride || Focus.screen;
             closeDelay.stop();
             root.query = "";
             lister.running = true;
@@ -472,7 +476,7 @@ Scope {
                 WlrLayershell.namespace: "qs-store"
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.keyboardFocus: root.screenOverride ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
-                screen: root.screenOverride || Focus.screen
+                screen: root.winScreen
 
                 anchors {
                     top: true
@@ -614,7 +618,7 @@ Scope {
                     id: drip
                     anchors.fill: parent
                     open: root.shown
-                    readonly property var scr: root.screenOverride || Focus.screen
+                    readonly property var scr: root.winScreen
                     cardW: drip.scr ? drip.scr.width : 1920
                     cardH: (drip.scr ? drip.scr.height : 1080) - (drip.isle ? IslandBus.isleY + drip.pillH + drip.gap + 6 : 47 + drip.gap)
                     response: 0.42
