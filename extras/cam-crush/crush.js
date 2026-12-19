@@ -64,7 +64,7 @@
         },
       }))
       .pipeTo(gen.writable)
-      .catch(() => {});
+      .catch(() => src.stop());
 
     const stop = gen.stop.bind(gen);
     gen.stop = () => {

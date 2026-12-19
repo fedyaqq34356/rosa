@@ -131,8 +131,8 @@ Scope {
 
     readonly property real sysLoad: Math.max(0, Sys.cpu, Sys.gpu)
     readonly property real sysHeat: Math.max(0, Sys.temp, Sys.gputemp)
-    readonly property bool sysOver: root.sysLoad > 85 || root.sysHeat > 85
-    readonly property bool sysUnder: root.sysLoad < 70 && root.sysHeat < 75
+    readonly property bool sysOver: root.sysLoad > 0.85 || root.sysHeat > 0.85
+    readonly property bool sysUnder: root.sysLoad < 0.7 && root.sysHeat < 0.75
     property bool sysHot: false
 
     Timer {

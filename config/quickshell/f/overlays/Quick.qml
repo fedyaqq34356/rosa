@@ -221,9 +221,9 @@ Scope {
                 IconButton {
                     glyph: "󰍛"
                     tip: Sys.cpu >= 0
-                        ? "cpu " + Math.round(Sys.cpu) + "%  ram " + Math.round(Sys.mem) + "%"
+                        ? "cpu " + Math.round(Sys.cpu * 100) + "%  ram " + Math.round(Sys.mem * 100) + "%"
                         : I18n.t("quick.load")
-                    tint: Sys.cpu > 85 ? Colors.bad : Colors.good
+                    tint: Sys.cpu > 0.85 ? Colors.bad : Colors.good
                     onActivated: Sfx.usage()
 
                     Component.onCompleted: Sys.acquire()

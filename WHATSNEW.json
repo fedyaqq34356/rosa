@@ -1,11 +1,12 @@
 {
   "date": "2026-12-19",
   "title": {
-    "ru": "rosa 3.00.9 · буст для любого микрофона",
-    "en": "rosa 3.00.9 · boost for any microphone"
+    "ru": "rosa 3.00.10 · тревога нагрузки снова работает",
+    "en": "rosa 3.00.10 · load alert works again"
   },
   "items": [
-    {"g": "󰍬", "ru": "Микрофонный буст (Super+Ctrl+M) раньше работал только с одним конкретным микрофоном. Теперь он берёт тот, что выбран по умолчанию, и сам находит его громкость. Нужен пакет swh-plugins, установщик его ставит.", "en": "The microphone boost (Super+Ctrl+M) used to work with one specific microphone only. Now it takes whichever one is the default and finds its volume control itself. It needs the swh-plugins package, which the installer adds."},
-    {"g": "󰄀", "ru": "Расширение камеры Cam Crush установщик теперь копирует в ~/.local/share/rosa/cam-crush. Остаётся подключить эту папку в chrome://extensions через «Load unpacked».", "en": "The installer now copies the Cam Crush camera extension to ~/.local/share/rosa/cam-crush. You still load that folder in chrome://extensions with \"Load unpacked\"."}
+    {"g": "󰍛", "ru": "Остров снова предупреждает, когда процессор, видеокарта или температура уходят выше 85%. В 3.00.6 порог сломался, и предупреждение не появлялось вообще.", "en": "The island warns again when CPU, GPU or temperature go above 85%. The threshold broke in 3.00.6 and the warning never showed up."},
+    {"g": "󰘚", "ru": "Подсказка на кнопке нагрузки в быстрой панели показывала cpu 0% и ram 0%. Теперь там настоящие проценты, а при нагрузке выше 85% кнопка краснеет.", "en": "The load button tip in the quick panel showed cpu 0% and ram 0%. It now shows the real numbers and turns red above 85%."},
+    {"g": "󰄀", "ru": "Cam Crush выключает камеру, если обработка кадров упала с ошибкой. Раньше лампочка камеры могла остаться гореть.", "en": "Cam Crush turns the camera off if frame processing fails. Before, the camera light could stay on."}
   ]
 }
