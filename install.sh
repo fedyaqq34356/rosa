@@ -140,7 +140,7 @@ PACMAN_PKGS=(
     kitty rofi-wayland cava fastfetch yazi
     starship zoxide fzf eza bat ripgrep lazygit thunar
     brightnessctl playerctl pipewire pipewire-pulse wireplumber upower bluez bluez-utils
-    quickshell lm_sensors usb_modeswitch linux-firmware udiskie noise-suppression-for-voice
+    quickshell lm_sensors usb_modeswitch linux-firmware udiskie noise-suppression-for-voice swh-plugins
     cliphist wl-clipboard grim slurp satty hyprpicker ffmpeg imagemagick jq python rust
     git pciutils mesa vulkan-icd-loader mpv yt-dlp python-dbus python-gobject
     waybar fuzzel mako networkmanager foot nnn udisks2 xwayland-satellite socat
@@ -415,6 +415,14 @@ deploy_pulse() {
     done < <(find "$src" -type f -print0)
     ((removed)) && ok "removed the Pulse Elite headset profile (not paired here)"
     return 0
+}
+
+deploy_cam_crush() {
+    local src="$SRC_DIR/extras/cam-crush" dst="$HOME/.local/share/rosa/cam-crush"
+    [[ -d "$src" ]] || return 0
+    run mkdir -p "$dst"
+    run cp -rf "$src/." "$dst/"
+    ok "camera extension copied to $dst (chrome://extensions, Load unpacked)"
 }
 
 expand_home() {
@@ -835,6 +843,7 @@ fi
 ((SKIP_PACKAGES)) || install_packages
 ((SKIP_PACKAGES)) || check_shell
 deploy_config
+deploy_cam_crush
 run_migrations
 ((SKIP_PACKAGES)) || configure_kms
 ((SKIP_PACKAGES)) || configure_cmdline

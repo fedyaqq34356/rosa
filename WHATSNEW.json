@@ -1,11 +1,11 @@
 {
   "date": "2026-12-19",
   "title": {
-    "ru": "rosa 3.00.8 · камера в Meet",
-    "en": "rosa 3.00.8 · camera in Meet"
+    "ru": "rosa 3.00.9 · буст для любого микрофона",
+    "en": "rosa 3.00.9 · boost for any microphone"
   },
   "items": [
-    {"g": "󰄀", "ru": "Новое расширение для Chromium, Cam Crush: по Ctrl+Shift+9 камера в Google Meet становится максимально плохой. Лежит в extras/cam-crush, подключается как распакованное.", "en": "New Chromium extension, Cam Crush: Ctrl+Shift+9 makes the camera in Google Meet as bad as it gets. It lives in extras/cam-crush and loads as an unpacked extension."},
-    {"g": "󰍬", "ru": "Микрофонный буст (Super+Ctrl+M) теперь описан в руководстве.", "en": "The microphone boost (Super+Ctrl+M) is now described in the guide."}
+    {"g": "󰍬", "ru": "Микрофонный буст (Super+Ctrl+M) раньше работал только с одним конкретным микрофоном. Теперь он берёт тот, что выбран по умолчанию, и сам находит его громкость. Нужен пакет swh-plugins, установщик его ставит.", "en": "The microphone boost (Super+Ctrl+M) used to work with one specific microphone only. Now it takes whichever one is the default and finds its volume control itself. It needs the swh-plugins package, which the installer adds."},
+    {"g": "󰄀", "ru": "Расширение камеры Cam Crush установщик теперь копирует в ~/.local/share/rosa/cam-crush. Остаётся подключить эту папку в chrome://extensions через «Load unpacked».", "en": "The installer now copies the Cam Crush camera extension to ~/.local/share/rosa/cam-crush. You still load that folder in chrome://extensions with \"Load unpacked\"."}
   ]
 }

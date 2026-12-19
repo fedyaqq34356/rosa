@@ -439,8 +439,8 @@ Packages stay installed.
 | `config/hypr/cfg/` | the Lua config: `animations`, `binds`, `rules`, `look`, `startup`, `env`, the black mode |
 | `config/hypr/hyprland.conf` | hyprlang entry point, used on Hyprland older than 0.55; the installer picks one |
 | `config/hypr/config/` | hyprlang files, one per topic; the Lua config reads `env`, `monitors`, `colors`, `shape` and the mode link from here too |
-| `config/hypr/scripts/audio/` | volume, the microphone level lock, WirePlumber start, `mic-boost.sh` (Super+Ctrl+M overdrive toggle) |
-| `extras/cam-crush/` | Chromium extension that degrades the camera in Google Meet (Ctrl+Shift+9); load it unpacked |
+| `config/hypr/scripts/audio/` | volume, the microphone level lock, WirePlumber start, `mic-boost.sh` (Super+Ctrl+M overdrive toggle for the default microphone; `MIC_BOOST_SOURCE` picks another) |
+| `extras/cam-crush/` | Chromium extension that degrades the camera in Google Meet (Ctrl+Shift+9); the installer copies it to `~/.local/share/rosa/cam-crush`; load that folder unpacked in `chrome://extensions` |
 | `config/hypr/scripts/capture/` | screenshots, screen recording, image upscaling |
 | `config/hypr/scripts/clipboard/` | history store, guard, wipe, island preview |
 | `config/hypr/scripts/lock/` | the lock screen, its status lines and the idle guard |
