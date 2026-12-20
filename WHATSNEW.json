@@ -1,11 +1,10 @@
 {
   "date": "2026-12-20",
   "title": {
-    "ru": "rosa 3.00.15 · меньше падений",
-    "en": "rosa 3.00.15 · fewer crashes"
+    "ru": "rosa 3.00.16 · обновления после отката",
+    "en": "rosa 3.00.16 · updates after a rollback"
   },
   "items": [
-    {"g": "󰍹", "ru": "Quickshell больше не падает, если в Paint или Sand сменить или переподключить монитор.", "en": "Quickshell no longer crashes when you switch or replug a monitor while Paint or Sand is open."},
-    {"g": "󰀠", "ru": "Если звук будильника пропал, таймер больше не плодит сотни процессов и не грузит систему.", "en": "If the alarm sound file is missing, the timer no longer spawns hundreds of processes and bogs down the system."}
+    {"g": "󰚰", "ru": "Если релиз откатили, обновления больше не застревают на нём. Как только выйдет следующий релиз, rosa предложит его, а откаченный повторно не покажет.", "en": "After a rollback, updates no longer get stuck on the skipped release. When the next release comes out, rosa offers it and doesn't show the rolled-back one again."}
   ]
 }

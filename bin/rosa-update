@@ -63,15 +63,23 @@ human() {
 }
 
 next_release() {
-    local h
+    local h first=""
     if command -v jq >/dev/null && git -C "$SRC" merge-base --is-ancestor HEAD '@{u}' 2>/dev/null; then
         while read -r h; do
             [[ -n "$h" ]] || continue
             if git -C "$SRC" show "$h:WHATSNEW.json" 2>/dev/null | jq -e '(.items | length) > 0' >/dev/null 2>&1; then
+                if ((!FORCE)) && [[ -f "$SKIP_FILE" && "$(<"$SKIP_FILE")" == "$h" ]]; then
+                    first=${first:-$h}
+                    continue
+                fi
                 printf '%s' "$h"
                 return 0
             fi
         done < <(git -C "$SRC" log --reverse --format=%H 'HEAD..@{u}' -- WHATSNEW.json 2>/dev/null)
+        if [[ -n "$first" ]]; then
+            printf '%s' "$first"
+            return 0
+        fi
     fi
     git -C "$SRC" rev-parse '@{u}' 2>/dev/null
 }
