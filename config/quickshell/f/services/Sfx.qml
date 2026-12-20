@@ -61,7 +61,7 @@ Singleton {
     }
 
     function loopAt(path, level) {
-        if (level <= 0)
+        if (!(level > 0))
             return -1;
 
         const id = root.nextHandle++;
@@ -69,7 +69,7 @@ Singleton {
             command: ["sh", "-c",
                       "trap 'kill $CPID 2>/dev/null; exit' TERM; " +
                       "while :; do pw-play --volume=" + level.toFixed(3) +
-                      " '" + path.replace(/'/g, "'\\''") + "' & CPID=$!; wait $CPID; done"],
+                      " '" + path.replace(/'/g, "'\\''") + "' & CPID=$!; wait $CPID; sleep 0.3; done"],
             running: true
         });
         root.handles[id] = proc;

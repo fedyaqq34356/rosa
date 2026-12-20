@@ -1,10 +1,11 @@
 {
-  "date": "2026-12-19",
+  "date": "2026-12-20",
   "title": {
-    "ru": "rosa 3.00.14 · обновление снова ставится",
-    "en": "rosa 3.00.14 · updates install again"
+    "ru": "rosa 3.00.15 · меньше падений",
+    "en": "rosa 3.00.15 · fewer crashes"
   },
   "items": [
-    {"g": "󰚰", "ru": "Обновление до 3.00.13 могло остановиться на шаге «раскладываю файлы» с ошибкой cp. Теперь оно проходит, а если прошлая попытка что-то удалила, нужные файлы вернутся сами.", "en": "The update to 3.00.13 could stop at the file copy step with a cp error. It now goes through, and anything the failed attempt removed comes back on its own."}
+    {"g": "󰍹", "ru": "Quickshell больше не падает, если в Paint или Sand сменить или переподключить монитор.", "en": "Quickshell no longer crashes when you switch or replug a monitor while Paint or Sand is open."},
+    {"g": "󰀠", "ru": "Если звук будильника пропал, таймер больше не плодит сотни процессов и не грузит систему.", "en": "If the alarm sound file is missing, the timer no longer spawns hundreds of processes and bogs down the system."}
   ]
 }

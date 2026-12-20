@@ -12,13 +12,7 @@ Item {
     property var last: new Int32Array(0)
     readonly property bool ready: dg.cells.length === dg.cols * dg.rows && dg.cols * dg.rows > 0
 
-    readonly property ShaderEffectSource tex: ShaderEffectSource {
-        sourceItem: holder
-        hideSource: true
-        smooth: dg.smooth
-        live: true
-        textureSize: Qt.size(dg.cols, dg.rows)
-    }
+    readonly property alias tex: gridTex
 
     width: dg.cols
     height: dg.rows
@@ -72,5 +66,17 @@ Item {
                 }
             }
         }
+    }
+
+    ShaderEffectSource {
+        id: gridTex
+        sourceItem: holder
+        hideSource: true
+        smooth: dg.smooth
+        live: true
+        visible: false
+        width: 1
+        height: 1
+        textureSize: Qt.size(dg.cols, dg.rows)
     }
 }
