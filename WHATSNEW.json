@@ -1,10 +1,15 @@
 {
   "date": "2026-12-21",
   "title": {
-    "ru": "rosa 3.1.1 · исправление",
-    "en": "rosa 3.1.1 · fix"
+    "ru": "rosa 3.1.2 · кольцо как у Siri",
+    "en": "rosa 3.1.2 · voice ring"
   },
   "items": [
-    {"g": "󰃤", "ru": "Исправлена редкая ошибка: после обновления часть личных настроек могла не подхватиться до перезагрузки.", "en": "Fixed a rare bug where some personal settings could fail to apply after an update until a reboot."}
+    {"g": "󰍬", "ru": "Когда приложение использует микрофон, точка у острова превращается в живое кольцо, которое двигается в такт голосу.", "en": "When an app uses the microphone, the dot next to the island turns into a live ring that moves with your voice."},
+    {"g": "󰎆", "ru": "В большом плеере (Super+A) за обложкой появилось кольцо в цветах альбома, оно пульсирует в такт музыке.", "en": "The big player (Super+A) now has a ring behind the cover in the album's colours that pulses with the music."},
+    {"g": "󰑊", "ru": "Во время записи экрана рядом с таймером крутится маленькое кольцо.", "en": "While you record the screen, a small ring spins next to the timer."},
+    {"g": "󰕾", "ru": "При смене громкости и яркости из-под острова поднимается цветное свечение, и его высота показывает уровень.", "en": "When you change volume or brightness, a coloured glow rises from the bottom of the island, and its height shows the level."},
+    {"g": "󰇘", "ru": "Спиннеры заменены точечными сферами: поиск музыки в лаунчере, Lens, принтер и кнопки с загрузкой.", "en": "Spinners are replaced by dotted orbs in the launcher's music search, Lens, the printer and loading buttons."},
+    {"g": "󰒓", "ru": "Всё это можно выключить в настройках острова. Эффекты перенесены из Libraries.dev (MIT).", "en": "All of it can be turned off in the island settings. The effects are ported from Libraries.dev (MIT)."}
   ]
 }

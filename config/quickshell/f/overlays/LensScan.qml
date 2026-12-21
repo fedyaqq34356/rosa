@@ -336,8 +336,18 @@ Scope {
                     anchors.centerIn: parent
                     width: 56
                     height: 56
-                    running: parent.parent.k > 0.6
+                    running: parent.parent.k > 0.6 && !IslandConfig.s("thinkOrbs")
                     color: root.violet
+                }
+
+                ThinkOrb {
+                    anchors.centerIn: parent
+                    size: 56
+                    mode: "searching"
+                    tint: Qt.lighter(root.violet, 1.5)
+                    running: parent.parent.k > 0.6
+                    opacity: Math.max(0, Math.min(1, (parent.parent.k - 0.6) / 0.4))
+                    visible: IslandConfig.s("thinkOrbs") && opacity > 0.01
                 }
             }
         }

@@ -1,5 +1,6 @@
 import QtQuick
 import "root:/design"
+import "root:/reusables"
 import "root:/services"
 
 Item {
@@ -53,7 +54,7 @@ Item {
         id: line
 
         x: bar.textX
-        width: Math.max(40, side.x - bar.textX - 12)
+        width: Math.max(40, side.x - bar.textX - 12 - (bar.orbOn ? 24 : 0))
         height: parent.height
         orientation: ListView.Horizontal
         interactive: false
@@ -166,6 +167,22 @@ Item {
         font.family: Fonts.display
         font.pixelSize: 12
         opacity: bar.sideText !== "" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+    }
+
+    readonly property bool orbOn:
+        IslandConfig.s("thinkOrbs") && bar.mode !== "calc" && bar.mode !== "conv"
+        && bar.mode !== "run" && IslandBus.hint === "Searching"
+
+    ThinkOrb {
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.right: side.left
+        anchors.rightMargin: 7
+        size: 18
+        mode: "searching"
+        running: bar.orbOn && bar.visible && !Stage.gaming
+        opacity: bar.orbOn ? 0.9 : 0
+        visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 180 } }
     }
 }

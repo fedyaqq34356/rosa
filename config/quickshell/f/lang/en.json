@@ -781,6 +781,8 @@
   "isle.o.anticipate": "Anticipation",
   "isle.o.comet": "Notification fly-in",
   "isle.o.micRim": "Voice-reactive rim",
+  "isle.o.siriRing": "Siri voice ring (mic, music, recording)",
+  "isle.o.thinkOrbs": "Dotted orb loaders",
   "isle.o.magnet": "Cursor magnet",
   "isle.o.mediaBigWidth": "Big music width (Super+A)",
   "isle.o.mediaBigHeight": "Big music height (Super+A)",

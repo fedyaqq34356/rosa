@@ -440,6 +440,20 @@ Item {
             }
         }
 
+        VoiceRing {
+            anchors.centerIn: art
+            size: art.width * 1.3
+            state: "speaking"
+            level: Math.min(1, mc.bass * 0.5 + mc.mid * 0.35 + mc.high * 0.25)
+            running: mc.bigOn && mc.visible && mc.m.playing && IslandConfig.s("siriRing") && !Stage.gaming
+            tintA: Qt.lighter(mc.tint, 1.15)
+            tintB: Qt.darker(mc.tint, 1.1)
+            tintMix: IslandConfig.s("artTint") && IslandConfig.s("tintEdge") ? 0.8 : 0
+            visible: IslandConfig.s("siriRing") && opacity > 0.01
+            opacity: (mc.m.playing ? 0.85 : 0) * mc.g
+            Behavior on opacity { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+        }
+
         ClippingRectangle {
             id: art
             anchors.left: parent.left

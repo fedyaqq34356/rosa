@@ -522,7 +522,17 @@ Scope {
                             width: 52
                             height: 52
                             tint: Colors.accent
-                            running: root.loading
+                            running: root.loading && !IslandConfig.s("thinkOrbs")
+                        }
+
+                        ThinkOrb {
+                            anchors.centerIn: browser
+                            size: 52
+                            mode: "searching"
+                            running: root.loading || opacity > 0.01
+                            opacity: root.loading ? 1 : 0
+                            visible: IslandConfig.s("thinkOrbs") && opacity > 0.01
+                            Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                         }
 
                         Column {
@@ -559,8 +569,16 @@ Scope {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 56
                             height: 56
-                            running: Printing.preparing
+                            running: Printing.preparing && !IslandConfig.s("thinkOrbs")
                             color: Colors.accent
+                        }
+
+                        ThinkOrb {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            size: 56
+                            mode: "searching"
+                            running: Printing.preparing
+                            visible: IslandConfig.s("thinkOrbs")
                         }
 
                         Text {

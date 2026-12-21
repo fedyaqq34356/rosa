@@ -131,9 +131,22 @@ Rectangle {
         anchors.centerIn: parent
         width: 24
         height: 24
-        running: button.spinning
+        running: button.spinning && !IslandConfig.s("thinkOrbs")
         glow: 0.6
         color: Prefs.apple ? Colors.fg : button.tint
+    }
+
+    ThinkOrb {
+        anchors.centerIn: parent
+        size: 24
+        mode: "searching"
+        tint: Prefs.apple ? Colors.fg : Qt.lighter(button.tint, 1.4)
+        running: button.spinning || opacity > 0.01
+        opacity: button.spinning ? 1 : 0
+        scale: button.spinning ? 1 : 0.6
+        visible: IslandConfig.s("thinkOrbs") && opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
     }
 
     Rectangle {

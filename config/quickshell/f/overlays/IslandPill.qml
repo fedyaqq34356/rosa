@@ -245,6 +245,12 @@ Item {
     Item {
         anchors.fill: parent
 
+        VoiceGlow {
+            anchors.fill: parent
+            on: pill.osdFlash && Feedback.showBar && IslandConfig.s("siriRing")
+            level: Feedback.flat ? 0.12 : 0.32 + 0.68 * Feedback.value
+        }
+
         Item {
             id: fill
 

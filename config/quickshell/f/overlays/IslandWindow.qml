@@ -3027,11 +3027,20 @@ PanelWindow {
             readonly property color hue: privacy.cam ? Qt.rgba(0.19, 0.82, 0.35, 1)
                                                      : Qt.rgba(1.0, 0.62, 0.04, 1)
 
+            readonly property bool siri:
+                privacy.on && Privacy.mic && !privacy.cam && IslandConfig.s("siriRing")
+            readonly property bool siriLive: privacy.siri && win.visible
+            onSiriLiveChanged: privacy.siriLive ? MicLevel.hold() : MicLevel.release()
+            Component.onDestruction: if (privacy.siriLive) MicLevel.release()
+            Component.onCompleted: if (privacy.siriLive) MicLevel.hold()
+
             RectangularShadow {
                 anchors.fill: parent
                 radius: width / 2
                 blur: 8
                 color: Colors.alpha(privacy.hue, 0.8)
+                opacity: privacy.siri ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
             }
 
             Rectangle {
@@ -3039,7 +3048,23 @@ PanelWindow {
                 radius: width / 2
                 antialiasing: true
                 color: privacy.hue
+                opacity: privacy.siri ? 0 : 1
                 Behavior on color { ColorAnimation { duration: Motion.base } }
+                Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+            }
+
+            VoiceRing {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: 7
+                size: 22
+                state: "listening"
+                level: MicLevel.level
+                running: privacy.siriLive && !Stage.gaming
+                opacity: privacy.siri ? 1 : 0
+                scale: privacy.siri ? 1 : 0.5
+                visible: opacity > 0.01
+                Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
             }
         }
     }

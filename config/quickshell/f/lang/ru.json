@@ -789,6 +789,8 @@
   "isle.o.anticipate": "Замах перед раскрытием",
   "isle.o.comet": "Уведомление влетает",
   "isle.o.micRim": "Кромка дышит голосом",
+  "isle.o.siriRing": "Кольцо как у Siri (микрофон, музыка, запись)",
+  "isle.o.thinkOrbs": "Точечные сферы вместо лоадеров",
   "isle.o.magnet": "Магнит к курсору",
   "isle.o.mediaBigWidth": "Ширина музыки (Super+A)",
   "isle.o.mediaBigHeight": "Высота музыки (Super+A)",

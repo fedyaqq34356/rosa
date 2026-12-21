@@ -30,3 +30,6 @@ SnakeBody SnakeBody.qml
 WeatherScene WeatherScene.qml
 WeatherIcon WeatherIcon.qml
 DataGrid DataGrid.qml
+VoiceRing VoiceRing.qml
+ThinkOrb ThinkOrb.qml
+VoiceGlow VoiceGlow.qml

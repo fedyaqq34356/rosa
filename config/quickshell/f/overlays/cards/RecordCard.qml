@@ -72,6 +72,7 @@ Item {
     }
 
     Column {
+        id: col
         anchors.left: recDot.right
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
@@ -93,6 +94,19 @@ Item {
             pixelSize: 26
             weight: Font.DemiBold
         }
+    }
+
+    VoiceRing {
+        anchors.left: col.right
+        anchors.leftMargin: 4
+        anchors.verticalCenter: parent.verticalCenter
+        size: 20
+        state: "processing"
+        running: card.visible && !Stage.gaming
+        visible: IslandConfig.s("siriRing")
+        tintA: Colors.bad
+        tintB: Qt.lighter(Colors.bad, 1.4)
+        tintMix: 0.35
     }
 
     RoundKey {
