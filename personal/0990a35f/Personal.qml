@@ -16,25 +16,30 @@ Scope {
     readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/rosa"
     readonly property string dayFrom: "2026-12-20"
     readonly property string dayTo: "2027-01-15"
-    readonly property int winStart: 7 * 60
-    readonly property int winLen: 16 * 60
-    readonly property int count: 4
-    readonly property int gap: 60
+    readonly property int winStart: 9 * 60
+    readonly property int winLen: 14 * 60 + 30
+    readonly property int gap: 150
     readonly property var hits: [0.0, 0.56, 1.12]
 
-    property var st: ({ day: "", at: [], done: [] })
+    property var st: ({ v: 2, day: "", at: [], done: [] })
 
     function today() { return Qt.formatDate(new Date(), "yyyy-MM-dd"); }
     function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
 
+    function pickCount() {
+        const r = Math.random();
+        return r < 0.55 ? 0 : r < 0.9 ? 1 : 2;
+    }
+
     function plan(day) {
-        const free = root.winLen - root.gap * (root.count - 1);
+        const n = root.pickCount();
+        const free = root.winLen - root.gap * Math.max(0, n - 1);
         const b = [];
-        for (let i = 0; i < root.count; i++) b.push(Math.random() * free);
+        for (let i = 0; i < n; i++) b.push(Math.random() * free);
         b.sort((x, y) => x - y);
-        const at = b.map((v, i) => Math.round((root.winStart + v + root.gap * i) * 10) / 10);
+        const at = b.map((v, i) => Math.round((root.winStart + v + root.gap * i) * 60) / 60);
         const now = root.nowMin();
-        return { day: day, at: at, done: at.map(m => m < now - 2) };
+        return { v: 2, day: day, at: at, done: at.map(m => m < now - 2) };
     }
 
     function save() {
@@ -44,7 +49,7 @@ Scope {
     function tick() {
         const day = root.today();
         if (day < root.dayFrom || day > root.dayTo || root.showing) return;
-        if (root.st.day !== day) { root.st = root.plan(day); root.save(); return; }
+        if (root.st.day !== day || root.st.v !== 2) { root.st = root.plan(day); root.save(); return; }
         const now = root.nowMin();
         for (let i = 0; i < root.st.at.length; i++) {
             if (root.st.done[i]) continue;
