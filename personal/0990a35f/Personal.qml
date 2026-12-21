@@ -14,8 +14,6 @@ Scope {
 
     readonly property string dir: Quickshell.env("HOME") + "/.local/share/rosa-personal"
     readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/rosa"
-    readonly property string dayFrom: "2026-12-20"
-    readonly property string dayTo: "2027-01-15"
     readonly property int winStart: 9 * 60
     readonly property int winLen: 14 * 60 + 30
     readonly property int gap: 150
@@ -48,7 +46,7 @@ Scope {
 
     function tick() {
         const day = root.today();
-        if (day < root.dayFrom || day > root.dayTo || root.showing) return;
+        if (root.showing) return;
         if (root.st.day !== day || root.st.v !== 2) { root.st = root.plan(day); root.save(); return; }
         const now = root.nowMin();
         for (let i = 0; i < root.st.at.length; i++) {
@@ -230,7 +228,12 @@ Scope {
                         y: parent.height * 0.74 + 30 * (1 - k)
                         readonly property real k: root.slam(1.7, 0.5)
                         opacity: k
-                        text: root.today() >= "2027-01-01" ? "Глеб, с Новым годом! 🎄" : "Глеб, с наступающим! 🎄"
+                        text: {
+                            const d = root.today().slice(5);
+                            if (d >= "12-15") return "Глеб, с наступающим! 🎄";
+                            if (d <= "01-15") return "Глеб, с Новым годом! 🎄";
+                            return "Глеб, ХО-ХО-ХО! 🎅";
+                        }
                         color: "white"
                         style: Text.Outline
                         styleColor: "#5c0612"
