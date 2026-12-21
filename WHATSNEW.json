@@ -1,10 +1,12 @@
 {
-  "date": "2026-12-20",
+  "date": "2026-12-21",
   "title": {
-    "ru": "rosa 3.00.16 · обновления после отката",
-    "en": "rosa 3.00.16 · updates after a rollback"
+    "ru": "rosa 3.1.0 · жидкий экран питания",
+    "en": "rosa 3.1.0 · liquid power screen"
   },
   "items": [
-    {"g": "󰚰", "ru": "Если релиз откатили, обновления больше не застревают на нём. Как только выйдет следующий релиз, rosa предложит его, а откаченный повторно не покажет.", "en": "After a rollback, updates no longer get stuck on the skipped release. When the next release comes out, rosa offers it and doesn't show the rolled-back one again."}
+    {"g": "󰐥", "ru": "Новый экран питания (Super+P). В центре одна иконка из жидкости: замок, луна, выход, перезагрузка или питание. Когда выбираешь другое действие, жидкость перетекает в новую фигуру и окрашивается в цвет этого действия.", "en": "New power screen (Super+P). In the middle is one icon made of liquid: a lock, a moon, an exit, restart or power. When you pick another action, the liquid flows into the new shape and takes on that action's color."},
+    {"g": "󰍽", "ru": "Переключаться можно стрелками, Tab или колесом мыши, запускать Enter или кликом по фигуре. Клавиши l, s, e, r, p работают как раньше.", "en": "Switch with the arrows, Tab or the mouse wheel, and run with Enter or a click on the icon. The l, s, e, r, p keys work as before."},
+    {"g": "󰃤", "ru": "Фон за экраном питания теперь размыт целиком. Раньше по центру оставалась резкая полоса обоев.", "en": "The background behind the power screen is now blurred all over. Before, a sharp strip of wallpaper showed through in the middle."}
   ]
 }

@@ -11,18 +11,19 @@ Scope {
 
     property string phase: "closed"
     property int selected: 0
+    property var screenOverride: null
     property var pending: null
 
     readonly property var actions: [
-        { key: "l", glyph: "󰌾", label: I18n.t("power.lock"), farewell: false,
+        { key: "l", glyph: "󰌾", label: I18n.t("power.lock"), sub: I18n.t("power.lockSub"), tint: Colors.accent, farewell: false,
           run: ["/bin/sh", "-c", Quickshell.env("HOME") + "/.config/hypr/scripts/lock/lock.sh"] },
-        { key: "s", glyph: "󰒲", label: I18n.t("power.sleep"), farewell: false,
+        { key: "s", glyph: "󰒲", label: I18n.t("power.sleep"), sub: I18n.t("power.sleepSub"), tint: Qt.hsla(0.63, 0.62, 0.76, 1), farewell: false,
           run: ["loginctl", "suspend"] },
-        { key: "e", glyph: "󰗽", label: I18n.t("power.logout"), farewell: true,
+        { key: "e", glyph: "󰗽", label: I18n.t("power.logout"), sub: I18n.t("power.logoutSub"), tint: Colors.accentAlt, farewell: true,
           run: ["hyprdo", "dispatch", "exit"] },
-        { key: "r", glyph: "󰜉", label: I18n.t("power.reboot"), farewell: true,
+        { key: "r", glyph: "󰜉", label: I18n.t("power.reboot"), sub: I18n.t("power.warn"), tint: Colors.warn, farewell: true,
           run: ["loginctl", "reboot"] },
-        { key: "p", glyph: "󰐥", label: I18n.t("power.shutdown"), farewell: true,
+        { key: "p", glyph: "󰐥", label: I18n.t("power.shutdown"), sub: I18n.t("power.warn"), tint: Colors.bad, farewell: true,
           run: ["loginctl", "poweroff"] }
     ]
 
@@ -32,6 +33,8 @@ Scope {
         if (phase === "open" || phase === "firing")
             return;
         selected = 0;
+        dir = 1;
+        now = new Date();
         phase = "open";
         uptime.running = true;
         Sfx.panel(true);
@@ -42,6 +45,14 @@ Scope {
             return;
         phase = "closing";
         Sfx.panel(false);
+    }
+
+    property int dir: 1
+    function select(i) {
+        if (i === selected)
+            return;
+        dir = i > selected ? 1 : -1;
+        selected = i;
     }
 
     function fire(i) {
@@ -55,22 +66,38 @@ Scope {
 
     Process { id: runner }
 
+    Timer {
+        id: hideLater
+        interval: 700
+        onTriggered: if (root.phase === "firing") root.phase = "closed"
+    }
+
     function finish() {
         const a = pending;
         pending = null;
-        phase = "closed";
-        if (!a)
+        if (!a) {
+            phase = "closed";
             return;
+        }
         if (a.farewell) {
+            phase = "closed";
             Sfx.sessionExit();
             Bye.run(a.run);
         } else {
             runner.command = a.run;
             runner.running = true;
+            hideLater.restart();
         }
     }
 
     property string uptimeText: ""
+    property date now: new Date()
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.phase === "open"
+        onTriggered: root.now = new Date()
+    }
     Process {
         id: uptime
         command: ["uptime", "-p"]
@@ -93,16 +120,47 @@ Scope {
             p = 0;
         else if (phase === "closed")
             p = 0;
+        if (phase === "firing") {
+            fade.restart();
+        } else if (phase === "open") {
+            fade.stop();
+            fx = 0;
+            introAnim.restart();
+        }
     }
     onPChanged: if (phase === "closing" && p === 0) phase = "closed"
 
+    property real fx: 0
+    property color tint: actions[selected].tint
+    Behavior on tint { ColorAnimation { duration: 750; easing.type: Easing.InOutSine } }
+    property real intro: 0
+    NumberAnimation {
+        id: introAnim
+        target: root; property: "intro"
+        from: 0; to: 1; duration: 1100
+        easing.type: Easing.OutQuint
+    }
+    property real breath: 0
+    SequentialAnimation on breath {
+        running: root.phase === "open"
+        loops: Animation.Infinite
+        NumberAnimation { to: 1; duration: 3200; easing.type: Easing.InOutSine }
+        NumberAnimation { to: 0; duration: 3200; easing.type: Easing.InOutSine }
+    }
+    NumberAnimation {
+        id: fade
+        target: root; property: "fx"
+        from: 0; to: 1; duration: 900
+        easing.type: Easing.InOutCubic
+        onFinished: root.finish()
+    }
     PanelWindow {
         id: win
         WlrLayershell.namespace: "qs-power"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.phase === "open" ? WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: root.phase === "open" && !root.screenOverride ? WlrKeyboardFocus.Exclusive
                                                           : WlrKeyboardFocus.None
-        screen: Focus.screen
+        screen: root.screenOverride ?? Focus.screen
         visible: root.phase !== "closed"
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: -1
@@ -113,19 +171,20 @@ Scope {
             anchors.fill: parent
             focus: true
 
-            readonly property real d: 84
-            readonly property real gap: 26
+            readonly property int count: root.actions.length
+            readonly property bool firing: root.phase === "firing"
 
             Keys.onPressed: e => {
                 if (root.phase !== "open")
                     return;
                 const k = e.key;
+                const n = stage.count;
                 if (k === Qt.Key_Escape) {
                     root.close();
                 } else if (k === Qt.Key_Left || k === Qt.Key_H || k === Qt.Key_Backtab) {
-                    root.selected = (root.selected + root.actions.length - 1) % root.actions.length;
+                    root.select((root.selected + n - 1) % n);
                 } else if (k === Qt.Key_Right || k === Qt.Key_Tab) {
-                    root.selected = (root.selected + 1) % root.actions.length;
+                    root.select((root.selected + 1) % n);
                 } else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) {
                     root.fire(root.selected);
                 } else {
@@ -146,204 +205,309 @@ Scope {
                 }
             }
 
-            Rectangle {
+            Item {
                 anchors.fill: parent
-                opacity: root.p
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.alpha(Colors.bg, 0.78) }
-                    GradientStop { position: 0.5; color: Qt.alpha(Colors.bg, 0.52) }
-                    GradientStop { position: 1.0; color: Qt.alpha(Colors.bg, 0.82) }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Qt.alpha(Colors.bg, 0.68)
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Colors.shadow(0.35) }
+                        GradientStop { position: 0.35; color: Colors.shadow(0.0) }
+                        GradientStop { position: 0.65; color: Colors.shadow(0.0) }
+                        GradientStop { position: 1.0; color: Colors.shadow(0.45) }
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Colors.shadow(0.30) }
+                        GradientStop { position: 0.25; color: Colors.shadow(0.0) }
+                        GradientStop { position: 0.75; color: Colors.shadow(0.0) }
+                        GradientStop { position: 1.0; color: Colors.shadow(0.30) }
+                    }
                 }
             }
 
             MouseArea {
                 anchors.fill: parent
                 onClicked: root.close()
+                property real acc: 0
+                onWheel: w => {
+                    if (root.phase !== "open")
+                        return;
+                    acc += w.angleDelta.y !== 0 ? w.angleDelta.y : w.angleDelta.x;
+                    if (Math.abs(acc) < 120)
+                        return;
+                    const n = stage.count;
+                    root.select(Math.max(0, Math.min(n - 1, root.selected + (acc > 0 ? -1 : 1))));
+                    acc = 0;
+                }
             }
 
             Item {
-                id: group
-                anchors.centerIn: parent
-                width: row.width
-                height: row.height
-                opacity: Math.min(1, root.p * 2.4)
-                transform: IsleSink { k: root.p; fallbackX: stage.width / 2; offX: group.x; offY: group.y }
+                id: scene
+                anchors.fill: parent
+                opacity: Math.min(1, root.p * 1.6)
 
-                Rectangle {
-                    id: glow
-                    width: stage.d * 1.9
-                    height: width
-                    radius: width / 2
-                    x: lens.x + lens.width / 2 - width / 2
-                    y: lens.y + lens.height / 2 - height / 2
-                    color: Colors.accent
-                    property real breath: 0.5
-                    opacity: root.phase === "firing" ? 0 : 0.18 + 0.14 * breath
-                    Behavior on opacity { NumberAnimation { duration: 260 } }
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        blurEnabled: true
-                        blur: 1.0
-                        blurMax: 48
+                Item {
+                    id: aura
+                    width: 260
+                    height: 110
+                    x: stage.width / 2 - width / 2
+                    y: figure.y + figure.height / 2 - height / 2
+                    scale: (3.6 + 0.35 * root.breath) * (0.55 + 0.45 * root.intro) * (1 + 3 * root.fx)
+                    opacity: (0.30 + 0.10 * root.breath) * root.intro + 0.35 * root.fx
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width
+                        height: parent.height
+                        radius: height / 2
+                        color: root.tint
+                        layer.enabled: true
+                        layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
                     }
-                    SequentialAnimation on breath {
-                        running: root.phase === "open"
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 1; duration: 3500; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0; duration: 3500; easing.type: Easing.InOutSine }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width * 0.45
+                        height: parent.height * 0.4
+                        radius: height / 2
+                        color: Qt.lighter(root.tint, 1.25)
+                        opacity: 0.8
+                        layer.enabled: true
+                        layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 48 }
                     }
                 }
 
-                Rectangle {
-                    id: lens
-                    width: stage.d
-                    height: stage.d
-                    radius: width / 2
-                    x: root.selected * (stage.d + stage.gap)
-                    Behavior on x {
-                        NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
-                    }
-                    color: root.phase === "firing" ? Colors.bg : Colors.accent
-                    Behavior on color { ColorAnimation { duration: 520; easing.type: Easing.InOutCubic } }
+                Item {
+                    id: figure
+                    width: 330
+                    height: 330
+                    x: stage.width / 2 - width / 2
+                    y: stage.height / 2 - height / 2 - 60 + 28 * (1 - root.p)
 
-                    property real grow: 1
-                    scale: grow
-                    NumberAnimation on grow {
-                        id: burst
-                        running: false
-                        to: Math.hypot(stage.width, stage.height) / stage.d * 1.1
-                        duration: 620
-                        easing.type: Easing.InOutCubic
-                        onFinished: root.finish()
-                    }
+                    property int fromIdx: 0
+                    property int toIdx: 0
+                    property real mt: 1.5
+                    property real fdir: 1
+                    property real time: 0
+
                     Connections {
                         target: root
+                        function onSelectedChanged() {
+                            let start = 0;
+                            if (figure.mt < 1 && root.selected === figure.fromIdx) {
+                                figure.fromIdx = figure.toIdx;
+                                start = 1 - figure.mt;
+                            } else {
+                                figure.fromIdx = figure.mt < 0.5 ? figure.fromIdx : figure.toIdx;
+                            }
+                            figure.toIdx = root.selected;
+                            figure.fdir = root.dir;
+                            morph.from = start;
+                            morph.duration = 1150 * (1.5 - start) / 1.5;
+                            morph.restart();
+                        }
                         function onPhaseChanged() {
-                            if (root.phase === "firing") {
-                                burst.restart();
-                            } else if (root.phase === "open") {
-                                burst.stop();
-                                lens.grow = 1;
+                            if (root.phase === "open") {
+                                morph.stop();
+                                figure.fromIdx = root.selected;
+                                figure.toIdx = root.selected;
+                                figure.mt = 1.5;
                             }
                         }
                     }
-                    z: root.phase === "firing" ? 10 : 0
-                }
+                    NumberAnimation {
+                        id: morph
+                        target: figure; property: "mt"
+                        from: 0; to: 1.5; duration: 1150
+                        easing.type: Easing.Linear
+                    }
+                    FrameAnimation {
+                        running: root.phase !== "closed"
+                        onTriggered: figure.time += frameTime
+                    }
 
-                Row {
-                    id: row
-                    spacing: stage.gap
-                    z: 1
+                    scale: (0.86 + 0.14 * root.intro) * (1 + 0.5 * root.fx)
+                    opacity: stage.firing ? 1 - root.fx : 1
 
-                    Repeater {
-                        model: root.actions
-                        Item {
-                            id: cell
-                            required property var modelData
-                            required property int index
-                            readonly property bool on: root.selected === index
-                            width: stage.d
-                            height: stage.d
-                            opacity: root.phase === "firing" && !on ? 0 : 1
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                    ShaderEffect {
+                        anchors.fill: parent
+                        anchors.margins: -70
+                        fragmentShader: Qt.resolvedUrl("../design/shaders/powergoo.frag.qsb")
+                        blending: true
+                        property vector2d size: Qt.vector2d(width, height)
+                        property real ia: figure.fromIdx
+                        property real ib: figure.toIdx
+                        property real t: figure.mt < 1 ? (1 - Math.cos(Math.PI * figure.mt)) / 2 : figure.mt
+                        property real dir: figure.fdir
+                        property real time: figure.time
+                        property real flood: -0.22 * (1 - root.intro) + 0.5 * root.fx
+                        property color colA: root.actions[figure.fromIdx].tint
+                        property color colB: root.actions[figure.toIdx].tint
+                    }
 
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: width / 2
-                                color: Qt.alpha(Colors.surface2, 0.42)
-                                border.width: 1
-                                border.color: Qt.alpha(Colors.fg, 0.08)
-                                opacity: cell.on ? 0 : 1
-                                Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: cell.modelData.glyph
-                                font.family: Fonts.glyph
-                                font.pixelSize: 30
-                                color: cell.on ? Colors.accentText : Colors.fg
-                                Behavior on color { ColorAnimation { duration: 260 } }
-                                scale: cell.on ? 1.06 : 1
-                                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-                                opacity: root.phase === "firing" ? 0 : 1
-                                Behavior on opacity { NumberAnimation { duration: 160 } }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: if (root.phase === "open") root.selected = cell.index
-                                onClicked: root.fire(cell.index)
-                            }
-                        }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: 40
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.fire(root.selected)
                     }
                 }
 
                 Item {
                     id: caption
-                    anchors.top: row.bottom
-                    anchors.topMargin: 30
-                    anchors.horizontalCenter: row.horizontalCenter
-                    width: 360
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: figure.y + figure.height + 6
+                    width: 640
                     height: 30
-                    opacity: root.phase === "firing" ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    opacity: stage.firing ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
 
-                    property string shown: root.actions[root.selected].label
-                    property string leaving: ""
+                    property int shownIdx: 0
+                    property int leavingIdx: -1
                     property real t: 1
+                    property real leaveFrom: 1
 
                     Connections {
                         target: root
                         function onSelectedChanged() {
-                            caption.leaving = caption.shown;
-                            caption.shown = root.actions[root.selected].label;
+                            caption.leaveFrom = caption.t;
+                            caption.leavingIdx = caption.shownIdx;
+                            caption.shownIdx = root.selected;
                             swap.restart();
+                        }
+                        function onPhaseChanged() {
+                            if (root.phase === "open") {
+                                caption.shownIdx = root.selected;
+                                caption.leavingIdx = -1;
+                                caption.t = 1;
+                            }
                         }
                     }
                     NumberAnimation {
                         id: swap
                         target: caption; property: "t"
-                        from: 0; to: 1; duration: 320
+                        from: 0; to: 1; duration: 520
                         easing.type: Easing.OutCubic
                     }
 
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                    Column {
+                        readonly property int idx: caption.leavingIdx
+                        width: caption.width
+                        spacing: 8
+                        opacity: caption.leaveFrom * (1 - caption.t)
                         y: -8 * caption.t
-                        opacity: 1 - caption.t
-                        text: caption.leaving
-                        font.family: Fonts.display
-                        font.pixelSize: Fonts.larger
-                        font.weight: Font.Medium
-                        color: Colors.fg
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: parent.idx >= 0 ? root.actions[parent.idx].label : ""
+                            font.family: Fonts.display
+                            font.pixelSize: Fonts.larger
+                            font.weight: Font.Normal
+                            font.letterSpacing: 0.8
+                            color: Colors.fg
+                            opacity: 0.8
+                        }
                     }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 8 * (1 - caption.t)
+                    Column {
+                        readonly property int idx: caption.shownIdx
+                        width: caption.width
+                        spacing: 8
                         opacity: caption.t
-                        text: caption.shown
-                        font.family: Fonts.display
-                        font.pixelSize: Fonts.larger
-                        font.weight: Font.Medium
-                        color: Colors.fg
+                        y: 8 * (1 - caption.t)
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: parent.idx >= 0 ? root.actions[parent.idx].label : ""
+                            font.family: Fonts.display
+                            font.pixelSize: Fonts.larger
+                            font.weight: Font.Normal
+                            font.letterSpacing: 0.8
+                            color: Colors.fg
+                            opacity: 0.8
+                        }
                     }
                 }
 
-                Text {
-                    anchors.top: caption.bottom
-                    anchors.topMargin: 10
-                    anchors.horizontalCenter: row.horizontalCenter
-                    text: root.uptimeText
-                    font.family: Fonts.mono
-                    font.pixelSize: Fonts.small
-                    font.features: Fonts.nums
-                    color: Colors.fgDim
-                    opacity: root.phase === "firing" ? 0 : 0.55
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                Item {
+                    id: pager
+                    readonly property real dot: 6
+                    readonly property real step: 30
+                    readonly property real r: 4.5
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: caption.y + caption.height + 26
+                    width: (stage.count - 1) * step + dot
+                    height: 20
+                    opacity: stage.firing ? 0 : root.intro
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
+
+                    readonly property real targetX: dot / 2 + root.selected * step
+                    readonly property bool live: root.phase === "open"
+                    property real headX: targetX
+                    property real tailX: targetX
+                    property real tailHW: 9
+                    Behavior on headX {
+                        enabled: pager.live
+                        NumberAnimation { duration: 340; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on tailX {
+                        enabled: pager.live
+                        NumberAnimation { duration: 560; easing.type: Easing.InOutCubic }
+                    }
+
+                    property bool snapped: false
+                    readonly property real gap: Math.abs(headX - tailX)
+                    onGapChanged: {
+                        if (gap > 54) snapped = true;
+                        else if (gap < 4) snapped = false;
+                    }
+                    property real neck: snapped ? 0 : 1
+                    Behavior on neck { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
+
+                    Repeater {
+                        model: stage.count
+                        Rectangle {
+                            required property int index
+                            x: index * pager.step
+                            y: pager.height / 2 - height / 2
+                            width: pager.dot
+                            height: pager.dot
+                            radius: width / 2
+                            color: Colors.fg
+                            opacity: 0.18
+                        }
+                    }
+
+                    ShaderEffect {
+                        anchors.fill: parent
+                        anchors.margins: -18
+                        fragmentShader: Qt.resolvedUrl("../design/shaders/wsgoo.frag.qsb")
+                        blending: true
+                        property vector2d size: Qt.vector2d(width, height)
+                        property real cy: height / 2
+                        property real r: pager.r
+                        property real headX: pager.headX + 18
+                        property real headHW: 9
+                        property real tailX: pager.tailX + 18
+                        property real tailHW: pager.tailHW
+                        property real goo: 3.2
+                        property real neck: pager.neck
+                        property real glowK: 1.4
+                        property color color: root.tint
+                    }
                 }
+
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: "black"
+                opacity: stage.firing ? Math.max(0, (root.fx - 0.25) / 0.75) : 0
             }
         }
     }
