@@ -20,6 +20,15 @@ Scope {
         inlineReplySupported: true
 
         onNotification: function (n) {
+            const phone = Phone.take(n);
+            if (phone === "drop")
+                return;
+            if (phone === "call") {
+                root.eat(n);
+                n.tracked = true;
+                return;
+            }
+
             const eaten = IslandConfig.s("enabled") && IslandConfig.on("notif")
                        && IslandConfig.s("eatPopups");
 

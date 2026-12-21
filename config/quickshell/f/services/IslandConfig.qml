@@ -113,6 +113,7 @@ Singleton {
         micRim:      { type: "bool", def: true },
         siriRing:    { type: "bool", def: true },
         thinkOrbs:   { type: "bool", def: true },
+        jarvisCrab:  { type: "bool", def: false },
         magnet:      { type: "bool", def: true },
 
         minimal:     { type: "bool", def: true },
@@ -150,7 +151,7 @@ Singleton {
                                  "shadow", "tintShadow", "glow", "glowAlpha",
                                  "ripple", "blurSwap", "privacy", "jelly", "rubber",
                                  "pulse", "shake", "sparks", "hero", "anticipate",
-                                 "comet", "micRim", "siriRing", "thinkOrbs", "magnet", "minimal",
+                                 "comet", "micRim", "siriRing", "jarvisCrab", "thinkOrbs", "magnet", "minimal",
                                  "leftSlot", "goo"] },
         { key: "act",    names: ["hoverWide", "tapWide", "autoWide",
                                  "autoWideMs", "dwellMs", "hideFull", "sleep", "sleepSec",

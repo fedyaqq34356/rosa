@@ -24,6 +24,14 @@ local function bind(mods, k, d, opts)
     hl.bind(over[kk] or kk, d, opts)
 end
 
+local hold = require("cfg.hold")
+
+local function held(mods, k, o)
+    local kk = key(mods, k)
+    kk = over[kk] or kk
+    hl.bind(kk, hold.bind(kk, o))
+end
+
 local function exec(cmd) return dsp.exec_cmd(cmd) end
 local function qs(name) return dsp.global("quickshell:" .. name) end
 
@@ -39,13 +47,32 @@ bind("$mainMod",       "E",      qs("explorer"))
 bind("$mainMod ALT",   "E",      exec("kitty --class yazi -e yazi"))
 bind("$mainMod",       "W",      qs("wallpapers"))
 bind("$mainMod",       "N",      qs("wifi"))
-bind("$mainMod",       "V",      qs("clipboard"))
+held("$mainMod",       "V",      { on = "meltOn", off = "meltOff", cancel = "meltCancel", tap = "clipboard", delay = 230 })
+held("$mainMod",       "X",      { on = "liveTextOn", off = "liveTextOff", cancel = "liveTextCancel" })
+held("$mainMod",       "R",      { on = "lensOn", off = "lensOff", cancel = "lensOff" })
+bind("$mainMod",       "I",      qs("peep"))
+bind("$mainMod",       "Z",      qs("unsip"))
+bind("$mainMod",       "grave",  qs("dropTerm"))
 bind("$mainMod",       "A",      qs("media"))
 bind("$mainMod",       "G",      qs("sport"))
 bind("$mainMod SHIFT", "D",      qs("calendar"))
 bind("$mainMod SHIFT", "V",      exec(S .. "/clipboard/clipboard-wipe.sh"))
 
-bind("$mainMod",       "Q",  dsp.window.close())
+local function shellAlive()
+    for _, l in ipairs(hl.get_layers()) do
+        if tostring(l.namespace):match("^qs%-") then return true end
+    end
+    return false
+end
+
+bind("$mainMod",       "Q",  function()
+    local ok, alive = pcall(shellAlive)
+    if ok and alive then
+        hl.dispatch(qs("sip"))
+    else
+        hl.dispatch(dsp.window.close())
+    end
+end)
 bind("ALT",            "F4", dsp.window.close())
 bind("", "Escape", function()
     local w = hl.get_active_window()

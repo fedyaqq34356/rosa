@@ -419,6 +419,10 @@ configuration to `~/.config/dotfiles-backup-<timestamp>` before writing anything
 Both init systems are handled: on Arch with systemd the services are enabled with `systemctl` and zram
 comes from `zram-generator`; on Artix the OpenRC scripts are installed instead.
 
+### Phone
+
+Your phone connects through KDE Connect. Install the app on the phone and the `kdeconnect` package on the computer, then pair the two while they're on the same network. If the phone doesn't show up, check your firewall: KDE Connect uses ports 1714 to 1764, both TCP and UDP. The installer doesn't open them for you, so that's your call. For ufw: `sudo ufw allow from 192.168.0.0/16 to any port 1714:1764 proto tcp`, and the same with `proto udp`. Put in your own subnet.
+
 ### Uninstall
 
 ```bash
@@ -1213,7 +1217,12 @@ back on the way out. Brightness, volume, refresh rate and idle timeouts are deli
 | `Super` + `D` | application launcher |
 | `Super` + `C` | launcher in calculator mode |
 | `Super` + `Tab` | window overview with live thumbnails |
-| `Super` + `V` | clipboard history |
+| `Super` + `V` | tap: clipboard history; hold and turn the wheel: change the text before pasting it |
+| `Super` + `I` | peephole: keep part of a window on top as a drop |
+| `Super` + `X` (hold) | copy text straight off the screen |
+| `Super` + `R` (hold) | lens: see the window underneath |
+| `Super` + `` ` `` | terminal that pours out of the island |
+| `Super` + `Z` | bring back a closed window (10 seconds) |
 | `Super` + `Shift` + `V` | wipe the clipboard and its history |
 | `Super` + `W` | wallpaper picker |
 | `Super` + `Shift` + `B` | media browser (thumbnail grid) |
@@ -1257,7 +1266,7 @@ back on the way out. Brightness, volume, refresh rate and idle timeouts are deli
 | `Super` + `Ctrl` + `A` | app store |
 | `Super` + `Delete` | trash: look inside and empty it |
 | `Super` + `Shift` + `Delete` | empty the trash without a window |
-| `Super` + `Q` | close window |
+| `Super` + `Q` | close window; `Super` + `Z` brings it back for 10 seconds |
 | `Super` + `F` | fullscreen |
 | `Super` + `Shift` + `F` | toggle floating |
 | `Super` + `H` / `J` / `K` / `L` | move focus (vim keys) |

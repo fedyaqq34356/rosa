@@ -53,3 +53,5 @@ singleton Pocket Pocket.qml
 singleton Trash Trash.qml
 singleton Music Music.qml
 singleton PolkitBus PolkitBus.qml
+singleton Wins Wins.qml
+singleton Phone Phone.qml

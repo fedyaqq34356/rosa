@@ -633,6 +633,10 @@ Scope {
                         { key: "greetingEnabled",     title: I18n.t("set.greeting"), hint: I18n.t("set.greetingHint") },
                         { key: "windowPhysics",       title: I18n.t("set.physics"),  hint: I18n.t("set.physicsHint") },
                         { key: "runes",               title: I18n.t("set.runes"),    hint: I18n.t("set.runesHint") },
+                        { key: "undoClose",           title: I18n.t("set.undoClose"), hint: I18n.t("set.undoCloseHint") },
+                        { key: "phoneCalls", title: I18n.t("set.phoneCalls"), hint: I18n.t("set.phoneCallsHint") },
+                        { key: "phoneCodes", title: I18n.t("set.phoneCodes"), hint: I18n.t("set.phoneCodesHint") },
+                        { key: "phoneLock", title: I18n.t("set.phoneLock"), hint: I18n.t("set.phoneLockHint") },
                         { key: "liveWall",            title: I18n.t("set.liveWall"), hint: I18n.t("set.liveWallHint") }
                     ]
 
@@ -1557,6 +1561,17 @@ Scope {
                         } else {
                             DotsUpdate.refresh();
                         }
+                    }
+                }
+
+                SettingsLink {
+                    width: parent.width
+                    glyph: "󰂺"
+                    title: I18n.t("set.chapter")
+                    hint: "Just Like Paradise 3.5"
+                    onActivated: {
+                        root.close();
+                        WhatsNew.chapterPlay("3.5");
                     }
                 }
 

@@ -72,13 +72,14 @@ Singleton {
     property var live: null
 
     function add(n) {
+        const g = Phone.guise(n);
         const entry = {
             id: String(n.id),
-            app: n.appName || I18n.t("notif.system"),
-            icon: n.appIcon || "",
+            app: g ? g.app : n.appName || I18n.t("notif.system"),
+            icon: g ? g.icon : n.appIcon || "",
             image: String(n.image || "").startsWith("image:") ? "" : (n.image || ""),
-            summary: n.summary || "",
-            body: (n.body || "").replace(/<[^>]*>/g, "").trim(),
+            summary: g ? g.summary : n.summary || "",
+            body: g ? g.body : (n.body || "").replace(/<[^>]*>/g, "").trim(),
             critical: n.urgency === NotificationUrgency.Critical,
             time: Date.now()
         };

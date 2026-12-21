@@ -1,0 +1,169 @@
+{
+ "version": "3.5",
+ "pages": [
+  {
+   "id": "cover",
+   "form": 0,
+   "tone": "#f894b8",
+   "tone2": "#8f6cff",
+   "h": {
+    "ru": "Just Like Paradise",
+    "en": "Just Like Paradise"
+   },
+   "b": {
+    "ru": "Восемь коротких глав о том, что изменилось. Листать можно колесом, стрелками или пробелом.",
+    "en": "Eight short chapters on what has changed. Turn the pages with the wheel, the arrows or space."
+   }
+  },
+  {
+   "id": "eye",
+   "form": 1,
+   "tone": "#6fc3ff",
+   "tone2": "#7a6cff",
+   "keys": [
+    "Super",
+    "I"
+   ],
+   "h": {
+    "ru": "Глазок присмотрит",
+    "en": "An eye on things"
+   },
+   "b": {
+    "ru": "Обведи кусок любого окна, и он повиснет над остальными живой каплей. Когда долгая сборка закончится, капля сама даст знать. Щелчок по ней возвращает к окну.",
+    "en": "Circle part of any window and it stays above the rest as a live drop. When a long build finishes, the drop lets you know. Click it to go back to the window."
+   }
+  },
+  {
+   "id": "melt",
+   "form": 2,
+   "tone": "#ff9f6b",
+   "tone2": "#f0508c",
+   "keys": [
+    "Super",
+    "V"
+   ],
+   "h": {
+    "ru": "Буфер можно переплавить",
+    "en": "Melt the clipboard"
+   },
+   "b": {
+    "ru": "Держи клавиши и крути колесо: текст перед вставкой меняет раскладку, переводится, считает сумму или теряет трекеры из ссылки. Отпусти, и он вставится.",
+    "en": "Hold the keys and turn the wheel: before pasting, text can switch keyboard layout, get translated, add up its numbers or lose link trackers. Let go and it pastes."
+   }
+  },
+  {
+   "id": "text",
+   "form": 3,
+   "tone": "#ffd58a",
+   "tone2": "#ff8a70",
+   "keys": [
+    "Super",
+    "X"
+   ],
+   "h": {
+    "ru": "Текст прямо с экрана",
+    "en": "Text off the screen"
+   },
+   "b": {
+    "ru": "Картинка, видео, чужая программа: удерживай клавиши, проведи по словам и отпусти. Они уже в буфере. Распознавание идёт на компьютере, без сети.",
+    "en": "A picture, a video, someone else's app: hold the keys, drag across the words and let go. They are in the clipboard. Recognition runs on your computer, offline."
+   }
+  },
+  {
+   "id": "lens",
+   "form": 4,
+   "tone": "#7fe3d4",
+   "tone2": "#4b8dff",
+   "keys": [
+    "Super",
+    "R"
+   ],
+   "h": {
+    "ru": "Линза видит сквозь окна",
+    "en": "See through windows"
+   },
+   "b": {
+    "ru": "Пока держишь клавиши, под курсором видно окно, которое лежит ниже. Колесо уводит ещё глубже, щелчок копирует строку оттуда.",
+    "en": "While you hold the keys, the cursor shows the window underneath. The wheel goes deeper, and a click copies a line from there."
+   }
+  },
+  {
+   "id": "term",
+   "form": 5,
+   "tone": "#9be28f",
+   "tone2": "#2fb8a6",
+   "keys": [
+    "Super",
+    "`"
+   ],
+   "h": {
+    "ru": "Терминал живёт в острове",
+    "en": "A terminal in the island"
+   },
+   "b": {
+    "ru": "Он вытекает каплей, выполняет команду и втекает обратно, ничего не закрывая. Вывод последней команды можно оторвать и оставить на экране.",
+    "en": "It pours out as a drop, runs your command and flows back without closing anything. You can tear off the last command's output and leave it on the screen."
+   }
+  },
+  {
+   "id": "undo",
+   "form": 6,
+   "tone": "#b9a2ff",
+   "tone2": "#f27fc4",
+   "keys": [
+    "Super",
+    "Z"
+   ],
+   "h": {
+    "ru": "Закрытое окно вернётся",
+    "en": "Bring a window back"
+   },
+   "b": {
+    "ru": "Super+Q теперь не навсегда. Десять секунд окно ждёт в капле у острова со всем, что в нём было, и Super+Z ставит его на место.",
+    "en": "Super+Q is no longer final. For ten seconds the window waits in a drop by the island with everything in it, and Super+Z puts it back."
+   }
+  },
+  {
+   "id": "call",
+   "form": 7,
+   "tone": "#ff8fa3",
+   "tone2": "#ffb27a",
+   "h": {
+    "ru": "Телефон звонит в остров",
+    "en": "Your phone rings here"
+   },
+   "b": {
+    "ru": "Остров становится трубкой с именем звонящего, и звонок можно заглушить с компьютера. Ответить с него нельзя, а кнопка сброса есть, только если её присылает сам телефон. Нужен KDE Connect.",
+    "en": "The island becomes a handset with the caller's name, and the computer can mute the ring. You can't answer from it, and Decline appears only if the phone sends it. Needs KDE Connect."
+   }
+  },
+  {
+   "id": "hand",
+   "form": 8,
+   "tone": "#8fb8ff",
+   "tone2": "#c58bff",
+   "h": {
+    "ru": "Файл из рук в руки",
+    "en": "Hand a file over"
+   },
+   "b": {
+    "ru": "Потяни файл к острову, рядом выглянет телефон, отпусти над ним. Обратно на стол сами приходят фото, а коды из СМС сразу попадают в буфер.",
+    "en": "Drag a file to the island, your phone peeks out beside it, drop the file there. Photos come back to the desktop by themselves, and SMS codes go straight to the clipboard."
+   }
+  },
+  {
+   "id": "end",
+   "form": 9,
+   "tone": "#f894b8",
+   "tone2": "#c79bff",
+   "h": {
+    "ru": "Вот и всё. Лети",
+    "en": "That's all. Go fly"
+   },
+   "b": {
+    "ru": "Перечитать можно в настройках, в разделе обновлений.",
+    "en": "You can read this again in Settings, under Updates."
+   }
+  }
+ ]
+}

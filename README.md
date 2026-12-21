@@ -398,6 +398,10 @@ Every update is checked on the side and snapshotted first; `rosa-update rollback
 version back ([how it works](docs/UPDATES.md)). Installs from the time this project was called
 hyprdots move over on their own.
 
+### Phone
+
+Your phone connects through KDE Connect. Install the app on the phone and the `kdeconnect` package on the computer, then pair the two while they're on the same network. If the phone doesn't show up, check your firewall: KDE Connect uses ports 1714 to 1764, both TCP and UDP. The installer doesn't open them for you, so that's your call. For ufw: `sudo ufw allow from 192.168.0.0/16 to any port 1714:1764 proto tcp`, and the same with `proto udp`. Put in your own subnet.
+
 ### Uninstall
 
 ```bash

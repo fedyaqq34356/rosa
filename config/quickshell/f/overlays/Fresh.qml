@@ -305,7 +305,7 @@ Scope {
     Timer {
         interval: 3500
         repeat: true
-        running: WhatsNew.pending && !root.showing && !Stage.gaming
+        running: WhatsNew.pending && WhatsNew.chapter === "" && !root.showing && !Stage.gaming
         onTriggered: filmProbe.running = true
     }
 
@@ -313,7 +313,7 @@ Scope {
         id: filmProbe
         command: ["pgrep", "-x", "rosa-film"]
         onExited: (code) => {
-            if (code !== 0 && WhatsNew.pending && !root.showing && !Stage.gaming)
+            if (code !== 0 && WhatsNew.pending && WhatsNew.chapter === "" && !root.showing && !Stage.gaming)
                 root.start();
         }
     }

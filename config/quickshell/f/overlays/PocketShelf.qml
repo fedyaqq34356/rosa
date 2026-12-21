@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Effects
 import "root:/design"
+import "root:/liquid"
 import "root:/services"
 
 Scope {
@@ -44,6 +45,20 @@ Scope {
         Pocket.shown = false;
         Pocket.dragIn = false;
         Pocket.dragOut = false;
+    }
+
+    signal poured()
+
+    function handed(urls) {
+        leave.stop();
+        if (Phone.give(urls)) {
+            root.poured();
+            Sfx.isleOk();
+            settle.restart();
+        } else {
+            IslandBus.failed("\u{f011c}", I18n.t("phone.lost"));
+        }
+        Pocket.dragIn = false;
     }
 
     function dropped(urls) {
@@ -98,7 +113,7 @@ Scope {
                     id: catchZone
                     x: drip.cx - drip.cardW / 2 - 60
                     y: 0
-                    width: drip.cardW + 120
+                    width: drip.cardW + (Phone.near && Pocket.dragIn ? 220 : 120)
                     height: drip.by + drip.cardH + 60
                 }
 
@@ -127,6 +142,7 @@ Scope {
                     onPositionChanged: drag => win.track(drag.x, drag.y)
                     onExited: {
                         win.over = false;
+                        hand.seen = false;
                         if (!Pocket.dragOut)
                             leave.restart();
                     }
@@ -135,6 +151,13 @@ Scope {
                             return;
                         drop.accept(Qt.CopyAction);
                         win.over = false;
+                        const q = hand.mapFromItem(win.contentItem, drop.x, drop.y);
+                        const mine = hand.hit(q.x, q.y);
+                        hand.seen = false;
+                        if (mine) {
+                            root.handed(drop.urls);
+                            return;
+                        }
                         stage.gulp(win.px, win.py);
                         root.dropped(drop.urls);
                     }
@@ -142,6 +165,10 @@ Scope {
 
                 function track(x, y) {
                     const p = drip.face.mapFromItem(win.contentItem, x, y);
+                    const q = hand.mapFromItem(win.contentItem, x, y);
+                    hand.mx = q.x;
+                    hand.my = q.y;
+                    hand.seen = true;
                     win.px = p.x;
                     win.py = p.y;
                     win.over = p.x > -40 && p.x < drip.cardW + 40 && p.y > -80 && p.y < drip.shownH + 40;
@@ -152,6 +179,17 @@ Scope {
                     anchors.fill: parent
                     opacity: Pocket.shown ? 0.18 : 0
                     Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
+                }
+
+                PhoneHand {
+                    id: hand
+                    x: Math.round(drip.cx + drip.cardW / 2 + 16)
+                    y: Math.round(drip.by + 8)
+                    open: Pocket.dragIn && Phone.near && drip.g > 0.7
+                    Connections {
+                        target: root
+                        function onPoured() { hand.swallow(); }
+                    }
                 }
 
                 IsleDrip {

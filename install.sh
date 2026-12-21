@@ -143,6 +143,7 @@ PACMAN_PKGS=(
     quickshell lm_sensors usb_modeswitch linux-firmware udiskie noise-suppression-for-voice swh-plugins
     cliphist wl-clipboard grim slurp satty hyprpicker ffmpeg imagemagick jq python rust
     git pciutils mesa vulkan-icd-loader mpv yt-dlp python-dbus python-gobject
+    python-pillow tesseract tesseract-data-rus tesseract-data-ukr tesseract-data-eng kdeconnect
     waybar fuzzel mako networkmanager foot nnn udisks2 xwayland-satellite socat
     qt5ct qt6ct qt6-multimedia qt6-multimedia-ffmpeg qt6-quick3d flatpak librsvg kvantum kvantum-qt5 papirus-icon-theme xdg-user-dirs polkit
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji

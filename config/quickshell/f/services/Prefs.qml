@@ -35,6 +35,10 @@ Singleton {
             "sh", root.windowPhysics ? "1" : "0"]);
     }
     readonly property bool runes: adapter.runes === undefined ? true : adapter.runes
+    readonly property bool phoneCalls: adapter.phoneCalls === undefined ? true : adapter.phoneCalls
+    readonly property bool phoneCodes: adapter.phoneCodes === undefined ? true : adapter.phoneCodes
+    readonly property bool phoneLock: adapter.phoneLock === undefined ? true : adapter.phoneLock
+    readonly property bool undoClose: adapter.undoClose === undefined ? true : adapter.undoClose
     onRunesChanged: root.syncRunes()
     function syncRunes() {
         Quickshell.execDetached(["sh", "-c",
@@ -118,6 +122,10 @@ Singleton {
             property string notifySound: "Sine"
             property bool windowPhysics: true
             property bool runes: true
+            property bool undoClose: true
+            property bool phoneCalls: true
+            property bool phoneCodes: true
+            property bool phoneLock: true
             property bool liveWall: false
             property string language: "en"
             property string fontDisplay: "Adwaita Sans"

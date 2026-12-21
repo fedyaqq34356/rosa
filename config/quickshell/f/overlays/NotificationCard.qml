@@ -10,6 +10,8 @@ Rectangle {
     id: card
 
     required property var modelData
+    readonly property var guise: Phone.guise(modelData)
+    readonly property string app: guise ? guise.app : modelData.appName
 
     signal closed()
 
@@ -28,7 +30,7 @@ Rectangle {
     WeatherHold { active: card.kind === "weather" && card.visible }
     readonly property string shot: NotifKind.shotPath(modelData)
 
-    readonly property color appTint: NotifHistory.appColor(modelData.appName)
+    readonly property color appTint: NotifHistory.appColor(card.app)
 
     readonly property var acts: {
         const a = card.modelData.actions;
@@ -231,7 +233,7 @@ Rectangle {
                 const im = String(card.modelData.image || "");
                 if (im !== "")
                     return im.startsWith("/") ? "file://" + im : im;
-                return NotifHistory.iconUrl(card.modelData.appIcon);
+                return NotifHistory.iconUrl(card.guise ? card.guise.icon : card.modelData.appIcon);
             }
 
             readonly property bool portrait: card.modelData.image !== ""
@@ -274,7 +276,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 visible: !badge.portrait && badge.icon === ""
-                text: NotifHistory.appLetter(card.modelData.appName)
+                text: NotifHistory.appLetter(card.app)
                 color: card.appTint
                 font.family: Fonts.mono
                 font.features: { "tnum": 1 }
@@ -299,7 +301,7 @@ Rectangle {
 
                 Text {
                     width: parent.width - appName.width - parent.spacing
-                    text: card.modelData.summary
+                    text: card.guise ? card.guise.summary : card.modelData.summary
                     color: Colors.fg
                     font.family: Fonts.display
                     font.features: { "tnum": 1 }
@@ -311,7 +313,7 @@ Rectangle {
 
                 Text {
                     id: appName
-                    text: card.modelData.appName
+                    text: card.app
                     color: Colors.alpha(Colors.fgDim, 0.45)
                     font.family: Fonts.mono
                     font.features: { "tnum": 1 }
@@ -323,7 +325,7 @@ Rectangle {
             Text {
                 width: parent.width
                 visible: text !== ""
-                text: card.modelData.body.replace(/<[^>]*>/g, "").trim()
+                text: card.guise ? card.guise.body : card.modelData.body.replace(/<[^>]*>/g, "").trim()
                 color: Colors.alpha(Colors.fgDim, 0.72)
                 font.family: Fonts.mono
                 font.features: { "tnum": 1 }

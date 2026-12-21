@@ -16,11 +16,11 @@ Scope {
     property var pins: []
     property int seq: 0
 
-    function open(path) {
+    function open(path, x, y) {
         if (!path)
             return false;
         root.seq += 1;
-        root.pins = root.pins.concat([{ id: root.seq, path: String(path) }]);
+        root.pins = root.pins.concat([{ id: root.seq, path: String(path), x: x, y: y }]);
         return true;
     }
 
@@ -82,6 +82,12 @@ Scope {
                 function place() {
                     if (win.placed || img.status !== Image.Ready)
                         return;
+                    if (win.modelData.x !== undefined) {
+                        win.px = win.modelData.x - win.pad;
+                        win.py = win.modelData.y - win.pad;
+                        win.placed = true;
+                        return;
+                    }
                     const n = root.pins.findIndex(p => p.id === win.pinId);
                     const k = Math.max(0, n) % 6;
                     win.px = (win.sw - win.implicitWidth) / 2 + k * 28;

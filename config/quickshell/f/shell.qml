@@ -9,6 +9,7 @@ import "root:/desk"
 import "root:/overlays"
 import "root:/panels"
 import "root:/services"
+import "root:/liquid"
 
 ShellRoot {
     id: root
@@ -229,13 +230,21 @@ ShellRoot {
         function onCornerRadiusChanged() { root.pushWindowRounding(); }
     }
 
-    Component.onCompleted: { root.pushWindowRounding(); Mouse.found; }
+    Component.onCompleted: { root.pushWindowRounding(); Mouse.found; Quickshell.execDetached(["sh", "-c", 'rm -f "$XDG_RUNTIME_DIR"/rosa-card-*.png "$XDG_RUNTIME_DIR"/rosa-eye-*.ppm "$XDG_RUNTIME_DIR"/rosa-livetext-*.ppm']); }
 
     FocusTrail {}
     Greeting {}
     Fresh {}
+    Chapter {}
     LensScan {}
-    ShotPin {}
+    ShotPin { id: pins }
+    Drops { rescue: true }
+    LiveText {}
+    GlassLens {}
+    Melt {}
+    PhoneCall {}
+    Connections { target: Phone; function onPhoto(path) { pins.open(path); } }
+    TermDrop { onTorn: (path, x, y) => pins.open(path, x, y) }
     Rune {}
     PocketShelf {}
     TrashPanel {}

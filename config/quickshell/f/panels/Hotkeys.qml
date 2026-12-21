@@ -29,8 +29,9 @@ Scope {
             ["Super+D", "меню приложений", "app launcher"],
             ["Super+Enter", "терминал", "terminal"],
             ["Super+Tab", "обзор окон и столов", "overview"],
-            ["Super+Q", "закрыть окно", "close window"],
-            ["Alt+F4", "закрыть окно", "close window"],
+            ["Super+Q", "закрыть окно, 10 секунд можно вернуть", "close window, 10 seconds to undo"],
+            ["Super+Z", "вернуть закрытое окно", "bring the closed window back"],
+            ["Alt+F4", "закрыть окно сразу", "close window at once"],
             ["Super+F", "на весь экран", "fullscreen"],
             ["Super+Shift+F", "плавающее окно", "toggle floating"],
             ["Super+P", "выключение и перезагрузка", "power menu"],
@@ -38,6 +39,13 @@ Scope {
             ["Super+Shift+P", "настройки", "settings"],
             ["Super+/", "эта подсказка", "this cheat sheet"],
             ["Alt Shift", "сменить раскладку", "switch layout"]
+        ] },
+        { ru: "жидкое", en: "liquid", items: [
+            ["Super+I", "глазок: обвести место, остров проследит", "peephole: mark a spot, the island watches it"],
+            ["Super+X", "держать: живой текст с экрана", "hold: live text from the screen"],
+            ["Super+R", "держать: линза сквозь окна, колесо меняет слой", "hold: lens through windows, wheel changes the layer"],
+            ["Super+V", "держать: переплавить скопированное колесом", "hold: melt the copied text with the wheel"],
+            ["Super+`", "терминал из острова", "terminal out of the island"]
         ] },
         { ru: "файлы и программы", en: "files and apps", items: [
             ["Super+E", "проводник", "explorer"],
@@ -130,9 +138,9 @@ Scope {
     ]
 
     readonly property var modNames: ({ Super: "SUPER", Shift: "SHIFT", Ctrl: "CTRL", Alt: "ALT" })
-    readonly property var keyNames: ({ Enter: "Return", Esc: "Escape", "/": "slash" })
+    readonly property var keyNames: ({ Enter: "Return", Esc: "Escape", "/": "slash", "`": "grave" })
     readonly property var prettyNames: ({ SUPER: "Super", SHIFT: "Shift", CTRL: "Ctrl", ALT: "Alt",
-                                          Return: "Enter", Escape: "Esc", slash: "/", space: "Space" })
+                                          Return: "Enter", Escape: "Esc", slash: "/", grave: "`", space: "Space" })
 
     function canon(display) {
         const parts = display.split("+");
@@ -145,7 +153,7 @@ Scope {
                 out.push(root.modNames[p]);
             } else {
                 const k = root.keyNames[p] || p;
-                if (!/^([A-Z0-9]|F[0-9]{1,2}|Tab|Print|Return|Escape|slash|Delete)$/.test(k))
+                if (!/^([A-Z0-9]|F[0-9]{1,2}|Tab|Print|Return|Escape|slash|grave|Delete)$/.test(k))
                     return "";
                 out.push(k);
             }
@@ -176,7 +184,7 @@ Scope {
             return t.toUpperCase();
         if (/^[fF][0-9]{1,2}$/.test(t))
             return t.toUpperCase();
-        const named = { "/": "slash", "enter": "Return", "esc": "Escape", "tab": "Tab",
+        const named = { "/": "slash", "`": "grave", "ё": "grave", "enter": "Return", "esc": "Escape", "tab": "Tab",
                         "space": "space", "пробел": "space", "print": "Print" };
         return named[t.toLowerCase()] || "";
     }

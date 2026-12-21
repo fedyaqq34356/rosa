@@ -40,6 +40,8 @@ win({ class = "^(yazi)$" }, { float = true, center = true, size = "1280 820" })
 layer("^(qs-settings|qs-calendar|qs-media|qs-eq|qs-files|qs-guide|qs-keys|qs-notifcenter|qs-print|qs-timer|qs-islandsettings|qs-quick|qs-polkit)$",
     { blur = true, ignore_alpha = 0.80 })
 
+win({ class = "^(rosa-term)$" }, { float = true, no_anim = true, border_size = 0, no_shadow = true })
+
 win({ class = "^(rosa-update)$" }, { float = true, center = true, size = "820 560" })
 
 win({ class = "^(chrome|chromium)-.*f-lens.*$" }, { float = true, center = true, size = "1120 780" })
@@ -48,7 +50,7 @@ win({ class = "^(steam_app_\\d+|arma3_x64\\.exe|arma3)$" }, { immediate = true, 
 
 layer("^(awww-daemon|swww-daemon)$", { order = 2 })
 layer("^(qs-livewall)$", { order = 1, no_anim = true })
-layer("^(qs-explorer|qs-pocket)$", { no_anim = true })
+layer("^(qs-explorer|qs-pocket|qs-drops|qs-livetext|qs-glass|qs-dropterm|qs-melt|qs-call)$", { no_anim = true })
 layer("^(qs-film)$", { order = -50 })
 
 return { win = win, layer = layer }

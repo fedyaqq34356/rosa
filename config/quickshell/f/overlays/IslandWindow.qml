@@ -456,7 +456,9 @@ PanelWindow {
         response: win.bigMotion ? 0.56 : 0.44
         damping: win.bigMotion ? 1.0 : 0.92
         epsilon: 0.25
-        target: win.big ? IslandConfig.s("mediaBigWidth") : IslandConfig.s("wideWidth")
+        target: win.big ? IslandConfig.s("mediaBigWidth")
+              : win.sizeKind === "jarvis" && IslandConfig.s("siriRing") ? IslandConfig.s("wideWidth") + 90
+              : IslandConfig.s("wideWidth")
         Component.onCompleted: wideSpan.land()
     }
 

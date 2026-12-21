@@ -14,7 +14,11 @@ Singleton {
     property string title: ""
     property string date: ""
     property string music: ""
+    property string chapter: ""
+    signal chapterPlay(string version)
+    readonly property string readPath: root.path.replace("whatsnew.json", "chapters-read.json")
     property var cues: null
+    property string raw: ""
     property var items: []
     property var releases: []
     readonly property int maxReleases: 4
@@ -32,6 +36,8 @@ Singleton {
         let d;
         try { d = JSON.parse(raw); } catch (e) { return false; }
         const rels = Array.isArray(d.releases) && d.releases.length ? d.releases : [d];
+        const first = rels[0] && rels[0].items && rels[0].items[0];
+        root.chapter = first && first.chapter && /^[0-9.]+$/.test(first.chapter) ? first.chapter : "";
         const out = [];
         const meta = [];
         let extra = 0;
@@ -72,7 +78,7 @@ Singleton {
 
     function seen() {
         root.pending = false;
-        Quickshell.execDetached(["rm", "-f", root.path]);
+        Quickshell.execDetached(["sh", "-c", '[ "$(cat "$2")" = "$1" ] && rm -f "$2"', "sh", root.raw.replace(/\n+$/, ""), root.path]);
     }
 
     function demo() {
@@ -102,8 +108,13 @@ Singleton {
         path: root.path
         printErrors: false
         onLoaded: {
-            if (root.take(file.text()))
+            if (root.pending)
+                return;
+            const raw = file.text();
+            if (root.take(raw)) {
+                root.raw = raw;
                 root.pending = true;
+            }
         }
     }
 
@@ -118,5 +129,6 @@ Singleton {
         target: "whatsNew"
         function demo(): void { root.demo(); }
         function check(): void { file.reload(); }
+        function chapter(version: string): void { root.chapterPlay(version); }
     }
 }
