@@ -31,12 +31,15 @@ float hashD(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 437
 
 // spectrum, read clockwise from the top: pos, rgb
 vec3 spectrum(float t) {
-    const float P[9] = float[9](0., 0.12, 0.24, 0.4, 0.58, 0.74, 0.84, 0.93, 1.0);
-    const vec3 C[9] = vec3[9](vec3(255., 150., 90.), vec3(255., 110., 120.), vec3(255., 80., 170.),
-        vec3(190., 80., 255.), vec3(90., 92., 255.), vec3(60., 132., 255.), vec3(170., 90., 255.),
-        vec3(240., 104., 165.), vec3(255., 150., 90.));
-    for (int i = 1; i < 9; i++) if (t <= P[i]) return mix(C[i-1], C[i], (t - P[i-1]) / (P[i] - P[i-1])) / 255.0;
-    return C[8] / 255.0;
+    if (t <= 0.12) return mix(vec3(255., 150., 90.), vec3(255., 110., 120.), (t - 0.0) / (0.12 - 0.0)) / 255.0;
+    if (t <= 0.24) return mix(vec3(255., 110., 120.), vec3(255., 80., 170.), (t - 0.12) / (0.24 - 0.12)) / 255.0;
+    if (t <= 0.4) return mix(vec3(255., 80., 170.), vec3(190., 80., 255.), (t - 0.24) / (0.4 - 0.24)) / 255.0;
+    if (t <= 0.58) return mix(vec3(190., 80., 255.), vec3(90., 92., 255.), (t - 0.4) / (0.58 - 0.4)) / 255.0;
+    if (t <= 0.74) return mix(vec3(90., 92., 255.), vec3(60., 132., 255.), (t - 0.58) / (0.74 - 0.58)) / 255.0;
+    if (t <= 0.84) return mix(vec3(60., 132., 255.), vec3(170., 90., 255.), (t - 0.74) / (0.84 - 0.74)) / 255.0;
+    if (t <= 0.93) return mix(vec3(170., 90., 255.), vec3(240., 104., 165.), (t - 0.84) / (0.93 - 0.84)) / 255.0;
+    if (t <= 1.0) return mix(vec3(240., 104., 165.), vec3(255., 150., 90.), (t - 0.93) / (1.0 - 0.93)) / 255.0;
+    return vec3(255., 150., 90.) / 255.0;
 }
 
 float aLobe, aFine, kInv;
@@ -108,7 +111,7 @@ void main() {
     float sum = 0.0;
     for (int k = 0; k < RINGS; k++) {
         float fk = float(k);
-        float sgn = (k % 2 == 1) ? 1.0 : -1.0;
+        float sgn = (k - (k / 2) * 2 == 1) ? 1.0 : -1.0;
         float spn = 0.16 * (0.5 + hashD(fk, 2.1)) * sgn;
         float lean = max(0.02, 0.91 * (0.2 + 0.8 * hashD(fk, 3.1)) + 0.03 * sin(t * 0.27 + fk * 1.3) + 0.08 * sin(T * 0.35 + fk * 1.7));
         float dir = hashD(fk, 7.7) * TAU + t * 0.05 * sgn + T * spn;

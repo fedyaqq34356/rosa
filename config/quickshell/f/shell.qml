@@ -237,6 +237,7 @@ ShellRoot {
     Greeting {}
     Fresh {}
     Chapter {}
+    readonly property bool nightOn: Night.loaded
     LensScan {}
     ShotPin { id: pins }
     Drops { rescue: true }

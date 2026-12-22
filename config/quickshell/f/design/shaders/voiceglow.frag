@@ -33,12 +33,25 @@ const float BAND_OFF = -16.0 * 0.45;
 const float BRIGHT = 1.35;
 const float SAT = 1.5;
 
-const vec4 LOBE[7] = vec4[7](      // x, w, h, band
-    vec4(0., 74., 46., 0.), vec4(-36., 54., 40., 1.), vec4(36., 54., 40., 1.),
-    vec4(-72., 48., 32., 2.), vec4(72., 48., 32., 2.), vec4(-108., 42., 26., 1.), vec4(108., 42., 26., 1.));
-const vec3 PAL[7] = vec3[7](
-    vec3(255., 70., 120.), vec3(60., 190., 255.), vec3(175., 70., 255.), vec3(60., 220., 130.),
-    vec3(255., 150., 40.), vec3(90., 100., 255.), vec3(40., 200., 190.));
+// x, w, h, band
+vec4 lobe(int i) {
+    if (i == 0) return vec4(0., 74., 46., 0.);
+    if (i == 1) return vec4(-36., 54., 40., 1.);
+    if (i == 2) return vec4(36., 54., 40., 1.);
+    if (i == 3) return vec4(-72., 48., 32., 2.);
+    if (i == 4) return vec4(72., 48., 32., 2.);
+    if (i == 5) return vec4(-108., 42., 26., 1.);
+    return vec4(108., 42., 26., 1.);
+}
+vec3 pal(int i) {
+    if (i == 0) return vec3(255., 70., 120.);
+    if (i == 1) return vec3(60., 190., 255.);
+    if (i == 2) return vec3(175., 70., 255.);
+    if (i == 3) return vec3(60., 220., 130.);
+    if (i == 4) return vec3(255., 150., 40.);
+    if (i == 5) return vec3(90., 100., 255.);
+    return vec3(40., 200., 190.);
+}
 
 float rrSDF(vec2 p, vec2 hs, float r) {
     vec2 q = abs(p) - hs + r;
@@ -117,13 +130,13 @@ void main() {
 
     float lobeCx[7]; float lobeL[7]; vec3 lobeC[7];
     for (int i = 0; i < 7; i++) {
-        float x = LOBE[i].x * LOBE_SPACING;
+        float x = lobe(i).x * LOBE_SPACING;
         float tt = x / (span * 0.5 + 4.0);
         float env = max(0.0, 1.0 - tt * tt);
-        int band = int(LOBE[i].w);
+        int band = int(lobe(i).w);
         lobeCx[i] = W * 0.5 + x * fw;
         lobeL[i] = (0.6 + 0.7 * bandB[band]) * env;
-        lobeC[i] = clamp(cm * (PAL[i] / 255.0), 0.0, 1.0);
+        lobeC[i] = clamp(cm * (pal(i) / 255.0), 0.0, 1.0);
     }
     float beamX = W * 0.5;
 
@@ -143,7 +156,7 @@ void main() {
         float geom = outerCov * (v + h * (1.0 - v));
         vec4 col = vec4(0.0);
         for (int i = 6; i >= 0; i--) {
-            vec2 r = vec2(floor(LOBE[i].y * sw + 0.5) * fw, floor(LOBE[i].z * sh + 0.5) * fh * lobeL[i]);
+            vec2 r = vec2(floor(lobe(i).y * sw + 0.5) * fw, floor(lobe(i).z * sh + 0.5) * fh * lobeL[i]);
             float a = 0.46 * max(0.0, 1.0 - ellD(pos, vec2(lobeCx[i], H), r) / fade);
             if (a > 0.0) col = over(vec4(lobeC[i] * a, a), col);
         }
@@ -163,7 +176,7 @@ void main() {
         float geom = max(outerCov - (1.0 - smoothstep(-0.5, 0.5, innerSDF)), 0.0);
         vec4 col = vec4(0.0);
         for (int i = 6; i >= 0; i--) {
-            vec2 r = vec2(floor(LOBE[i].y * sw + 0.5) * fw, floor(LOBE[i].z * sh + 0.5) * fh * lobeL[i]);
+            vec2 r = vec2(floor(lobe(i).y * sw + 0.5) * fw, floor(lobe(i).z * sh + 0.5) * fh * lobeL[i]);
             float a = 1.0 * max(0.0, 1.0 - ellD(pos, vec2(lobeCx[i], H), r) / fade);
             if (a > 0.0) col = over(vec4(lobeC[i] * a, a), col);
         }
@@ -184,7 +197,7 @@ void main() {
         float m = maskAlpha(d, 0.35, -1.0);
         vec4 col = vec4(0.0);
         for (int i = 6; i >= 0; i--) {
-            vec2 r = vec2(floor(LOBE[i].y * sw + 0.5) * fw, floor(LOBE[i].z * sh + 0.5) * fh * lobeL[i]);
+            vec2 r = vec2(floor(lobe(i).y * sw + 0.5) * fw, floor(lobe(i).z * sh + 0.5) * fh * lobeL[i]);
             vec2 rb = r + sig * 1.2;
             float amp = (r.x * r.y) / (rb.x * rb.y) * 1.0 + 0.0;
             amp = mix(amp, 1.0, 0.5);
@@ -228,11 +241,11 @@ void main() {
             float a = bAl * 0.3 * cov * fx * inside;
             col = over(vec4(cCore * a, a), col);
         }
-        const float RW[4] = float[4](1.0, 0.72, 0.46, 0.22);
-        const float RA[4] = float[4](0.16, 0.2, 0.26, 0.34);
-        vec3 rc[4] = vec3[4](cAbove, cMid, cBelow, cCore);
-        float ra[4] = float[4](1.0, 0.55, 1.0, 0.9);
-        vec2 ro[4] = vec2[4](vec2(dxo, -dyo), vec2(dxo * 0.35, -dyo * 0.35), vec2(-dxo, dyo), vec2(0.0));
+        float RW[4]; RW[0] = 1.0; RW[1] = 0.72; RW[2] = 0.46; RW[3] = 0.22;
+        float RA[4]; RA[0] = 0.16; RA[1] = 0.2; RA[2] = 0.26; RA[3] = 0.34;
+        vec3 rc[4]; rc[0] = cAbove; rc[1] = cMid; rc[2] = cBelow; rc[3] = cCore;
+        float ra[4]; ra[0] = 1.0; ra[1] = 0.55; ra[2] = 1.0; ra[3] = 0.9;
+        vec2 ro[4]; ro[0] = vec2(dxo, -dyo); ro[1] = vec2(dxo * 0.35, -dyo * 0.35); ro[2] = vec2(-dxo, dyo); ro[3] = vec2(0.0);
         for (int r = 0; r < 4; r++) {
             float dd = (pos.y - (yc + ro[r].y)) * norm;
             for (int k = 0; k < 4; k++) {

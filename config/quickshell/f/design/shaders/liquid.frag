@@ -74,9 +74,9 @@ vec3 sea(vec2 q) {
     float c = 1.0, s = 0.0;
     vec3 o = vec3(0.0);
     for (int n = 0; n <= 8; n++) {
-        float a0 = n > 0 ? modes[(n - 1) / 4][(n - 1) % 4] : 0.0;
-        float a1 = n < 5 ? modes[(n + 8) / 4][(n + 8) % 4] : 0.0;
-        float a2 = n < 3 ? modes[(n + 13) / 4][(n + 13) % 4] : 0.0;
+        float a0 = n > 0 ? modes[(n - 1) / 4][(n - 1) - ((n - 1) / 4) * 4] : 0.0;
+        float a1 = n < 5 ? modes[(n + 8) / 4][(n + 8) - ((n + 8) / 4) * 4] : 0.0;
+        float a2 = n < 3 ? modes[(n + 13) / 4][(n + 13) - ((n + 13) / 4) * 4] : 0.0;
         float row = a0 + a1 * cy1 + a2 * cy2;
         o.x += c * row;
         o.y -= s * float(n) * PI / L.x * row;

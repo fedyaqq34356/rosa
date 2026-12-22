@@ -20,8 +20,19 @@ Singleton {
     readonly property int total: 3000
 
     function run(command) {
-        if (root.shown)
+        if (root.shown || Night.showing)
             return;
+        if (Night.busy) {
+            Night.abort();
+            root.farewell(command);
+            return;
+        }
+        if (Night.shutdown(command, () => root.farewell(command)))
+            return;
+        root.farewell(command);
+    }
+
+    function farewell(command) {
         root.pending = command;
         root.demo = false;
         root.start();

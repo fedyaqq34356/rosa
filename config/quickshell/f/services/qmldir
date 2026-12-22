@@ -1,6 +1,7 @@
 singleton BarConfig BarConfig.qml
 singleton Beat Beat.qml
 singleton Brightness Brightness.qml
+singleton Blackbox Blackbox.qml
 singleton Bt Bt.qml
 singleton Bye Bye.qml
 singleton Cava Cava.qml
@@ -18,6 +19,7 @@ singleton Keyboard Keyboard.qml
 singleton Media Media.qml
 singleton Lyrics Lyrics.qml
 singleton MicLevel MicLevel.qml
+singleton Night Night.qml
 singleton Network Network.qml
 singleton NotifHistory NotifHistory.qml
 singleton NotifKind NotifKind.qml

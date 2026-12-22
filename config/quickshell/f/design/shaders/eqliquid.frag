@@ -63,7 +63,7 @@ float response(float x) {
 float level(float x) {
     float t = clamp((x - padX) / (size.x - 2.0 * padX), 0.0, 1.0) * 11.0;
     int i = int(floor(t));
-    int j = min(i + 1, 11);
+    int j = i < 11 ? i + 1 : 11;
     return mix(levelAt(i), levelAt(j), smoothstep(0.0, 1.0, fract(t)));
 }
 

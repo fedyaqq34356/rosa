@@ -1413,6 +1413,22 @@ Scope {
             SettingsSection {
                 order: 2
                 width: parent.width
+                glyph: "󰋚"
+                title: I18n.t("set.secBlackbox")
+
+                SettingsToggle {
+                    width: parent.width
+                    title: I18n.t("set.blackbox")
+                    hint: Blackbox.on ? I18n.t("set.blackboxOn") : I18n.t("set.blackboxOff")
+                    checked: Blackbox.on
+                    onToggled: (value) => Blackbox.set(value)
+                    Component.onCompleted: Blackbox.refresh()
+                }
+            }
+
+            SettingsSection {
+                order: 2
+                width: parent.width
                 glyph: "󰖐"
                 title: I18n.t("set.weather")
 

@@ -1,64 +1,24 @@
 {
   "date": "2026-12-22",
   "title": {
-    "ru": "rosa 4.0 · Тефида",
-    "en": "rosa 4.0 · Tethys"
-  },
-  "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-4.0/rosa-4.0.mp4",
-    "credit": "Tethys, rosa original score"
+    "ru": "rosa 4.1",
+    "en": "rosa 4.1"
   },
   "items": [
     {
-      "g": "󰖌",
-      "ru": "Чёрное теперь стекло: у острова, панелей и кнопок есть толщина, блик и цвет изнутри.",
-      "en": "Black is glass now: the island, panels and buttons have thickness, a highlight and colour from inside.",
-      "chapter": "4.0"
+      "g": "󰢮",
+      "ru": "NVIDIA: семь стеклянных шейдеров не собирались на драйверах NVIDIA, поэтому остров, кольца громкости, визуализатор и игра с каплями могли рисоваться неправильно или не рисоваться совсем. Шейдеры переписаны.",
+      "en": "NVIDIA: seven glass shaders failed to compile on NVIDIA drivers, so the island, the sound rings, the visualizer and the drops game could be drawn wrong or not at all. The shaders are rewritten."
     },
     {
-      "g": "󰖎",
-      "ru": "Внутри острова настоящая вода. Она отстаёт от стенок, качается и успокаивается.",
-      "en": "There is real water inside the island. It lags behind the walls, sways and settles."
+      "g": "󰮟",
+      "ru": "Чёрный ящик: Super+Shift+P, «записывать зависания». По умолчанию выключен. Если включить, он каждые пять секунд пишет состояние компьютера на диск, и после зависания видно, что было последним. Записи остаются на твоём компьютере. После зависания выполни rosa-blackbox report.",
+      "en": "Black box: Super+Shift+P, \"record freezes\". It's off by default. When on, it writes the state of the machine to disk every five seconds, so after a freeze you can see what happened last. The records stay on your computer. After a freeze, run rosa-blackbox report."
     },
     {
-      "g": "󰆽",
-      "ru": "Нажми на кнопку или панель, и под курсором появится вмятина.",
-      "en": "Press a button or a panel and a dent forms under the cursor."
-    },
-    {
-      "g": "󰂚",
-      "ru": "Уведомление набухает снизу острова, отрывается каплей и раскрывается карточкой.",
-      "en": "A notification swells under the island, breaks off as a drop and opens into a card."
-    },
-    {
-      "g": "󰍉",
-      "ru": "Super+D. Поиск понимает опечатки, чужую раскладку и русские названия программ.",
-      "en": "Super+D. Search handles typos, the wrong keyboard layout and Russian app names."
-    },
-    {
-      "g": "󰖩",
-      "ru": "Сети стали каплями вокруг твоего компьютера, а подключение видно как струю воды.",
-      "en": "Networks are drops around your computer, and a connection shows as a stream of water."
-    },
-    {
-      "g": "󰏪",
-      "ru": "Super+U. Тетрадь из чёрного стекла: ты печатаешь, а буквы выводит перо.",
-      "en": "Super+U. A black glass notebook: you type and a pen writes the letters."
-    },
-    {
-      "g": "󱂬",
-      "ru": "Окна тянутся за рукой и покачиваются, когда их отпускаешь.",
-      "en": "Windows stretch after your hand and sway when you let go."
-    },
-    {
-      "g": "󰗽",
-      "ru": "Приветствие при входе и прощание перед выключением теперь тоже из воды.",
-      "en": "The greeting at login and the goodbye before shutdown are made of water too."
-    },
-    {
-      "g": "󰊴",
-      "ru": "Super+Alt+D. Новая игра: роняй капли в сосуд, одинаковые сливаются. Следи, чтобы не полилось через край.",
-      "en": "Super+Alt+D. A new game: let drops fall into the vessel, equal ones merge. Keep it from spilling over the rim."
+      "g": "󰏫",
+      "ru": "Свои строки для Hyprland можно держать в ~/.config/hypr-local.lua. Обновления этот файл не трогают.",
+      "en": "You can put your own Hyprland lines in ~/.config/hypr-local.lua. Updates don't touch this file."
     }
   ]
 }

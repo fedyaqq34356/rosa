@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""rosa-blackbox: keeps the last minutes of the desktop on disk, so a hard freeze leaves traces.
+
+  on | off     switch recording for this user (starts or stops right away)
+  status       is it on, is it running, how the last sessions ended
+  run          recorder itself, started with the session, quits when switched off
+  report       pack the logs into one archive in the home folder
+  kernel       Artix with OpenRC: also write kernel messages to disk (asks for sudo)
+"""
+import fcntl, glob, io, json, os, re, shutil, signal, subprocess, sys, tarfile, time
+
+HOME = os.path.expanduser("~")
+ROOT = os.path.join(os.environ.get("XDG_STATE_HOME") or HOME + "/.local/state", "rosa/blackbox")
+FLAG = os.path.join(ROOT, "enabled")
+LOCK = os.path.join(ROOT, "lock")
+RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+STEP = 5
+KEEP = 12
+LIMIT = 4 << 20
+TAIL = 256 << 10
+
+hung = {}
+
+def out(cmd, limit=4):
+    old = hung.get(cmd[0])
+    if old and old.poll() is None:
+        return None
+    hung.pop(cmd[0], None)
+    try:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             text=True, errors="replace")
+    except OSError:
+        return None
+    try:
+        text = p.communicate(timeout=limit)[0]
+    except subprocess.TimeoutExpired:
+        p.kill()
+        hung[cmd[0]] = p
+        return None
+    return text.strip() if p.returncode == 0 else None
+
+def read(path):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+def memory():
+    m = dict(re.findall(r"^(\w+):\s+(\d+)", read("/proc/meminfo"), re.M))
+    return {"free": int(m.get("MemAvailable", 0)) >> 10,
+            "swap": (int(m.get("SwapTotal", 0)) - int(m.get("SwapFree", 0))) >> 10}
+
+def stuck():
+    names = []
+    for p in glob.glob("/proc/[0-9]*/stat"):
+        s = read(p)
+        tail = s.rpartition(")")[2].split()
+        if tail and tail[0] == "D":
+            names.append(s[s.find("(") + 1:s.rfind(")")])
+    return sorted(set(names))[:8]
+
+def amd():
+    for busy in glob.glob("/sys/class/drm/card*/device/gpu_busy_percent"):
+        d = os.path.dirname(busy)
+        temp = [read(t) for t in glob.glob(d + "/hwmon/hwmon*/temp1_input")]
+        used = read(d + "/mem_info_vram_used")
+        return {"gpu": read(busy), "gtemp": int(temp[0]) // 1000 if temp and temp[0].isdigit() else None,
+                "vram": int(used) >> 20 if used.isdigit() else None}
+    return None
+
+def nvidia():
+    s = out(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,power.draw,pstate",
+             "--format=csv,noheader,nounits"])
+    if s is None:
+        return {"gpu": "no answer"}
+    v = [x.strip() for x in s.splitlines()[0].split(",")] if s else []
+    return dict(zip(("gpu", "gtemp", "vram", "watt", "pstate"), v))
+
+def compositor():
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return None
+    t = time.monotonic()
+    ok = out(["hyprctl", "version", "-j"], 3) is not None
+    return round((time.monotonic() - t) * 1000) if ok else "no answer"
+
+def tail_copy(src, dst):
+    try:
+        with open(src, "rb") as f:
+            size = f.seek(0, os.SEEK_END)
+            f.seek(max(0, size - TAIL))
+            data = f.read()
+        with open(dst + ".new", "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(dst + ".new", dst)
+    except OSError:
+        pass
+
+def sources():
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if sig:
+        yield f"{RUN}/hypr/{sig}/hyprland.log", "hyprland.log"
+    logs = glob.glob(f"{RUN}/quickshell/by-id/*/log.log")
+    if logs:
+        yield max(logs, key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0), "quickshell.log"
+
+def compositor_pid():
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    first = read(f"{RUN}/hypr/{sig}/hyprland.lock").split("\n")[0] if sig else ""
+    return first if first.isdigit() else ""
+
+def sessions():
+    return sorted(d for d in glob.glob(ROOT + "/2*") if os.path.isdir(d))
+
+def lock():
+    os.makedirs(ROOT, mode=0o700, exist_ok=True)
+    f = open(LOCK, "a+")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    return f
+
+def record():
+    if not os.path.exists(FLAG):
+        return 0
+    held = lock()
+    for _ in range(8):
+        if held:
+            break
+        time.sleep(0.5)
+        held = lock()
+    if not held:
+        return 0
+    for old in sessions()[:-(KEEP - 1)]:
+        shutil.rmtree(old, ignore_errors=True)
+    here = os.path.join(ROOT, time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(here, mode=0o700, exist_ok=True)
+    gone = []
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, lambda n, _: gone.append(n))
+    beats = os.path.join(here, "beat.jsonl")
+    host = compositor_pid()
+
+    def put(**kw):
+        try:
+            if os.path.exists(beats) and os.path.getsize(beats) > LIMIT:
+                os.replace(beats, os.path.join(here, "beat-old.jsonl"))
+            with open(beats, "a") as log:
+                log.write(json.dumps({"t": time.strftime("%H:%M:%S"), **kw}, ensure_ascii=False) + "\n")
+                log.flush()
+                os.fsync(log.fileno())
+        except OSError:
+            pass
+
+    def over():
+        return gone or not os.path.exists(FLAG) or (host and not os.path.exists("/proc/" + host))
+
+    put(start=time.strftime("%F"), kernel=os.uname().release, boot=read("/proc/sys/kernel/random/boot_id"),
+        packages=(out(["pacman", "-Q", "hyprland", "aquamarine", "quickshell", "qt6-declarative", "mesa",
+                       "xorg-xwayland"]) or "").splitlines(),
+        nvidia=read("/proc/driver/nvidia/version").splitlines()[:1])
+    has_nvidia = shutil.which("nvidia-smi") is not None
+    n, last = 0, time.time()
+    while not over():
+        beat = {"load": read("/proc/loadavg").split(" ")[0], **memory(), "hypr": compositor()}
+        beat.update((nvidia() if has_nvidia and n % 3 == 0 else None if has_nvidia else amd()) or {})
+        waiting = stuck()
+        if waiting:
+            beat["stuck"] = waiting
+        late = time.time() - last
+        if late > STEP * 3:
+            beat["gap"] = round(late)
+        last = time.time()
+        put(**beat)
+        if n % 6 == 0:
+            for src, name in sources():
+                tail_copy(src, os.path.join(here, name))
+        n += 1
+        for _ in range(STEP * 2):
+            if over():
+                break
+            time.sleep(0.5)
+    put(end="switched off" if not os.path.exists(FLAG) else "session closed")
+    return 0
+
+def ending(d):
+    lines = read(d + "/beat.jsonl").splitlines()
+    try:
+        end = json.loads(lines[-1])
+    except (IndexError, ValueError):
+        return "cut off"
+    return end["end"] if "end" in end else f"cut off at {end['t']}"
+
+def running():
+    f = lock()
+    if f:
+        f.close()
+        return False
+    return True
+
+def turn(on):
+    os.makedirs(ROOT, mode=0o700, exist_ok=True)
+    if on:
+        open(FLAG, "w").close()
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "run"], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif os.path.exists(FLAG):
+        os.remove(FLAG)
+    return 0
+
+def status():
+    live = running()
+    print("enabled:", "yes" if os.path.exists(FLAG) else "no")
+    print("running:", "yes" if live else "no")
+    all_ = sessions()
+    for d in all_[-6:]:
+        print(f"  {os.path.basename(d)}  {'recording' if live and d == all_[-1] else ending(d)}")
+    return 0
+
+def report():
+    os.makedirs(ROOT, mode=0o700, exist_ok=True)
+    dst = f"{HOME}/rosa-blackbox-{time.strftime('%Y%m%d-%H%M%S')}.tgz"
+    with tarfile.open(dst, "w:gz") as t:
+        def add(path, name):
+            try:
+                with open(path, "rb") as f:
+                    data = f.read()
+                info = tarfile.TarInfo(name)
+                info.size, info.mtime = len(data), int(os.path.getmtime(path))
+            except OSError:
+                return
+            t.addfile(info, io.BytesIO(data))
+
+        for d in sessions()[-6:]:
+            for p in glob.glob(d + "/*"):
+                if not p.endswith(".new"):
+                    add(p, f"blackbox/{os.path.basename(d)}/{os.path.basename(p)}")
+        crashes = [p for p in glob.glob(HOME + "/.cache/quickshell/crashes/*/report.txt")]
+        for p in sorted(crashes, key=os.path.getmtime)[-5:]:
+            add(p, "crashes/" + p.split("/")[-2] + ".txt")
+        for kind in ("kernel", "critical"):
+            for p in glob.glob(f"/var/log/{kind}/*"):
+                if os.path.isfile(p):
+                    add(p, f"system/{kind}/{os.path.basename(p)}")
+        if shutil.which("journalctl"):
+            j = os.path.join(ROOT, "journal.txt")
+            with open(j, "w") as f:
+                f.write(out(["journalctl", "-k", "-b", "-1", "-n", "3000", "--no-pager"], 30) or "")
+            add(j, "system/journal-previous-boot.txt")
+            os.remove(j)
+    os.chmod(dst, 0o600)
+    print(dst)
+    return 0
+
+def kernel():
+    if shutil.which("journalctl") and os.path.isdir("/run/systemd/system"):
+        print("systemd already keeps kernel messages, nothing to do")
+        return 0
+    if not shutil.which("rc-update"):
+        print("this works only with OpenRC", file=sys.stderr)
+        return 1
+    for cmd in (["pacman", "-S", "--needed", "metalog", "metalog-openrc"],
+                ["rc-update", "add", "metalog", "default"], ["rc-service", "metalog", "start"]):
+        if subprocess.run(["sudo", *cmd]).returncode:
+            return 1
+    return 0
+
+COMMANDS = {"on": lambda: turn(True), "off": lambda: turn(False), "status": status, "run": record,
+            "report": report, "kernel": kernel}
+if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
+    print(__doc__)
+    sys.exit(2)
+sys.exit(COMMANDS[sys.argv[1]]())

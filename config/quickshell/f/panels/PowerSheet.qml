@@ -30,8 +30,9 @@ Scope {
     function toggle() { phase === "open" ? close() : open(); }
 
     function open() {
-        if (phase === "open" || phase === "firing")
+        if (phase === "open" || phase === "firing" || phase === "held")
             return;
+        Night.arm();
         selected = 0;
         dir = 1;
         now = new Date();
@@ -55,11 +56,23 @@ Scope {
         selected = i;
     }
 
+    property bool resumed: false
+    onSelectedChanged: if (phase === "open" && !pending && actions[selected].key === "p" && Night.hook()) phase = "held"
+    Connections {
+        target: Night
+        function onDarkChanged() { if (Night.dark && root.phase === "held") { root.pending = null; root.phase = "closed"; } }
+        function onBusyChanged() { if (!Night.busy && root.phase === "held") { if (root.pending) { root.phase = "firing"; return; } root.resumed = true; root.phase = "open"; root.resumed = false; } }
+    }
+
     function fire(i) {
         if (phase !== "open")
             return;
-        selected = i;
         pending = actions[i];
+        selected = i;
+        if (actions[i].key === "p" && Night.hook(actions[i].run)) {
+            phase = "held";
+            return;
+        }
         phase = "firing";
         Sfx.tapAlt();
     }
@@ -125,7 +138,8 @@ Scope {
         } else if (phase === "open") {
             fade.stop();
             fx = 0;
-            introAnim.restart();
+            if (!resumed)
+                introAnim.restart();
         }
     }
     onPChanged: if (phase === "closing" && p === 0) phase = "closed"
@@ -142,7 +156,7 @@ Scope {
     }
     property real breath: 0
     SequentialAnimation on breath {
-        running: root.phase === "open"
+        running: root.phase === "open" || root.phase === "held"
         loops: Animation.Infinite
         NumberAnimation { to: 1; duration: 3200; easing.type: Easing.InOutSine }
         NumberAnimation { to: 0; duration: 3200; easing.type: Easing.InOutSine }
@@ -158,7 +172,7 @@ Scope {
         id: win
         WlrLayershell.namespace: "qs-power"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.phase === "open" && !root.screenOverride ? WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: (root.phase === "open" || root.phase === "held") && !root.screenOverride ? WlrKeyboardFocus.Exclusive
                                                           : WlrKeyboardFocus.None
         screen: root.screenOverride ?? Focus.screen
         visible: root.phase !== "closed"

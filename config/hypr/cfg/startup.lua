@@ -14,6 +14,7 @@ local once = {
     S .. "/notify/notif-missed.sh",
     v.home .. "/.local/bin/shell-autostart",
     S .. "/system/fix-dbus.sh",
+    v.home .. "/.local/bin/rosa-blackbox run",
 
     "awww-daemon --no-cache",
     S .. "/wallpaper/startup-wallpaper.sh",

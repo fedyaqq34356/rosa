@@ -16,3 +16,5 @@ end
 if v.serezha then
     require("cfg.serezha")
 end
+
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr-local.lua")

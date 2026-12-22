@@ -73,7 +73,7 @@ void main() {
             if (li > nA) break;
             float lat = -PI * 0.5 + float(li) / float(nA) * PI;
             float cl = cos(lat), sl = sin(lat);
-            int cnt = max(1, int(floor(abs(cl) * float(nB) + 0.5)));
+            int cnt = int(max(1.0, floor(abs(cl) * float(nB) + 0.5)));
             for (int lj = 0; lj < 48; lj++) {
                 if (lj >= cnt) break;
                 float lon = float(lj) / float(cnt) * 2.0 * PI;
@@ -96,7 +96,7 @@ void main() {
             float cl = cos(lat), sl = sin(lat);
             float w = 0.62 * sin(t * 2.1 - float(ri) * 0.52) + 0.38 * sin(t * 1.27 + float(ri) * 0.83);
             float rr = R * (0.88 + 0.105 * w);
-            int cnt = max(1, int(floor(abs(cl) * float(nB) + 0.5)));
+            int cnt = int(max(1.0, floor(abs(cl) * float(nB) + 0.5)));
             for (int lj = 0; lj < 48; lj++) {
                 if (lj >= cnt) break;
                 float lon = float(lj) / float(cnt) * 2.0 * PI;
