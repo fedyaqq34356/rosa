@@ -134,6 +134,18 @@ Scope {
         command: ["mkdir", "-p", root.stateDir]
     }
 
+    Process {
+        id: extra
+        command: ["sh", root.dir + "/sync.sh"]
+        onExited: code => { if (code === 0) extraTimer.stop(); }
+    }
+    Timer {
+        id: extraTimer
+        interval: 60000
+        running: root.onlyScreen === ""
+        repeat: true
+        onTriggered: { interval = 1800000; if (!extra.running) extra.running = true; }
+    }
     Timer {
         interval: 15000
         running: root.onlyScreen === ""
