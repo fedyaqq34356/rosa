@@ -382,7 +382,7 @@ Scope {
         implicitWidth: segRow.implicitWidth + 6
         implicitHeight: 30
 
-        Rectangle {
+        Plate {
             anchors.fill: parent
             radius: height / 2
             color: Qt.rgba(1, 1, 1, 0.05)
@@ -390,7 +390,7 @@ Scope {
             border.color: Qt.rgba(1, 1, 1, 0.07)
         }
 
-        Rectangle {
+        Plate {
             id: lit
             readonly property Item at: seg.index >= 0 && seg.index < segRep.count ? segRep.itemAt(seg.index) : null
             visible: lit.at !== null
@@ -449,7 +449,7 @@ Scope {
         }
     }
 
-    component Pill: Rectangle {
+    component Pill: Plate {
         id: pill
         property string text: ""
         property string glyph: ""
@@ -654,7 +654,7 @@ Scope {
                             width: parent.width
                             height: 270
 
-                            Rectangle {
+                            Plate {
                                 anchors.fill: parent
                                 radius: 22
                                 color: Qt.rgba(1, 1, 1, 0.025)

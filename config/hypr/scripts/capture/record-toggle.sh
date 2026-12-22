@@ -12,6 +12,7 @@ notify() { bash "$NOTIFY" "$@" >/dev/null 2>&1; }
 
 FIFO="${XDG_RUNTIME_DIR:-/tmp}/recording.fifo"
 ENCODER_PID="${XDG_RUNTIME_DIR:-/tmp}/recording.encoder"
+MIXMODS="${XDG_RUNTIME_DIR:-/tmp}/recording.mix"
 FFMPEG=/usr/bin/ffmpeg
 GPU_FILTER="libplacebo=format=nv12:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=pc:dithering=-1:disable_linear=1:peak_detect=0"
 
@@ -21,12 +22,30 @@ encoder_alive() {
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
+mix_cleanup() {
+    [ -f "$MIXMODS" ] || return 0
+    while read -r id; do pactl unload-module "$id" 2>/dev/null; done < "$MIXMODS"
+    rm -f "$MIXMODS"
+}
+
+mix_setup() {
+    local sink src a b c
+    sink=$(pactl get-default-sink 2>/dev/null) || return 1
+    src=$(pactl get-default-source 2>/dev/null) || return 1
+    [ -n "$sink" ] && [ -n "$src" ] || return 1
+    a=$(pactl load-module module-null-sink sink_name=rec_mix sink_properties=device.description=rec_mix) || return 1
+    b=$(pactl load-module module-loopback source="$sink.monitor" sink=rec_mix latency_msec=30) || { pactl unload-module "$a"; return 1; }
+    c=$(pactl load-module module-loopback source="$src" sink=rec_mix latency_msec=30) || { pactl unload-module "$b" "$a"; return 1; }
+    printf '%s\n' "$c" "$b" "$a" > "$MIXMODS"
+}
+
 encoder_wait() {
     for _ in $(seq 1 50); do
         encoder_alive || break
         sleep 0.2
     done
     rm -f "$FIFO" "$ENCODER_PID"
+    mix_cleanup
 }
 
 if [ -f "$STATE" ] && ! pgrep -x wf-recorder >/dev/null; then
@@ -64,7 +83,9 @@ for arg in "$@"; do
     case "$arg" in
         region)     MODE="region" ;;
         screen)     MODE="screen" ;;
+        --sound)    AUDIO=1 ;;
         --mic)      AUDIO=2 ;;
+        --both)     AUDIO=3 ;;
         --no-audio) AUDIO=0 ;;
     esac
 done
@@ -94,6 +115,7 @@ case "$AUDIO" in
        [ -n "$SINK" ] && ARGS+=(--audio="$SINK.monitor") || AUDIO=0 ;;
     2) SOURCE=$(pactl get-default-source 2>/dev/null)
        [ -n "$SOURCE" ] && ARGS+=(--audio="$SOURCE") || AUDIO=0 ;;
+    3) if mix_setup; then ARGS+=(--audio="rec_mix.monitor"); else AUDIO=0; fi ;;
 esac
 
 vaapi_node() {
@@ -152,6 +174,7 @@ if ! start_vaapi && ! start_gpu; then
 fi
 
 if ! pgrep -x wf-recorder >/dev/null; then
+    mix_cleanup
     notify "Recording" "Could not start wf-recorder" -u critical -t 4000 -a record
     exit 1
 fi
@@ -160,6 +183,7 @@ printf '%s%s%s%s%s\n' "$(date +%s)" "$TAB" "$MONITOR" "$TAB" "$FILE" > "$STATE"
 case "$AUDIO" in
     1) SOUND=" + sound" ;;
     2) SOUND=" + microphone" ;;
+    3) SOUND=" + sound + microphone" ;;
     *) SOUND="" ;;
 esac
 notify "Recording" "$([ "$MODE" = region ] && echo "Region" || echo "Screen")$SOUND" \

@@ -136,7 +136,15 @@ Scope {
                 }
             }
 
+            LiquidCard {
+                anchors.fill: parent
+                visible: Prefs.liquid
+                radius: Shape.card
+                glow: Colors.accent
+            }
+
             Sheen {
+                visible: !Prefs.liquid
                 anchors.fill: parent
                 radius: Shape.card
                 edge: Colors.accent
@@ -478,7 +486,7 @@ Scope {
                             opacity: 0.75
                         }
 
-                        Rectangle {
+                        Plate {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.right: parent.right
                             width: 16
@@ -589,7 +597,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 20
 
-                    component Ctl: Rectangle {
+                    component Ctl: Plate {
                         property string glyph: ""
                         property bool enabled: true
                         property bool primary: false

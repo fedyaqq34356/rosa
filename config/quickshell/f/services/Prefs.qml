@@ -15,6 +15,7 @@ Singleton {
     readonly property string fontDisplay: adapter.fontDisplay
     readonly property string design: adapter.design === undefined ? "native" : adapter.design
     readonly property bool apple: root.design === "apple"
+    readonly property bool liquid: true
     readonly property bool islandMorph: adapter.islandMorph === undefined ? true : adapter.islandMorph
     readonly property string weatherPlace: adapter.weatherPlace
     readonly property bool weatherEnabled:

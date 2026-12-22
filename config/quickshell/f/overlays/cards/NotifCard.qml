@@ -111,7 +111,7 @@ Item {
         z: 50
         visible: card.sending
 
-        Rectangle {
+        Plate {
             id: sentBubble
             readonly property real lift: card.flyP
             readonly property real startY: tray.y + (tray.height - height) / 2
@@ -167,7 +167,6 @@ Item {
         }
     }
 
-    readonly property real t: card.visible ? (Phase.ts % 11) / 11 * Math.PI * 2 : 0
     PhaseHold { active: card.visible; slow: true }
 
     property real enter: 1
@@ -181,32 +180,6 @@ Item {
     Component.onCompleted: {
         enterRun.restart();
         card.syncChat();
-    }
-
-    Item {
-        id: ambient
-        anchors.fill: parent
-        anchors.margins: -12
-        opacity: card.enter
-
-        RectangularShadow {
-            x: ambient.width * (0.08 + 0.10 * Math.sin(card.t)) - 30
-            y: ambient.height * (0.30 + 0.16 * Math.cos(card.t * 2)) - 55
-            width: 190
-            height: 130
-            radius: 65
-            blur: 80
-            color: Colors.alpha(card.tint, 0.40)
-        }
-        RectangularShadow {
-            x: ambient.width * (0.58 + 0.14 * Math.cos(card.t)) - 40
-            y: ambient.height * (0.55 + 0.18 * Math.sin(card.t * 2 + 1)) - 60
-            width: 220
-            height: 140
-            radius: 70
-            blur: 90
-            color: Colors.alpha(Qt.lighter(card.tint, 1.3), 0.17)
-        }
     }
 
     Rectangle {
@@ -263,15 +236,11 @@ Item {
             Component.onCompleted: mark.scale = 1
             Behavior on scale { Spring {} }
 
-            Rectangle {
+            Plate {
                 anchors.fill: parent
                 visible: !mark.face && !mark.logo
                 radius: 12
-                antialiasing: true
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.lighter(card.tint, 1.15) }
-                    GradientStop { position: 1.0; color: Qt.darker(card.tint, 1.45) }
-                }
+                color: Qt.darker(card.tint, 1.15)
 
                 Text {
                     anchors.centerIn: parent
@@ -327,7 +296,7 @@ Item {
                 }
             }
 
-            Rectangle {
+            Plate {
                 id: badge
                 visible: card.count > 1
                 height: 18
@@ -440,7 +409,7 @@ Item {
                     transformOrigin: Item.BottomLeft
                     opacity: bubble.last ? 1 : 0.55 + 0.2 * bubble.index
 
-                    Rectangle {
+                    Plate {
                         width: Math.min(chat.width, bubbleText.implicitWidth + 22)
                         height: parent.height
                         radius: Math.min(13, height / 2)
@@ -558,7 +527,7 @@ Item {
             }
         }
 
-        Rectangle {
+        Plate {
             anchors.fill: parent
             visible: card.replying
             radius: height / 2
@@ -594,7 +563,7 @@ Item {
                 }
             }
 
-            Rectangle {
+            Plate {
                 id: sendKey
                 anchors.right: parent.right
                 anchors.rightMargin: 3

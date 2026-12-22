@@ -141,11 +141,6 @@ Scope {
                     height: parent.height
 
                     Rectangle {
-                        anchors.fill: parent
-                        color: Colors.alpha(Colors.bg, 0.22)
-                    }
-
-                    Rectangle {
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
@@ -201,36 +196,16 @@ Scope {
 
                         readonly property real stretch: Math.max(0, (list.botEdge - list.topEdge) / list.itemH - 1)
 
-                        RectangularShadow {
-                            x: 4
-                            y: list.topEdge + 6
-                            width: list.width - 8
-                            height: list.botEdge - list.topEdge
-                            radius: 16
-                            blur: 26
-                            spread: -4
-                            color: Colors.alpha(list.hue, 0.22)
-                        }
-
-                        Rectangle {
-                            id: pill
-                            x: 0 + 3 * list.stretch
+                        BlackGlass {
+                            x: 3 * list.stretch
                             y: list.topEdge
                             width: list.width - 6 * list.stretch
                             height: list.botEdge - list.topEdge
-                            radius: 15
-                            color: Colors.alpha(list.hue, 0.15)
-                            border.width: 1
-                            border.color: Colors.alpha(list.hue, 0.30)
-
-                            Rectangle {
-                                x: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 3
-                                height: Math.min(18, parent.height - 16)
-                                radius: 2
-                                color: list.hue
-                            }
+                            rad: 15
+                            tint: list.hue
+                            lampK: 1
+                            lamp: Qt.vector4d(30, height / 2, 10, 1)
+                            bead: Qt.vector4d(width / 2, height / 2, width / 2 - 5, height / 2 - 5)
                         }
 
                         Repeater {
@@ -246,7 +221,7 @@ Scope {
                                 width: list.width
                                 height: list.itemH
 
-                                Rectangle {
+                                Plate {
                                     anchors.fill: parent
                                     radius: 15
                                     color: Colors.alpha(Colors.fgDim, ih.hovered && !item.on ? 0.06 : 0)
@@ -823,7 +798,7 @@ Scope {
                     Repeater {
                         model: map.mons.filter(m => m.name !== "QSHOT")
 
-                        Rectangle {
+                        Plate {
                             id: mon
                             required property var modelData
                             required property int index
@@ -1017,7 +992,7 @@ Scope {
                             font.pixelSize: Fonts.headingSize
                         }
 
-                        Rectangle {
+                        Plate {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             width: kt.implicitWidth + 18
@@ -1081,7 +1056,7 @@ Scope {
                             width: tiles.tileW
                             height: 86
 
-                            Rectangle {
+                            Plate {
                                 anchors.fill: parent
                                 radius: 16
                                 color: Colors.alpha(tile.live ? tile.hue : Colors.fgDim,
@@ -1177,7 +1152,7 @@ Scope {
                         }
                     }
 
-                    Rectangle {
+                    Plate {
                         id: goBtn
                         readonly property bool live: Modes.active === modeSec.sel
                         anchors.right: parent.right
@@ -1568,10 +1543,10 @@ Scope {
                     width: parent.width
                     glyph: "󰂺"
                     title: I18n.t("set.chapter")
-                    hint: "Just Like Paradise 3.5"
+                    hint: "Tethys 4.0"
                     onActivated: {
                         root.close();
-                        WhatsNew.chapterPlay("3.5");
+                        WhatsNew.chapterPlay("4.0");
                     }
                 }
 

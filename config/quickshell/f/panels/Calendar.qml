@@ -472,7 +472,7 @@ Scope {
                         font.pixelSize: Fonts.large
                     }
 
-                    Rectangle {
+                    Plate {
                         anchors.verticalCenter: parent.verticalCenter
                         height: 22
                         width: relText.implicitWidth + 18
@@ -539,7 +539,7 @@ Scope {
                             readonly property bool past: row.modelData.at < Date.now()
                             readonly property bool done: row.modelData.done
 
-                            Rectangle {
+                            Plate {
                                 anchors.fill: parent
                                 radius: 12
                                 color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.035)
@@ -630,7 +630,7 @@ Scope {
                     }
                 }
 
-                Rectangle {
+                Plate {
                     id: field
                     anchors.bottom: parent.bottom
                     width: parent.width
@@ -706,7 +706,7 @@ Scope {
                         }
                     }
 
-                    Rectangle {
+                    Plate {
                         id: chip
                         anchors.right: parent.right
                         anchors.rightMargin: 8
@@ -782,7 +782,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
 
-                        Rectangle {
+                        Plate {
                             id: todayChip
                             readonly property bool away: !root.sameDay(root.sel, root.today)
                             anchors.verticalCenter: parent.verticalCenter
@@ -810,7 +810,7 @@ Scope {
 
                         Repeater {
                             model: [-1, 1]
-                            Rectangle {
+                            Plate {
                                 required property int modelData
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 30
@@ -1060,7 +1060,7 @@ Scope {
                                 }
 
                                 HoverHandler { id: cellHover; cursorShape: Qt.PointingHandCursor }
-                                Rectangle {
+                                Plate {
                                     anchors.centerIn: parent
                                     width: 40
                                     height: 40

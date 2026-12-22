@@ -300,7 +300,15 @@ Scope {
 
                 border.width: 0
 
+                LiquidCard {
+                    anchors.fill: parent
+                    visible: Prefs.liquid
+                    radius: Shape.modal
+                    glow: Colors.accent
+                }
+
                 Sheen {
+                    visible: !Prefs.liquid
                     anchors.fill: parent
                     radius: Shape.modal
                     edge: Colors.accent
@@ -339,7 +347,7 @@ Scope {
                     anchors.margins: 20
                     height: 44
 
-                    Rectangle {
+                    Plate {
                         width: muteRow.implicitWidth + 26
                         height: 36
                         radius: Shape.chip
@@ -373,7 +381,7 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
-                            Rectangle {
+                            Plate {
                                 width: 34
                                 height: 18
                                 radius: 9
@@ -382,7 +390,7 @@ Scope {
                                                   : root.alpha(Colors.accent, 0.45)
                                 Behavior on color { ColorAnimation { duration: 200 } }
 
-                                Rectangle {
+                                Plate {
                                     width: 13
                                     height: 13
                                     radius: 7
@@ -555,7 +563,7 @@ Scope {
                     anchors.rightMargin: 30
                     height: 46
 
-                    Rectangle {
+                    Plate {
                         anchors.fill: parent
                         radius: Shape.field
                         color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.45)
@@ -622,7 +630,7 @@ Scope {
                     anchors.margins: 20
                     height: 42
 
-                    Rectangle {
+                    Plate {
                         id: tabs
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 260
@@ -632,7 +640,7 @@ Scope {
                         border.width: 1
                         border.color: root.alpha(Colors.outline, 0.14)
 
-                        Rectangle {
+                        Plate {
                             width: (parent.width - 8) / 2
                             height: parent.height - 8
                             y: 4

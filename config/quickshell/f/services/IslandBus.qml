@@ -52,6 +52,20 @@ Singleton {
     property real holdMax: 0
     property real restW: 110
     signal holdFreed()
+    signal ripple(real x, real y, real amp)
+    property var handOwner: null
+    function letGo(owner) {
+        if (root.handOwner !== owner) return;
+        root.handOwner = null;
+        root.handOn = false;
+        root.handDown = false;
+    }
+    property bool handOn: false
+    property bool handDown: false
+    property real handX: 0
+    property real handY: 0
+    property real holdLean: 0
+    property color holdGlow: "#ffffff"
     function hold(owner, w, h, k, r, tone, maxH) {
         const t = tone === undefined ? k : tone;
         if (k > 0.002 || t > 0.002) {
@@ -84,6 +98,10 @@ Singleton {
     property string dlText: ""
 
     signal launching(var info)
+    signal dropOff(var info)
+    signal dropFly(var info)
+    property bool dropAway: false
+    onSearchingChanged: if (root.searching) root.dropAway = false
 
     property bool pourReady: false
     property bool pouring: false

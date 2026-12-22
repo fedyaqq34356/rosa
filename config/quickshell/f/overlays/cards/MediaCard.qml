@@ -458,10 +458,10 @@ Item {
             id: art
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: mc.bm(0, 6)
+            anchors.leftMargin: mc.bm(0, 14)
             width: mc.bm(56, 108)
             height: width
-            radius: mc.bm(14, 24)
+            radius: mc.bm(14, 54)
             color: Colors.alpha(mc.tint, 0.25)
             property real rest: mc.m.playing ? 1 : 0.88
             Behavior on rest { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
@@ -845,12 +845,15 @@ Item {
             }
         }
 
-        Rectangle {
+        BlackGlass {
             anchors.centerIn: parent
             width: parent.width
-            height: width
-            radius: width / 2
-            color: Colors.alpha(heart.on ? mc.tint : Colors.fg, heartTap.pressed ? 0.18 : 0.08)
+            height: parent.height
+            rad: height / 2
+            tint: heart.on ? mc.tint : Colors.fg
+            lampK: heartTap.pressed ? 0.6 : 0.4
+            bead: Qt.vector4d(width / 2, height / 2, width / 2 - 5, height / 2 - 5)
+            lamp: Qt.vector4d(width / 2, height * 0.8, 0, 0.7)
             opacity: heartHover.hovered ? 1 : 0
             scale: heartHover.hovered ? 1 : 0.6
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
@@ -908,12 +911,15 @@ Item {
             Sfx.press();
         }
 
-        Rectangle {
+        BlackGlass {
             anchors.centerIn: parent
             width: parent.width
-            height: width
-            radius: width / 2
-            color: Colors.alpha(loopKey.on ? mc.tint : Colors.fg, loopTap.pressed ? 0.18 : 0.08)
+            height: parent.height
+            rad: height / 2
+            tint: loopKey.on ? mc.tint : Colors.fg
+            lampK: loopTap.pressed ? 0.6 : 0.4
+            bead: Qt.vector4d(width / 2, height / 2, width / 2 - 5, height / 2 - 5)
+            lamp: Qt.vector4d(width / 2, height * 0.8, 0, 0.7)
             opacity: loopHover.hovered ? 1 : 0
             scale: loopHover.hovered ? 1 : 0.6
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }

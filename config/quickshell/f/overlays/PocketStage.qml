@@ -141,7 +141,7 @@ Item {
         font.pixelSize: Fonts.tiny
     }
 
-    Rectangle {
+    Plate {
         id: clear
         anchors.right: parent.right
         anchors.rightMargin: 24

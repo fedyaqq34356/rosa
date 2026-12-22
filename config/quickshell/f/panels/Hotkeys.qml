@@ -53,6 +53,7 @@ Scope {
             ["Super+Shift+B", "панель файлов", "files panel"],
             ["Super+Ctrl+A", "магазин приложений", "app store"],
             ["Super+O", "карман для файлов", "file pocket"],
+            ["Super+U", "чернильный блокнот", "ink notebook"],
             ["Super+Delete", "корзина", "trash"],
             ["Super+Shift+Delete", "очистить корзину", "empty trash"],
             ["Super+C", "калькулятор", "calculator"],
@@ -87,7 +88,7 @@ Scope {
             ["Super+Alt+Q", "QR-код", "QR code"],
             ["Super+Alt+G", "поиск по картинке", "image search"],
             ["Super+Alt+R", "запись экрана", "record screen"],
-            ["Super+Alt+Shift+R", "запись области", "record region"]
+            ["Super+Ctrl+R", "запись области", "record region"]
         ] },
         { ru: "звук", en: "sound", items: [
             ["Super+= / -", "громкость", "volume"],
@@ -112,7 +113,8 @@ Scope {
             ["Super+Alt+S", "змейка", "snake"],
             ["Super+Alt+P", "понг с островом", "island pong"],
             ["Super+Alt+B", "песок", "sand"],
-            ["Super+Alt+C", "краска", "paint"]
+            ["Super+Alt+C", "краска", "paint"],
+            ["Super+Alt+D", "капли", "drops"]
         ] },
         { ru: "уведомления", en: "notifications", items: [
             ["Super+Shift+N", "центр уведомлений", "notification center"],
@@ -513,7 +515,7 @@ Scope {
                             Repeater {
                                 model: group.modelData.items
 
-                                Rectangle {
+                                Plate {
                                     id: row
 
                                     required property var modelData
@@ -554,7 +556,7 @@ Scope {
                                         Repeater {
                                             model: root.shownKey(row.modelData[0]).split("+")
 
-                                            Rectangle {
+                                            Plate {
                                                 required property string modelData
 
                                                 width: cap.implicitWidth + 16
@@ -607,7 +609,7 @@ Scope {
                                             Repeater {
                                                 model: ["SUPER", "CTRL", "ALT", "SHIFT"]
 
-                                                Rectangle {
+                                                Plate {
                                                     required property string modelData
                                                     readonly property bool on: !!root.editMods[modelData]
 
@@ -657,7 +659,7 @@ Scope {
                                                 onAccepted: root.save(keyField.text)
                                             }
 
-                                            Rectangle {
+                                            Plate {
                                                 width: saveLabel.implicitWidth + 24
                                                 height: 32
                                                 radius: 9

@@ -332,7 +332,7 @@ Scope {
                             readonly property real cap: 12
                             readonly property real bodyW: hero.width - hero.cap - 4
 
-                            Rectangle {
+                            Plate {
                                 id: shell
                                 width: hero.bodyW
                                 height: hero.height

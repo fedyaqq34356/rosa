@@ -32,6 +32,7 @@ Item {
     onWatchingChanged: IslandBus.watch += drip.watching ? 1 : -1
     Component.onDestruction: {
         if (drip.watching) IslandBus.watch -= 1;
+        IslandBus.letGo(drip);
         IslandBus.hold(drip, 0, 0, 0, 0);
     }
 
@@ -94,6 +95,26 @@ Item {
         leanSpring.target = dir;
         leanBack.restart();
     }
+
+    readonly property bool mineHeld: IslandBus.holdOwner === drip
+    readonly property bool handIn: drip.open && drip.mineHeld && palm.hovered
+    onHandInChanged: {
+        if (!drip.handIn) {
+            IslandBus.letGo(drip);
+            return;
+        }
+        IslandBus.handOwner = drip;
+        IslandBus.handDown = false;
+        drip.pushHand();
+        IslandBus.handOn = true;
+    }
+    function pushHand() {
+        if (!drip.handIn) return;
+        IslandBus.handX = drip.bx + palm.point.position.x;
+        IslandBus.handY = drip.by + palm.point.position.y;
+    }
+    Binding { target: IslandBus; property: "holdLean"; value: drip.stretch; when: drip.mineHeld }
+    Binding { target: IslandBus; property: "holdGlow"; value: drip.glow; when: drip.mineHeld }
 
     property bool gulped: true
     onOpenChanged: {
@@ -171,8 +192,8 @@ Item {
         }
     }
 
-    onBxChanged: goo.applySync()
-    onByChanged: goo.applySync()
+    onBxChanged: { goo.applySync(); drip.pushHand(); }
+    onByChanged: { goo.applySync(); drip.pushHand(); }
     onBwChanged: goo.applySync()
     onBhChanged: goo.applySync()
     onCxChanged: goo.applySync()
@@ -180,6 +201,7 @@ Item {
     Blobs {
         id: goo
         host: host
+        ghost: true
         fuse: 26
         corner: drip.radius
         stroke: 0
@@ -190,6 +212,14 @@ Item {
         hoverAlpha: 1
         strokeAlpha: 0
         visible: count > 0 && drip.g > 0.02 && !drip.isle
+    }
+
+    LiquidBody {
+        blobs: goo
+        visible: goo.visible
+        lampK: 0.5 * Math.min(1, drip.g)
+        lamp: Qt.vector4d(r0.z, 0, 0, 1)
+        tint: drip.glow
     }
 
     ShaderEffect {
@@ -256,6 +286,11 @@ Item {
         radius: Math.min(drip.radius, height / 2)
         color: "transparent"
 
+        HoverHandler {
+            id: palm
+            onPointChanged: drip.pushHand()
+        }
+
         opacity: drip.open ? Math.max(0, Math.min(1, (drip.g - 0.55) / 0.45))
                            : drip.draining ? drip.sstep(0.03, 0.25, drip.g)
                            : drip.isle ? Math.max(0, Math.min(1, (drip.g - 0.82) / 0.16))
@@ -298,6 +333,14 @@ Item {
                 blurMax: 40
                 blur: drip.draining ? drip.liqBlur : 1 - card.opacity
                 saturation: -0.3 * (1 - card.opacity)
+            }
+        }
+
+        Item {
+            anchors.fill: parent
+            PointHandler {
+                acceptedButtons: Qt.LeftButton
+                onActiveChanged: if (IslandBus.handOwner === drip) IslandBus.handDown = active && drip.handIn
             }
         }
     }

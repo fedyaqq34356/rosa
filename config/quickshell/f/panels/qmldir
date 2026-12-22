@@ -46,3 +46,5 @@ LoginTile LoginTile.qml
 Store Store.qml
 StoreStage StoreStage.qml
 StoreLoad StoreLoad.qml
+Ink Ink.qml
+InkRow InkRow.qml

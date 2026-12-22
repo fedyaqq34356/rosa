@@ -18,6 +18,9 @@ Item {
     property real t: 0
     property int morphMs: 1500
     property real cap: 1080
+    property Item clipItem: null
+    property rect clipAt: Qt.rect(0, 0, 1, 1)
+    property real clipK: 0
 
     property int was: 0
     property int now: 0
@@ -74,6 +77,9 @@ Item {
 
     readonly property real k: Math.min(1, glass.cap / Math.max(1, glass.height * Screen.devicePixelRatio)) * Screen.devicePixelRatio
 
+    Item { id: blank; width: 1; height: 1; visible: false }
+    ShaderEffectSource { id: film; visible: false; sourceItem: glass.clipItem || blank; live: glass.clipItem !== null; smooth: true }
+
     ShaderEffect {
         anchors.fill: parent
         blending: true
@@ -97,5 +103,8 @@ Item {
         property real lum: glass.lum
         property real turn: glass.turn
         property real shade: glass.shade
+        property real clipK: glass.clipItem ? glass.clipK : 0
+        property vector4d clipAt: Qt.vector4d(glass.clipAt.x, glass.clipAt.y, Math.max(1, glass.clipAt.width), Math.max(1, glass.clipAt.height))
+        property var clip: film
     }
 }

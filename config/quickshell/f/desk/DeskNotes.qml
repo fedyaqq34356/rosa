@@ -14,7 +14,7 @@ Item {
     implicitWidth: face.lineW
     implicitHeight: head.height + 10 + list.contentHeight
 
-    opacity: rows.count > 0 ? 1 : 0
+    opacity: rows.count > 0 || rain.live > 0 ? 1 : 0
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: Motion.slow } }
 
@@ -30,9 +30,13 @@ Item {
         const want = Notes.open.slice(-face.limit).reverse();
         const ids = want.map(n => n.id);
 
-        for (let i = 0; i < rows.count; i++) {
+        for (let i = rows.count - 1; i >= 0; i--) {
             const r = rows.get(i);
-            if (!r.leaving && ids.indexOf(r.nid) < 0)
+            if (r.leaving || ids.indexOf(r.nid) >= 0)
+                continue;
+            if (Notes.open.some(n => n.id === r.nid))
+                rows.remove(i);
+            else
                 rows.setProperty(i, "leaving", true);
         }
 
@@ -42,8 +46,15 @@ Item {
 
         let at = 0;
         for (const n of want) {
-            if (have.indexOf(n.id) < 0)
+            while (at < rows.count && rows.get(at).leaving && rows.get(at).nid !== n.id)
+                at++;
+            const i = have.indexOf(n.id);
+            if (i >= 0 && rows.get(i).text !== n.text)
+                rows.setProperty(i, "text", n.text);
+            if (i < 0) {
                 rows.insert(at, { nid: n.id, text: n.text, leaving: false });
+                have.splice(at, 0, n.id);
+            }
             at++;
         }
     }
@@ -52,6 +63,7 @@ Item {
         for (let i = 0; i < rows.count; i++) {
             if (rows.get(i).nid === nid) {
                 rows.remove(i);
+                face.sync();
                 return;
             }
         }
@@ -105,7 +117,7 @@ Item {
             required property string text
             required property bool leaving
 
-            property real strike: 0
+            property real melt: 0
             property real collapse: 0
 
             width: list.width
@@ -114,14 +126,24 @@ Item {
 
             onLeavingChanged: if (row.leaving) out.start()
 
+            function spill() {
+                const v = ink.item;
+                if (rain.live === 0)
+                    rain.floor = list.y + list.contentHeight + 26;
+                for (let i = 0; i < v.cells; i++) {
+                    const p = v.pearl(i);
+                    const q = line.mapToItem(rain, p.x - v.pad, p.y - v.pad);
+                    rain.let_(q.x, q.y, p.z, ((i * 3) % 4) * 0.05);
+                }
+                line.visible = false;
+                ink.visible = false;
+            }
+
             SequentialAnimation {
                 id: out
-                NumberAnimation { target: row; property: "strike"; to: 1; duration: 520; easing.type: Easing.OutCubic }
-                PauseAnimation { duration: 380 }
-                ParallelAnimation {
-                    NumberAnimation { target: row; property: "opacity"; to: 0; duration: 520; easing.type: Easing.InOutCubic }
-                    NumberAnimation { target: row; property: "collapse"; to: 1; duration: 620; easing.type: Easing.InOutCubic }
-                }
+                NumberAnimation { target: row; property: "melt"; from: 0.001; to: 1; duration: 820 }
+                ScriptAction { script: row.spill() }
+                NumberAnimation { target: row; property: "collapse"; to: 1; duration: 460; easing.type: Easing.InOutCubic }
                 ScriptAction { script: face.drop(row.nid) }
             }
 
@@ -133,7 +155,7 @@ Item {
                 height: 6
                 radius: 3
                 color: Colors.accent
-                opacity: 0.85 - 0.5 * row.strike
+                opacity: 0.85 * (1 - row.melt)
             }
 
             Text {
@@ -145,7 +167,7 @@ Item {
                 wrapMode: line.wrapMode
                 maximumLineCount: line.maximumLineCount
                 elide: line.elide
-                color: Qt.rgba(0, 0, 0, 0.35)
+                color: Qt.rgba(0, 0, 0, 0.35 * Math.max(0, 1 - row.melt * 4))
                 font: line.font
             }
 
@@ -159,21 +181,26 @@ Item {
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                color: Qt.rgba(1, 1, 1, 0.94 - 0.4 * row.strike)
+                color: Qt.rgba(1, 1, 1, 0.94)
                 font.family: Fonts.display
                 font.pixelSize: 16
                 font.weight: Font.Medium
             }
 
-            Rectangle {
-                x: line.x - 2
-                y: line.y + line.font.pixelSize * 0.62
-                width: (Math.min(line.contentWidth, line.width) + 4) * row.strike
-                height: 1.6
-                radius: 0.8
-                color: "white"
-                opacity: 0.9
-                visible: row.strike > 0
+            Loader {
+                id: ink
+                active: row.leaving
+                x: line.x
+                y: line.y
+                sourceComponent: InkVeil {
+                    width: line.width
+                    height: line.height
+                    edit: line
+                    inkW: Math.max(12, line.contentWidth)
+                    inkH: line.contentHeight
+                    lineH: line.contentHeight / Math.max(1, line.lineCount)
+                    melt: row.melt
+                }
             }
         }
 
@@ -184,8 +211,19 @@ Item {
             }
         }
 
+        remove: Transition {
+            NumberAnimation { property: "opacity"; to: 0; duration: 420; easing.type: Easing.InOutCubic }
+        }
+
         displaced: Transition {
             NumberAnimation { property: "y"; duration: 460; easing.type: Easing.OutCubic }
         }
+    }
+
+    InkDrops {
+        id: rain
+        width: face.width
+        height: rain.floor + 12
+        floor: 60
     }
 }

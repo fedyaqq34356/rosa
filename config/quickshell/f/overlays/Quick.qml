@@ -13,6 +13,7 @@ Scope {
     property var pong: null
     property var sand: null
     property var paint: null
+    property var drops: null
     property var dock: null
     property var desk: null
 
@@ -175,6 +176,13 @@ Scope {
                     tip: I18n.t("quick.paint")
                     tint: Colors.accent
                     onActivated: if (root.paint) root.paint.toggle()
+                }
+
+                IconButton {
+                    glyph: "󰖌"
+                    tip: I18n.t("quick.drops")
+                    tint: Colors.accentGlow
+                    onActivated: if (root.drops) root.drops.toggle()
                 }
 
                 Item {

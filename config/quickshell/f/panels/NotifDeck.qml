@@ -277,19 +277,19 @@ Scope {
 
                 Item {
                     property bool isBlob: true
-                    width: Math.min(drip.isleW - 44, 260)
-                    height: 10
-                    x: drip.cx - width / 2 - host.x
-                    y: drip.base - 11 - host.y
+                    width: drip.bw
+                    height: drip.bh
+                    x: drip.bx - host.x
+                    y: drip.by - host.y
                     visible: drip.g > 0.02
                 }
 
                 Item {
                     property bool isBlob: true
-                    width: drip.bw
-                    height: drip.bh
-                    x: drip.bx - host.x
-                    y: drip.by - host.y
+                    width: Math.min(drip.isleW - 44, 260)
+                    height: 10
+                    x: drip.cx - width / 2 - host.x
+                    y: drip.base - 11 - host.y
                     visible: drip.g > 0.02
                 }
 
@@ -324,6 +324,7 @@ Scope {
 
             Blobs {
                 id: goo
+                ghost: Prefs.liquid
                 host: host
                 fuse: 26
                 corner: 28
@@ -337,6 +338,19 @@ Scope {
                 visible: count > 0 && drip.g > 0.02
             }
 
+            LiquidSea {
+                id: sea
+                readonly property point at: goo.mapFromItem(palm.parent, palm.point.position.x, palm.point.position.y)
+                blobs: goo
+                visible: Prefs.liquid && goo.visible
+                poured: sea.visible
+                glow: drip.glow
+                touching: palm.hovered
+                touchX: sea.at.x
+                touchY: sea.at.y
+                pressed: thumb.active
+            }
+
             ClippingRectangle {
                 id: card
                 x: drip.bx
@@ -348,10 +362,14 @@ Scope {
                 opacity: Math.max(0, Math.min(1, (drip.g - 0.55) / 0.45))
                 visible: opacity > 0.01
 
+                HoverHandler { id: palm }
+                PointHandler { id: thumb; acceptedButtons: Qt.LeftButton }
+
                 readonly property real t: card.visible ? (Phase.ts % 10) / 10 * Math.PI * 2 : 0
-                PhaseHold { active: card.visible; slow: true }
+                PhaseHold { active: card.visible && !Prefs.liquid; slow: true }
 
                 RectangularShadow {
+                    visible: !Prefs.liquid
                     x: card.width * (0.10 + 0.10 * Math.sin(card.t)) - 40
                     y: card.height * (0.25 + 0.16 * Math.cos(card.t * 2)) - 50
                     width: 190
@@ -361,6 +379,7 @@ Scope {
                     color: Colors.alpha(drip.glow, 0.36)
                 }
                 RectangularShadow {
+                    visible: !Prefs.liquid
                     x: card.width * (0.62 + 0.14 * Math.cos(card.t)) - 40
                     y: card.height * (0.55 + 0.18 * Math.sin(card.t * 2 + 1)) - 60
                     width: 210
@@ -370,6 +389,7 @@ Scope {
                     color: Colors.alpha(Qt.lighter(drip.glow, 1.3), 0.16)
                 }
                 Rectangle {
+                    visible: !Prefs.liquid
                     anchors.top: parent.top
                     anchors.topMargin: 1
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -396,6 +416,7 @@ Scope {
                     readonly property string wantKey: deck.entry ? deck.entry.id + "@" + deck.entry.time : ""
 
                     onWantKeyChanged: {
+                        if (sea.visible) sea.splashAt(sea.spanX / 2, sea.spanY / 2, 2.6);
                         if (face.e === null || !deck.entry) {
                             face.e = deck.entry;
                             faceIn.restart();
@@ -467,7 +488,7 @@ Scope {
                             blur: 22
                             color: Colors.alpha(drip.glow, 0.6)
                         }
-                        Rectangle {
+                        Plate {
                             anchors.fill: parent
                             radius: 22
                             color: Colors.alpha(drip.glow, 0.18)

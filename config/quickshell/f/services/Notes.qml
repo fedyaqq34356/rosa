@@ -38,6 +38,31 @@ Singleton {
         root.persist();
     }
 
+    function write(id, text, after) {
+        const t = (text || "").trim();
+        if (id > 0) {
+            const old = root.items.find(n => n.id === id);
+            if (!old || old.text === t || t === "")
+                return id;
+            root.items = root.items.map(n => n.id === id ? Object.assign({}, n, { text: t }) : n);
+            root.persist();
+            return id;
+        }
+        if (t === "")
+            return 0;
+        const n = { id: root.seq++, text: t, at: Date.now(), done: 0 };
+        const list = root.items.slice();
+        list.splice(list.findIndex(x => x.id === after) + 1, 0, n);
+        root.items = list;
+        root.persist();
+        return n.id;
+    }
+
+    function revive(id) {
+        root.items = root.items.map(n => n.id === id ? Object.assign({}, n, { done: 0 }) : n);
+        root.persist();
+    }
+
     function remove(id) {
         root.items = root.items.filter(n => n.id !== id);
         root.persist();

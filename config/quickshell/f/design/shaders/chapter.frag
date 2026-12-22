@@ -21,7 +21,10 @@ layout(std140, binding = 0) uniform buf {
     float lum;
     float turn;
     float shade;
+    float clipK;
+    vec4 clipAt;
 };
+layout(binding = 1) uniform sampler2D clip;
 
 const float PI = 3.14159265;
 
@@ -94,7 +97,88 @@ float wings(vec3 p) {
     return smin(body, d, 0.12);
 }
 
+float winged(float id) { return step(8.5, id) * step(id, 9.5); }
+
+float disc3(vec3 p, float r, float h, float e) {
+    vec2 q = vec2(length(p.xz) - r + e, abs(p.y) - h + e);
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - e;
+}
+
+// 4.0: 10 шар моря, 11 плита, 12 чаша волн, 13 вмятина, 14 капля отрывается, 15 сеть, 16 перо, 17 жидкое окно, 18 восход
+float sea(int id, vec3 p) {
+    if (id == 10) {
+        float w = 0.030 * sin(p.x * 5.0 + t * 1.3) * sin(p.z * 4.0 - t) + 0.022 * sin(p.y * 7.0 - t * 1.1 + p.x * 2.0);
+        return (length(p) - 0.92 + w) * 0.86;
+    }
+    if (id == 11) {
+        float b = 0.10 * (1.0 - smoothstep(0.0, 1.0, length(p.xy * vec2(0.95, 1.35))));
+        return (rbox(p, vec3(0.98, 0.66, 0.20), 0.19) - b) * 0.88;
+    }
+    if (id == 12) {
+        p.yz = rot(0.62) * p.yz;
+        float l = length(p.xz);
+        float w = 0.075 * sin(l * 11.0 - t * 2.6) * smoothstep(1.02, 0.55, l) * step(0.0, p.y);
+        return (disc3(p + vec3(0.0, 0.06, 0.0), 1.02, 0.24, 0.20) - w) * 0.72;
+    }
+    if (id == 13) {
+        float k = pow(0.5 + 0.5 * sin(t * 1.25), 1.6);
+        float l = length(p.xy - vec2(0.16, 0.10));
+        float dent = 0.34 * k * exp(-l * l * 9.0) - 0.050 * k * exp(-64.0 * (l - 0.46) * (l - 0.46));
+        return (rbox(p, vec3(0.80, 0.80, 0.34), 0.30) + dent * smoothstep(-0.05, 0.15, p.z)) * 0.72;
+    }
+    if (id == 14) {
+        float c = fract(t * 0.19);
+        float f = smoothstep(0.10, 0.62, c);
+        float y = mix(0.52, -0.52, f);
+        float r = 0.40 * smoothstep(0.0, 0.34, c) * smoothstep(1.0, 0.90, c) + 0.02;
+        float top = rbox(p - vec3(0.0, 0.76, 0.0), vec3(0.78, 0.17, 0.24), 0.165);
+        return smin(top, length((p - vec3(0.0, y, 0.0)) * vec3(1.0, 0.93, 1.0)) - r, 0.34) * 0.9;
+    }
+    if (id == 15) {
+        float d = length(p) - 0.36;
+        for (int i = 0; i < 5; i++) {
+            float a = float(i) * 1.2566 + t * 0.16;
+            vec3 c = vec3(cos(a) * 0.82, sin(a) * 0.76, 0.30 * sin(a * 2.0 + t * 0.5));
+            d = smin(d, min(length(p - c) - 0.155 - 0.03 * sin(float(i) * 2.0), cap(p, vec3(0.0), c, 0.030)), 0.13);
+        }
+        return d * 0.9;
+    }
+    if (id == 16) {
+        p.xy = rot(-0.62) * p.xy;
+        float y = clamp((p.y + 1.0) / 1.25, 0.0, 1.0);
+        float w = 0.36 * pow(y, 0.72) * mix(1.0, 0.66, smoothstep(0.72, 1.0, y));
+        vec3 q = p;
+        q.z += 0.55 * q.x * q.x;
+        float nib = max(max(abs(q.x) - w, abs(q.z) - 0.055 - 0.05 * y), max(-p.y - 1.0, p.y - 0.28));
+        nib = smax(nib, -(max(abs(p.x) - 0.014, p.y + 0.22)), 0.02);
+        nib = smax(nib, -(length(p.xy - vec2(0.0, -0.18)) - 0.070), 0.03);
+        float pen = cap(p, vec3(0.0, 0.30, 0.02), vec3(0.0, 1.00, 0.02), 0.215);
+        return (smin(nib, pen, 0.14) - 0.022) * 0.72;
+    }
+    if (id == 17) {
+        float a = sin(t * 1.7);
+        p.x += 0.16 * a * (p.y * p.y - 0.25);
+        p.y += 0.11 * cos(t * 1.7) * (p.x * p.x - 0.35);
+        p.z += 0.15 * a * p.x * p.y;
+        float f = rbox(p, vec3(1.00, 0.70, 0.13), 0.12);
+        float cut = rbox(p - vec3(0.0, -0.09, 0.16), vec3(0.86, 0.47, 0.09), 0.06);
+        return smax(f, -cut, 0.05) * 0.78;
+    }
+    float l = length(p.xz);
+    float w = 0.030 * sin(l * 10.0 - t * 2.0);
+    float dish = disc3(p + vec3(0.0, 0.52, 0.0), 1.04, 0.14 + w, 0.12);
+    return smin(dish, length(p - vec3(0.0, 0.20 + 0.10 * sin(t * 0.7), 0.0)) - 0.50, 0.20) * 0.85;
+}
+
 float tall(int id) {
+    if (id == 10) return 0.94;
+    if (id == 11) return 0.72;
+    if (id == 12) return 0.62;
+    if (id == 13) return 0.84;
+    if (id == 14) return 0.96;
+    if (id == 15) return 0.96;
+    if (id == 17) return 0.80;
+    if (id == 18) return 0.80;
     if (id == 1) return 0.66;
     if (id == 2) return 0.56;
     if (id == 5) return 0.80;
@@ -105,6 +189,8 @@ float tall(int id) {
 }
 
 float shape(int id, vec3 p) {
+    if (id > 9)
+        return sea(id, p);
     if (id == 0)
         return tear(p);
     if (id == 1) {
@@ -234,7 +320,7 @@ void main() {
     vec3 col = (tone.rgb * 0.115 * halo + tone2.rgb * 0.045 * exp(-dot(uv - vec2(-1.4, 1.0), uv - vec2(-1.4, 1.0)) * 0.22)) * lum;
     float alpha = shade;
 
-    float reach = mix(1.30, 1.98, max(to > 8.5 ? m : 0.0, from > 8.5 ? 1.0 - m : 0.0));
+    float reach = mix(1.30, 1.98, max(winged(to) * m, winged(from) * (1.0 - m)));
     float cd = 5.2;
     vec3 ro = vec3(0.0, 0.0, cd);
     vec3 rd = normalize(vec3(uv, -cd));
@@ -286,14 +372,23 @@ void main() {
             vec3 out3 = refract(rf, n2, 1.34);
             if (dot(out3, out3) < 0.01) out3 = reflect(rf, n2);
             vec3 back = env(M * out3);
+            if (clipK > 0.001) {
+                vec3 go = M * out3, ex = M * r;
+                if (go.z < -0.05) {
+                    vec2 h = ex.xy + go.xy * (-1.15 - ex.z) / go.z;
+                    vec2 c = (at + vec2(h.x, -h.y) * rad - clipAt.xy) / clipAt.zw;
+                    vec2 e = smoothstep(vec2(0.0), vec2(0.02), c) * smoothstep(vec2(1.0), vec2(0.98), c);
+                    back = mix(back, back * 0.35 + textureLod(clip, clamp(c, 0.0, 1.0), 0.0).rgb * 1.05, e.x * e.y * clipK);
+                }
+            }
 
             vec3 body = back * exp(-q * (vec3(1.0) - tone.rgb) * 0.85);
             vec3 wetTone = mix(tone.rgb, tone2.rgb, clamp(0.5 - 0.45 * p.y, 0.0, 1.0));
             float w = 1.0 - exp(-wet * 3.6);
             body *= mix(0.62, 1.0, fill);
-            body = mix(body, wetTone * (0.80 + 0.70 * dot(back, vec3(0.33))), w * 0.90);
+            body = mix(body, wetTone * (0.80 + 0.70 * dot(back, vec3(0.33))), w * mix(0.90, 0.42, clipK));
             body += tone.rgb * glow * 1.2 * smoothstep(0.0, 0.04, fill) * smoothstep(1.0, 0.97, fill);
-            float soar = max(to > 8.5 ? m : 0.0, from > 8.5 ? 1.0 - m : 0.0);
+            float soar = max(winged(to) * m, winged(from) * (1.0 - m));
             vec3 inner = mix(tone2.rgb, tone.rgb, clamp(0.5 + 0.6 * n.y, 0.0, 1.0));
             body = max(body, inner * mix(0.24, 0.30 + 0.62 * pow(0.5 + 0.5 * dot(M * n, normalize(vec3(-0.35, 0.75, 0.55))), 1.6), soar));
             body += tone.rgb * 0.10 * q;

@@ -15,7 +15,7 @@ Item {
     width: parent ? parent.width : 0
     height: 36
 
-    Rectangle {
+    Plate {
         anchors.fill: parent
         radius: 12
         color: drop.containsDrag ? Colors.alpha(pr.path === pr.ctl.trashDir ? Colors.bad : Colors.good, 0.16) : pr.on ? Colors.alpha(pr.hue, 0.14) : Colors.alpha(Colors.fgDim, ph.hovered ? 0.06 : 0)

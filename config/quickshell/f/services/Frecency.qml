@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "root:/reusables/appfind.js" as AppFind
 
 Singleton {
     id: root
@@ -37,6 +38,29 @@ Singleton {
         next[id] = { score: aged + 1, at: at };
         root.entries = next;
         root.save();
+    }
+
+    property var picks: ({})
+
+    function picked(query, id) {
+        if (!id || !query || query.trim() === "")
+            return;
+        root.picks = AppFind.remember(root.picks, query, id, root.now());
+        pickStore.picks = root.picks;
+        pickFile.writeAdapter();
+    }
+
+    FileView {
+        id: pickFile
+        path: Quickshell.statePath("launcher-picks.json")
+        blockLoading: true
+        printErrors: false
+        onLoaded: root.picks = JSON.parse(JSON.stringify(pickStore.picks || {}))
+
+        JsonAdapter {
+            id: pickStore
+            property var picks: ({})
+        }
     }
 
     function forget(id) {

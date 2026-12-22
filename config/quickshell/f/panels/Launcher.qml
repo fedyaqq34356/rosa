@@ -7,6 +7,7 @@ import QtQuick.Effects
 import Quickshell.Wayland
 import "root:/design"
 import "root:/services"
+import "root:/reusables/appfind.js" as AppFind
 
 Scope {
     id: root
@@ -72,6 +73,7 @@ Scope {
         Sfx.panel(root.shown);
         root.winsOpen = false;
         if (shown) {
+            Hyprland.refreshToplevels();
             root.lastLen = 0;
             root.lastHits = -1;
             search.text = "";
@@ -139,7 +141,7 @@ Scope {
         if (!Running.any)
             return "";
         const ws = Running.workspaces;
-        return ws.length === 1 ? "Open · desk " + ws[0] : "Open · " + ws.length + " desks";
+        return ws.length === 1 ? "Desk " + ws[0] + "  ·  ⇧↵ new" : ws.length + " desks  ·  ⇧↵ new";
     }
     readonly property string isleHintGlyph:
         root.isleHint === "No matches" ? "󰅖" : root.music && root.isleHint !== "" ? "󰋑"
@@ -456,7 +458,7 @@ Scope {
         root.close();
     }
 
-    function accept() {
+    function accept(fresh) {
         if (root.music)
             root.musicAccept();
         else if (root.runMode)
@@ -468,11 +470,22 @@ Scope {
         else if (root.calcMode)
             root.calcAccept();
         else
-            root.launch(root.results[root.sel]);
+            root.pick(root.results[root.sel], fresh === true);
     }
 
     function useCount(entry) {
         return entry ? Frecency.score(entry.id) : 0;
+    }
+
+    readonly property var pool: {
+        const entries = DesktopEntries.applications.values.filter(e => !e.noDisplay);
+        return {
+            entries: entries,
+            plain: entries.map(e => ({
+                id: e.id || "", name: e.name || "", generic: e.genericName || "", comment: e.comment || "",
+                keywords: Array.from(e.keywords || []), categories: Array.from(e.categories || []), exec: e.execString || ""
+            }))
+        };
     }
 
     readonly property var results: {
@@ -493,22 +506,8 @@ Scope {
             }).slice(0, 40);
         }
 
-        const scored = [];
-        for (const e of all) {
-            const name = (e.name || "").toLowerCase();
-            const gen = (e.genericName || "").toLowerCase();
-            const cmt = (e.comment || "").toLowerCase();
-            let score = -1;
-            if (name.startsWith(q)) score = 0;
-            else if (name.includes(q)) score = 1;
-            else if (gen.includes(q)) score = 2;
-            else if (cmt.includes(q)) score = 3;
-            if (score >= 0) scored.push({ entry: e, score: score });
-        }
-        scored.sort((a, b) => a.score - b.score
-                              || root.useCount(b.entry) - root.useCount(a.entry)
-                              || a.entry.name.localeCompare(b.entry.name));
-        return scored.map(s => s.entry).slice(0, 40);
+        return AppFind.find(search.text, root.pool.plain, Frecency.picks, id => Frecency.score(id))
+            .slice(0, 40).map(h => root.pool.entries[h.i]);
     }
 
     readonly property var favourites: {
@@ -524,9 +523,43 @@ Scope {
     readonly property bool showFavourites:
         search.text === "" && root.favourites.length > 2
 
-    function launch(entry) {
+    Timer {
+        id: settle
+        property var jobs: []
+        interval: 900
+        onTriggered: {
+            const list = settle.jobs;
+            settle.jobs = [];
+            for (const j of list) {
+                Frecency.picked(j.q, j.id);
+                Frecency.bump(j.id);
+            }
+        }
+    }
+
+    function openWin(entry) {
+        const list = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        const out = [];
+        for (const t of list) {
+            const o = t ? t.lastIpcObject : null;
+            if (o && o.address && o.workspace && Running.matches(entry, o["class"]))
+                out.push(o);
+        }
+        out.sort((a, b) => a.focusHistoryID - b.focusHistoryID);
+        return out.find(o => o.focusHistoryID !== 0) || out[0] || null;
+    }
+
+    function pick(entry, fresh) {
+        if (!entry) return;
+        const o = fresh ? null : root.openWin(entry);
+        root.launch(entry, o);
+    }
+
+    function launch(entry, open) {
         if (!entry) return;
         Sfx.tapAlt();
+        settle.jobs = settle.jobs.concat([{ q: search.text, id: entry.id }]);
+        settle.restart();
 
         if (root.drip && root.shown) {
             const at = root.results.indexOf(entry);
@@ -538,12 +571,22 @@ Scope {
                 startupClass: entry.startupClass || "",
                 running: Running.query === entry && Running.any
             });
+            IslandBus.dropOff({
+                name: entry.name || "",
+                icon: drops.iconOf(entry),
+                hue: drops.hue,
+                id: entry.id || "",
+                startupClass: entry.startupClass || "",
+                addr: open ? open.address : "",
+                screen: win.screen ? win.screen.name : ""
+            });
         }
         root.close();
 
-        Frecency.bump(entry.id);
-
-        entry.execute();
+        if (open)
+            Quickshell.execDetached(["hyprdo", "dispatch", "focuswindow", "address:" + open.address]);
+        else
+            entry.execute();
     }
 
     HyprlandFocusGrab {
@@ -638,8 +681,8 @@ Scope {
                                 else
                                     event.accepted = false;
                             }
-                            Keys.onReturnPressed: root.winsOpen ? root.focusWin(root.wins[root.winSel]) : root.accept()
-                            Keys.onEnterPressed: root.winsOpen ? root.focusWin(root.wins[root.winSel]) : root.accept()
+                            Keys.onReturnPressed: event => root.winsOpen ? root.focusWin(root.wins[root.winSel]) : root.accept((event.modifiers & Qt.ShiftModifier) !== 0)
+                            Keys.onEnterPressed: event => root.winsOpen ? root.focusWin(root.wins[root.winSel]) : root.accept((event.modifiers & Qt.ShiftModifier) !== 0)
                         }
 
         }
@@ -710,7 +753,7 @@ Scope {
                 anchors.margins: 20
                 spacing: 14
 
-                Rectangle {
+                Plate {
                     width: parent.width
                     height: 50
                     radius: Shape.field
@@ -770,7 +813,7 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
-                        Rectangle {
+                        Plate {
                             anchors.verticalCenter: parent.verticalCenter
                             width: modeLabel.implicitWidth + 18
                             height: 22
@@ -809,7 +852,7 @@ Scope {
                         anchors.fill: parent
                         spacing: 14
 
-                        Rectangle {
+                        Plate {
                             width: parent.width
                             height: 116
                             radius: Shape.field
@@ -906,7 +949,7 @@ Scope {
                             model: root.calcHistory
                             boundsBehavior: Flickable.StopAtBounds
 
-                            delegate: Rectangle {
+                            delegate: Plate {
                                 required property var modelData
                                 required property int index
 
@@ -953,7 +996,7 @@ Scope {
                         width: parent.width - 32
                         spacing: 12
 
-                        Rectangle {
+                        Plate {
                             width: parent.width
                             height: 54
                             radius: Shape.chip
@@ -1011,7 +1054,7 @@ Scope {
                         Repeater {
                             model: root.favourites
 
-                            Rectangle {
+                            Plate {
                                 id: fav
 
                                 required property var modelData
@@ -1060,7 +1103,7 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.launch(fav.modelData)
+                                    onClicked: root.pick(fav.modelData, false)
                                 }
                             }
                         }
@@ -1081,7 +1124,7 @@ Scope {
                     elide: Text.ElideRight
                 }
 
-                Rectangle {
+                Plate {
                     width: parent.width
                     height: 116
                     visible: root.convMode
@@ -1193,7 +1236,7 @@ Scope {
                             opacity: index === list.currentIndex ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
-                            Rectangle {
+                            Plate {
                                 anchors.fill: parent
                                 visible: Prefs.apple
                                 radius: 11
@@ -1247,7 +1290,7 @@ Scope {
                             anchors.rightMargin: 12
                             spacing: 13
 
-                            Rectangle {
+                            Plate {
                                 width: 40
                                 height: 40
                                 radius: Shape.chip
@@ -1333,7 +1376,7 @@ Scope {
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
                             onEntered: root.sel = index
-                            onClicked: root.music ? root.musicAccept() : root.launch(modelData)
+                            onClicked: root.music ? root.musicAccept() : root.pick(modelData, false)
                         }
                     }
                 }

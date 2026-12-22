@@ -82,6 +82,9 @@ Singleton {
     readonly property real isleThrobScale: 1.022
 
     readonly property int  isleWindupMs:    70
+    readonly property real isleDripResponse: 0.82
+    readonly property int  isleDripCloseMs: 620
+    readonly property real isleDripFuse:    26
     readonly property real isleWindupScale: 0.04
 
     readonly property int  isleCometLiftMs: 150

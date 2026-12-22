@@ -21,13 +21,15 @@ Item {
     height: key.size + 18
     opacity: key.enabled ? 1 : 0.3
 
-    Rectangle {
+    BlackGlass {
         anchors.centerIn: parent
         width: parent.width
         height: parent.height
-        radius: width / 2
-        antialiasing: true
-        color: Colors.alpha(key.ink, keyTap.pressed ? 0.16 : 0.08)
+        rad: height / 2
+        tint: key.ink
+        lampK: keyTap.pressed ? 0.6 : 0.4
+        bead: Qt.vector4d(width / 2, height / 2, width / 2 - 5, height / 2 - 5)
+        lamp: Qt.vector4d(width / 2, height * 0.8, 0, 0.7)
         opacity: keyHover.hovered ? 1 : 0
         scale: keyHover.hovered ? 1 : 0.6
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }

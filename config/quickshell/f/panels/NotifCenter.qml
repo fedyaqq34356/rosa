@@ -167,8 +167,16 @@ Scope {
                         color: root.alpha(Colors.bg, 0.99) }
                 }
 
+                LiquidCard {
+                    anchors.fill: parent
+                    visible: Prefs.liquid
+                    radius: Shape.card
+                    glow: root.tint
+                }
+
                 Canvas {
                     id: wash
+                    visible: !Prefs.liquid
                     width: 520
                     height: 520
                     x: card.width / 2 - width / 2
@@ -193,6 +201,7 @@ Scope {
                 }
 
                 Sheen {
+                    visible: !Prefs.liquid
                     anchors.fill: parent
                     radius: Shape.card
                     edge: root.tint
@@ -210,7 +219,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 12
 
-                        Rectangle {
+                        Plate {
                             width: 40
                             height: 40
                             radius: Shape.chip
@@ -298,7 +307,7 @@ Scope {
                     }
                 }
 
-                Rectangle {
+                Plate {
                     id: dndPill
                     anchors { top: header.bottom; left: parent.left; right: parent.right }
                     anchors.topMargin: 16
@@ -357,7 +366,7 @@ Scope {
                         }
                     }
 
-                    Rectangle {
+                    Plate {
                         anchors.right: parent.right
                         anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
@@ -368,7 +377,7 @@ Scope {
                                           : root.alpha(Colors.accent, 0.50)
                         Behavior on color { ColorAnimation { duration: Motion.base } }
 
-                        Rectangle {
+                        Plate {
                             width: 16
                             height: 16
                             radius: 8
@@ -447,7 +456,7 @@ Scope {
                             width: parent.width
                             spacing: 6
 
-                            Rectangle {
+                            Plate {
                                 id: groupHead
                                 width: parent.width
                                 height: 34

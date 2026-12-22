@@ -26,16 +26,20 @@ Item {
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { id: tap; onTapped: link.activated() }
 
-    Rectangle {
+    BlackGlass {
         id: badge
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         width: 36
         height: 36
-        radius: 12
-        color: Colors.alpha(link.tint, 0.14)
-        scale: tap.pressed ? 0.9 : (hover.hovered ? 1.06 : 1)
-        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+        rad: 12
+        tint: link.tint
+        lampK: hover.hovered ? 1 : 0.6
+        lamp: Qt.vector4d(width / 2, height * 0.8, 0, 0.7)
+        bead: Qt.vector4d(width / 2, height / 2, width / 2 - 4, height / 2 - 4)
+        Behavior on lampK { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        scale: tap.pressed ? 0.95 : (hover.hovered ? 1.06 : 1)
+        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
         Text {
             anchors.centerIn: parent

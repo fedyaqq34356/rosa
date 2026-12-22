@@ -19,3 +19,18 @@ Water Water.qml
 Forge Forge.qml
 IsleSink IsleSink.qml
 ChapterGlass ChapterGlass.qml
+SessionDrop SessionDrop.qml
+SteadyRun SteadyRun.qml
+GlassText GlassText.qml
+LeadDrop LeadDrop.qml
+BlackGlass BlackGlass.qml
+LiquidBody LiquidBody.qml
+LiquidRings LiquidRings.qml
+LiquidSim LiquidSim.qml
+Plate Plate.qml
+PlateEdge PlateEdge.qml
+LiquidSea LiquidSea.qml
+LiquidCard LiquidCard.qml
+InkVeil InkVeil.qml
+InkDrops InkDrops.qml
+singleton Dents Dents.qml

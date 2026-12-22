@@ -303,6 +303,13 @@ Scope {
                 height: controls.y + controls.height + 30 + footer.height + 18
                 radius: Shape.modal
 
+                LiquidCard {
+                    anchors.fill: parent
+                    visible: Prefs.liquid
+                    radius: Shape.modal
+                    glow: Colors.accent
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     z: -1
@@ -316,6 +323,7 @@ Scope {
                 }
 
                 Sheen {
+                    visible: !Prefs.liquid
                     anchors.fill: parent
                     radius: Shape.modal
                     edge: Colors.accent
@@ -358,7 +366,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 14
 
-                        Rectangle {
+                        Plate {
                             width: 42
                             height: 42
                             radius: Shape.field
@@ -404,7 +412,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 12
 
-                        Rectangle {
+                        Plate {
                             anchors.verticalCenter: parent.verticalCenter
                             height: 32
                             width: connRow.implicitWidth + 24
@@ -810,7 +818,7 @@ Scope {
                         onDismiss: { Sfx.tap(); root.batView = false; }
                     }
 
-                    Rectangle {
+                    Plate {
                         id: notice
                         readonly property string why: !Aula.found ? "none"
                             : Aula.connection === "bt" && !Aula.controllable ? "bt"
@@ -846,7 +854,7 @@ Scope {
                             anchors.centerIn: parent
                             spacing: 14
 
-                            Rectangle {
+                            Plate {
                                 width: 40
                                 height: 40
                                 radius: 20
@@ -885,7 +893,7 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Plate {
                                 visible: notice.why === "perm"
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: copyRow.implicitWidth + 24
@@ -1057,7 +1065,7 @@ Scope {
                             model: Aula.modes.filter(m => root.tab === "native" ? m.kind === "native"
                                                                                 : m.kind !== "native")
 
-                            Rectangle {
+                            Plate {
                                 id: tile
                                 required property var modelData
                                 required property int index
@@ -1564,7 +1572,7 @@ Scope {
         }
     }
 
-    component Pill: Rectangle {
+    component Pill: Plate {
         id: pill
         property string glyph: ""
         property string label: ""

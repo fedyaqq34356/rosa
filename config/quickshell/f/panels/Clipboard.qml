@@ -444,7 +444,7 @@ Scope {
                             font.pixelSize: Fonts.titleSize
                         }
 
-                        Rectangle {
+                        Plate {
                             anchors.verticalCenter: parent.verticalCenter
                             width: countLabel.implicitWidth + 16
                             height: 20
@@ -476,7 +476,7 @@ Scope {
                     }
                 }
 
-                Rectangle {
+                Plate {
                     id: field
 
                     width: parent.width
@@ -617,7 +617,7 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             id: body
 
                             anchors.fill: parent
@@ -707,7 +707,7 @@ Scope {
                                     }
                                 }
 
-                                Rectangle {
+                                Plate {
                                     visible: !clipRow.modelData.isImage
                                     anchors.centerIn: parent
                                     width: 38

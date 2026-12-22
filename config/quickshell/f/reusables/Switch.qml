@@ -9,6 +9,7 @@ Rectangle {
     property bool checked: false
     property bool enabled: true
     property color tint: Colors.accent
+    readonly property color on: Prefs.apple ? Colors.good : control.tint
 
     signal toggled(bool value)
 
@@ -20,12 +21,12 @@ Rectangle {
     opacity: control.enabled ? 1 : 0.4
     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
-    color: Prefs.apple
+    color: !Prefs.liquid
         ? (control.checked ? Colors.good : Colors.alpha(Colors.fg, 0.16))
-        : Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.8)
+        : "transparent"
     Behavior on color { ColorAnimation { duration: Motion.base } }
 
-    scale: Prefs.apple ? 1 : tap.pressed ? 0.94 : (hover.hovered ? 1.04 : 1)
+    scale: !Prefs.liquid ? 1 : tap.pressed ? 0.94 : (hover.hovered ? 1.04 : 1)
     Behavior on scale { Spring {} }
 
     HoverHandler { id: hover; enabled: control.enabled }
@@ -38,51 +39,56 @@ Rectangle {
     Behavior on headX { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
     Behavior on tailX { NumberAnimation { duration: 440; easing.type: Easing.InOutCubic } }
 
-    Rectangle {
-        visible: !Prefs.apple
-        height: parent.height
-        radius: height / 2
-        width: Math.max(height, control.tailX + control.r + 3)
-        opacity: Math.max(0, Math.min(1, (control.tailX - control.offX) / Math.max(1, control.onX - control.offX)))
-        color: Qt.rgba(control.tint.r, control.tint.g, control.tint.b, 0.85)
+    BlackGlass {
+        anchors.fill: parent
+        visible: Prefs.liquid
+        readonly property real on: Math.max(0, Math.min(1, (control.tailX - control.offX) / Math.max(1, control.onX - control.offX)))
+        readonly property real mid: (control.headX + control.tailX) / 2
+        rad: height / 2
+        tint: control.checked ? control.on : Colors.fgDim
+        lampK: 0.7 + 0.7 * on
+        lamp: Qt.vector4d(mid, height * 0.75, 0, 0.35 + 0.15 * on)
+        bead: Qt.vector4d(mid, height / 2, Math.abs(control.headX - control.tailX) / 2 + control.r - 2, control.r - 2)
+        Behavior on tint { ColorAnimation { duration: 300 } }
+
+        Rectangle {
+            readonly property real h: control.height - 12
+            x: parent.mid - width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: h + Math.abs(control.headX - control.tailX)
+            height: h - 0.22 * Math.abs(control.headX - control.tailX)
+            radius: height / 2
+            antialiasing: true
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.lighter(core.ink, 1.25) }
+                GradientStop { position: 1; color: Qt.darker(core.ink, 1.35) }
+            }
+        }
     }
 
-    ShaderEffect {
-        visible: !Prefs.apple
-        anchors.fill: parent
-        fragmentShader: Qt.resolvedUrl("../design/shaders/wsgoo.frag.qsb")
-        blending: true
-        property vector2d size: Qt.vector2d(width, height)
-        property real cy: height / 2
-        property real r: control.r
-        property real headX: control.headX
-        property real headHW: 0
-        property real tailX: control.tailX
-        property real tailHW: 0
-        property real goo: 2.6
-        property real neck: 1
-        property real glowK: 0
-        property color color: control.checked ? Colors.accentText : Colors.fgDim
-        Behavior on color { ColorAnimation { duration: 300 } }
+    QtObject {
+        id: core
+        property color ink: control.checked ? control.on : Colors.alpha(Colors.fgDim, 0.45)
+        Behavior on ink { ColorAnimation { duration: 300 } }
     }
 
     Rectangle {
         id: handle
-        visible: Prefs.apple
+        visible: !Prefs.liquid
 
-        readonly property int inset: Prefs.apple ? 2 : 3
+        readonly property int inset: !Prefs.liquid ? 2 : 3
         height: parent.height - handle.inset * 2
-        width: Prefs.apple && tap.pressed ? handle.height + 7 : handle.height
+        width: !Prefs.liquid && tap.pressed ? handle.height + 7 : handle.height
         radius: height / 2
         anchors.verticalCenter: parent.verticalCenter
         x: control.checked ? parent.width - width - handle.inset : handle.inset
-        color: Prefs.apple ? "white" : control.checked ? Colors.accentText : Colors.fgDim
+        color: !Prefs.liquid ? "white" : control.checked ? Colors.accentText : Colors.fgDim
         Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
 
         RectangularShadow {
             z: -1
             anchors.fill: parent
-            visible: Prefs.apple
+            visible: !Prefs.liquid
             radius: parent.radius
             blur: 5
             offset.y: 1.5

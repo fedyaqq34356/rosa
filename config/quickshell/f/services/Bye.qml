@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Effects
 import "root:/design"
 import "root:/services"
 
@@ -17,9 +16,8 @@ Singleton {
     property string lead: ""
     property var screenOverride: null
 
-    property real ms: 0
-    readonly property int total: 2700
-    readonly property int hold: root.total + 60
+    property alias ms: clockRun.ms
+    readonly property int total: 3000
 
     function run(command) {
         if (root.shown)
@@ -45,8 +43,8 @@ Singleton {
             return;
         wait.stop();
         root.ready = true;
-        clockRun.restart();
-        fire.restart();
+        clockRun.start();
+        late.restart();
     }
 
     Timer {
@@ -57,7 +55,7 @@ Singleton {
 
     function finish() {
         clockRun.stop();
-        fire.stop();
+        late.stop();
         wait.stop();
         root.ready = false;
         if (root.shown)
@@ -72,15 +70,14 @@ Singleton {
     }
     function mix(a, b, t) { return a + (b - a) * t; }
 
-    readonly property real fold:    root.ease(0, 1000)
-    readonly property real dark:    root.ease(0, 820)
-    readonly property real shotOut: root.ease(520, 1000)
-    readonly property real ember:   root.ease(560, 1150)
-    readonly property real rise:    root.ease(1000, 1720)
-    readonly property real textIn:  root.ease(1250, 1800)
-    readonly property real textOut: root.ease(1900, 2250)
-    readonly property real drop:    root.ease(1950, 2480)
-    readonly property real fade:    root.ease(2320, 2680)
+    function bump(a, b) { return Math.sin(Math.PI * root.ease(a, b)); }
+
+    readonly property real fold:    root.ease(0, 1300)
+    readonly property real curl:    root.ease(0, 1050)
+    readonly property real shotOut: root.ease(1450, 2250)
+    readonly property real textIn:  root.ease(1100, 1700)
+    readonly property real textOut: root.ease(2150, 2600)
+    readonly property real drop:    root.ease(2150, 2920)
 
     readonly property string title: {
         const h = new Date().getHours();
@@ -90,31 +87,33 @@ Singleton {
         return night ? "Good night" : "See you soon";
     }
 
-    NumberAnimation {
+    SteadyRun {
         id: clockRun
-        target: root
-        property: "ms"
-        from: 0
-        to: root.total
-        duration: root.total
+        total: root.total
+        onFinished: root.fire()
     }
 
-    Process { id: runner }
+    Process {
+        id: runner
+        onExited: code => { if (code !== 0) root.finish(); }
+    }
 
     Timer {
-        id: fire
-        interval: root.hold
-        repeat: false
-        onTriggered: {
-            if (root.demo) {
-                root.finish();
-                return;
-            }
-            if (root.pending) {
-                runner.command = root.pending;
-                runner.running = true;
-                root.pending = null;
-            }
+        id: late
+        interval: 6000
+        onTriggered: root.fire()
+    }
+
+    function fire() {
+        late.stop();
+        if (root.demo) {
+            root.finish();
+            return;
+        }
+        if (root.pending) {
+            runner.command = root.pending;
+            runner.running = true;
+            root.pending = null;
         }
     }
 
@@ -151,115 +150,64 @@ Singleton {
 
             readonly property bool isLead: modelData.name === root.lead
 
-            readonly property bool isleHere: IslandBus.isleW > 4
-                && (IslandBus.isleScreen === "" || IslandBus.isleScreen === modelData.name)
-            readonly property real iW: win.isleHere ? IslandBus.isleW : 150
-            readonly property real iH: win.isleHere ? IslandBus.isleH : 34
-            readonly property real iX: win.isleHere ? IslandBus.isleX + IslandBus.isleW / 2 : win.width / 2
-            readonly property real iY: win.isleHere ? IslandBus.isleY + IslandBus.isleH / 2 : 8 + 17
-
-            readonly property real bigW: Math.max(360, title.implicitWidth + 110)
-            readonly property real bigH: 70
-
-            readonly property real foldW: root.mix(win.width, win.iW, root.fold)
-            readonly property real foldH: root.mix(win.height, win.iH, root.fold)
-            readonly property real foldX: root.mix(win.width / 2, win.iX, root.fold)
-            readonly property real foldY: root.mix(win.height / 2, win.iY, root.fold)
-
-            readonly property real dot: 16 * (1 - root.fade)
-            readonly property real capW: root.mix(root.mix(win.foldW, win.bigW, root.rise), win.dot, root.drop)
-            readonly property real capH: root.mix(root.mix(win.foldH, win.bigH, root.rise), win.dot, root.drop)
-            readonly property real capX: root.mix(win.foldX, win.width / 2, root.rise)
-            readonly property real capY: root.mix(win.foldY, win.height / 2 - 24, root.rise)
+            readonly property real ball: 148
+            readonly property real midY: win.height / 2 - 50
 
             Rectangle {
                 anchors.fill: parent
+                visible: !win.isLead
                 color: "black"
-                opacity: win.isLead ? root.dark : root.ease(0, 900)
+                opacity: root.ease(0, 900)
             }
 
-            RectangularShadow {
-                visible: win.isLead && root.ready
-                x: win.capX - width / 2
-                y: win.capY - height / 2
-                width: win.capW
-                height: win.capH
-                radius: Math.min(width, height) / 2
-                blur: 26 + 20 * root.drop
-                spread: 2
-                color: Colors.alpha(Colors.accent, 0.34 * root.ember * (1 - root.fade))
+            ScreencopyView {
+                id: shot
+                width: win.width
+                height: win.height
+                captureSource: win.isLead ? win.modelData : null
+                live: false
+                onHasContentChanged: if (hasContent && win.isLead) root.go()
             }
 
-            Rectangle {
-                id: cap
-                visible: win.isLead && win.capW > 0.5 && root.ready
-                x: win.capX - width / 2
-                y: win.capY - height / 2
-                width: win.capW
-                height: win.capH
-                radius: root.mix(0, Math.min(width, height) / 2, Math.min(1, root.fold * 1.4))
-                color: Qt.rgba(0.035, 0.035, 0.04, 1)
-                antialiasing: true
-                clip: true
-                layer.enabled: root.ms < 1050
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: capMask
-                    autoPaddingEnabled: false
-                }
-
-                ScreencopyView {
-                    id: shot
-                    anchors.centerIn: parent
-                    width: cap.width
-                    height: cap.width * win.height / Math.max(1, win.width)
-                    captureSource: win.modelData
-                    live: false
-                    onHasContentChanged: if (hasContent && win.isLead) root.go()
-                    opacity: 1 - root.shotOut
-                    visible: opacity > 0.002
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: cap.radius
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Colors.alpha(Colors.accent, 0.22 * root.ember * (1 - root.drop))
-                }
-
-                Text {
-                    id: title
-                    anchors.centerIn: parent
-                    text: root.title
-                    color: Colors.fg
-                    opacity: root.textIn * (1 - root.textOut)
-                    scale: 0.94 + 0.06 * root.textIn - 0.04 * root.textOut
-                    font.family: Fonts.display
-                    font.pixelSize: 24
-                    font.weight: Font.DemiBold
-                    font.letterSpacing: 0.3
-                    layer.enabled: opacity > 0.01 && opacity < 0.99
-                    layer.effect: MultiEffect {
-                        blurEnabled: true
-                        blurMax: 14
-                        blur: 1 - title.opacity
-                    }
-                }
-            }
-
-            Item {
-                id: capMask
+            ShaderEffectSource {
+                id: shotTex
+                sourceItem: shot
+                width: win.width
+                height: win.height
+                hideSource: true
+                mipmap: true
+                smooth: true
                 visible: false
-                layer.enabled: true
-                width: cap.width
-                height: cap.height
-                Rectangle {
-                    anchors.fill: parent
-                    radius: cap.radius
-                    color: "black"
-                    antialiasing: true
-                }
+            }
+
+            SessionDrop {
+                id: drop
+                anchors.fill: parent
+                visible: win.isLead && root.ready
+                src: shotTex
+                t: root.ms / 1000
+
+                readonly property real stay: 1 - root.drop
+                cx: win.width / 2
+                cy: root.mix(win.height / 2, win.midY, root.fold) + 46 * root.drop
+                hw: root.mix(win.width / 2 + 2, win.ball, root.fold) * drop.stay
+                hh: root.mix(win.height / 2 + 2, win.ball, root.fold) * drop.stay
+                rad: Math.min(drop.hw, drop.hh, win.ball * 1.6 * root.curl)
+                wob: 0.03 * root.fold + 0.07 * root.bump(700, 2300)
+                lens: root.curl
+                shotK: 1 - root.shotOut
+                glow: root.fold * drop.stay
+                fuse: 20
+            }
+
+            GlassText {
+                visible: win.isLead
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: win.midY + win.ball + 34 + 14 * (1 - root.textIn) - 8 * root.textOut
+                text: root.title
+                pixelSize: 58
+                t: root.ms / 1000
+                swell: root.textIn * (1 - root.textOut)
             }
         }
     }

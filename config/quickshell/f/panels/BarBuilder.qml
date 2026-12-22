@@ -157,7 +157,7 @@ Scope {
                     anchors.centerIn: parent
                     spacing: 6
 
-                    component Tab: Rectangle {
+                    component Tab: Plate {
                         property string key: ""
                         property string label: ""
 
@@ -248,7 +248,7 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
 
-                    Rectangle {
+                    Plate {
                         anchors.verticalCenter: parent.verticalCenter
                         width: splitText.implicitWidth + 40
                         height: 26
@@ -298,7 +298,7 @@ Scope {
                     Repeater {
                         model: BarConfig.perScreen ? root.screenNames : []
 
-                        Rectangle {
+                        Plate {
                             required property string modelData
 
                             readonly property bool chosen: root.target === modelData
@@ -338,7 +338,7 @@ Scope {
                     }
                 }
 
-                Rectangle {
+                Plate {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     visible: BarConfig.perScreen && root.screenNames.length > 1
@@ -437,7 +437,7 @@ Scope {
                                 Repeater {
                                     model: BarConfig.islands(zoneCol.modelData, root.target)
 
-                                    Rectangle {
+                                    Plate {
                                         id: isleBox
                                         required property var modelData
                                         required property int index
@@ -546,7 +546,7 @@ Scope {
                                                     readonly property bool open:
                                                         root.expanded === modelData.key
 
-                                                    Rectangle {
+                                                    Plate {
                                                         width: modRow.width
                                                         height: 30
                                                         radius: Shape.chip
@@ -670,7 +670,7 @@ Scope {
                                                 }
                                             }
 
-                                            Rectangle {
+                                            Plate {
                                                 width: isleCol.width
                                                 height: 26
                                                 radius: Shape.chip
@@ -707,7 +707,7 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             id: addIsle
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
@@ -815,7 +815,7 @@ Scope {
             }
         }
 
-        Rectangle {
+        Plate {
             id: picker
             visible: root.pickIsland >= 0
             anchors.centerIn: card
@@ -883,7 +883,7 @@ Scope {
                                     model: BarConfig.types.filter(
                                         t => BarConfig.registry[t].group === parent.parent.modelData)
 
-                                    Rectangle {
+                                    Plate {
                                         required property string modelData
 
                                         width: chipRow.implicitWidth + 18

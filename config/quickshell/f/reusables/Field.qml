@@ -2,7 +2,7 @@ import QtQuick
 import "root:/design"
 import "root:/services"
 
-Rectangle {
+Plate {
     id: field
 
     property alias text: input.text

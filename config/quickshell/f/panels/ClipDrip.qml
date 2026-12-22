@@ -118,22 +118,22 @@ Item {
         height: 420
 
         Item {
-            id: twin
-            property bool isBlob: true
-            width: Math.min(drip.isleW - 44, 260)
-            height: 10
-            x: drip.cx - width / 2 - host.x
-            y: drip.base - 11 - host.y
-            visible: drip.g > 0.02
-        }
-
-        Item {
             id: body
             property bool isBlob: true
             width: drip.bw
             height: drip.bh
             x: drip.bx - host.x
             y: drip.by - host.y
+            visible: drip.g > 0.02
+        }
+
+        Item {
+            id: twin
+            property bool isBlob: true
+            width: Math.min(drip.isleW - 44, 260)
+            height: 10
+            x: drip.cx - width / 2 - host.x
+            y: drip.base - 11 - host.y
             visible: drip.g > 0.02
         }
     }
@@ -146,6 +146,7 @@ Item {
 
     Blobs {
         id: goo
+        ghost: Prefs.liquid
         host: host
         fuse: 26
         corner: 28
@@ -157,6 +158,19 @@ Item {
         hoverAlpha: 1
         strokeAlpha: 0
         visible: count > 0 && drip.g > 0.02
+    }
+
+    LiquidSea {
+        id: sea
+        readonly property point at: goo.mapFromItem(palm.parent, palm.point.position.x, palm.point.position.y)
+        blobs: goo
+        visible: Prefs.liquid && goo.visible
+        poured: sea.visible
+        glow: drip.glow
+        touching: palm.hovered
+        touchX: sea.at.x
+        touchY: sea.at.y
+        pressed: thumb.active
     }
 
     ClippingRectangle {
@@ -172,10 +186,14 @@ Item {
         opacity: Math.max(0, Math.min(1, (drip.g - 0.55) / 0.45))
         visible: opacity > 0.01
 
+        HoverHandler { id: palm }
+        PointHandler { id: thumb; acceptedButtons: Qt.LeftButton }
+
         readonly property real t: card.visible ? (Phase.ts % 10) / 10 * Math.PI * 2 : 0
-        PhaseHold { active: card.visible; slow: true }
+        PhaseHold { active: card.visible && !Prefs.liquid; slow: true }
 
         RectangularShadow {
+            visible: !Prefs.liquid
             x: card.width * (0.12 + 0.10 * Math.sin(card.t)) - 40
             y: card.height * (0.30 + 0.16 * Math.cos(card.t * 2)) - 50
             width: 190
@@ -185,6 +203,7 @@ Item {
             color: Colors.alpha(drip.glow, 0.34)
         }
         RectangularShadow {
+            visible: !Prefs.liquid
             x: card.width * (0.62 + 0.14 * Math.cos(card.t)) - 40
             y: card.height * (0.55 + 0.18 * Math.sin(card.t * 2 + 1)) - 60
             width: 210
@@ -195,6 +214,7 @@ Item {
         }
 
         Rectangle {
+            visible: !Prefs.liquid
             anchors.top: parent.top
             anchors.topMargin: 1
             anchors.horizontalCenter: parent.horizontalCenter

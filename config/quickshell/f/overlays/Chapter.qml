@@ -2,7 +2,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Widgets
 import QtQuick
+import QtMultimedia
 import "root:/design"
 import "root:/services"
 
@@ -17,8 +19,10 @@ Scope {
     property string version: ""
     property var pages: []
     property var got: []
+    property string face: ""
     property int at: 0
     property bool ready: false
+    property var kept: null
 
     property var seen: []
     property bool seenLoaded: false
@@ -34,9 +38,14 @@ Scope {
     readonly property bool quiet: !IslandBus.locked && !Stage.gaming && !root.full
 
     function pick(o) { return o ? (o[Prefs.language] || o.en || o.ru || "").replace(/(^|\s)([^\s]{1,2}) /g, "$1$2\u00a0") : ""; }
+    function clipOf(p) {
+        const c = p && p.clip ? p.clip : "";
+        const n = typeof c === "string" ? c : (c[Prefs.language] || c.en || "");
+        return n === "" ? "" : "file://" + Quickshell.shellPath("assets/chapters/" + root.version + "/" + n + ".mp4");
+    }
     function needMs(p) {
         const words = (root.pick(p.h) + " " + root.pick(p.b)).split(/\s+/).filter(w => w !== "").length;
-        return Math.max(2000, words * 300);
+        return Math.max(p.clip ? 30000 : 2000, words * 300);
     }
 
     function open(version, fromFile) {
@@ -54,9 +63,12 @@ Scope {
             root.missing();
             return;
         }
+        root.face = d.face || "";
         root.pages = d.pages;
-        root.got = d.pages.map(() => root.fromFile ? 0 : 1);
-        root.at = 0;
+        const was = root.fromFile && root.kept && root.kept.version === root.version && root.kept.got.length === d.pages.length ? root.kept : null;
+        root.kept = null;
+        root.got = was ? was.got : d.pages.map(() => root.fromFile ? 0 : 1);
+        root.at = was ? was.at : 0;
         root.leaving = false;
         root.ready = false;
         win.held = root.screenOverride || Focus.screen;
@@ -162,6 +174,7 @@ Scope {
         function onLockedChanged() {
             if (!IslandBus.locked || !root.showing)
                 return;
+            root.kept = root.fromFile ? { version: root.version, got: root.got, at: root.at } : null;
             away.stop();
             root.showing = false;
             root.ready = false;
@@ -211,6 +224,9 @@ Scope {
         readonly property bool cover: root.at === 0
         readonly property bool finale: root.at === root.last
         readonly property bool mid: win.cover || win.finale
+        readonly property bool filmed: !!(root.page && root.page.clip)
+        readonly property string titleFace: root.face === "cormorant" && cormorant.status === FontLoader.Ready ? cormorant.name : Fonts.display
+        readonly property bool serif: root.face === "cormorant"
 
         readonly property bool isleHere: IslandBus.isleW > 4 && win.screen && IslandBus.isleScreen === win.screen.name
         readonly property real isleX: win.isleHere ? IslandBus.isleX + IslandBus.isleW / 2 : win.width / 2
@@ -228,9 +244,9 @@ Scope {
         property real bodyIn: root.ready ? 1 : 0
         Behavior on bodyIn { NumberAnimation { duration: 2200; easing.type: Easing.OutCubic } }
 
-        property real gx: win.width * (win.mid ? 0.5 : 0.715)
-        property real gy: win.height * (win.cover ? 0.30 : win.finale ? 0.35 : 0.5)
-        property real gr: win.k * (win.cover ? 165 : win.finale ? 222 : 285)
+        property real gx: win.width * (win.mid ? 0.5 : win.filmed ? 0.865 : 0.715)
+        property real gy: win.height * (win.cover ? 0.30 : win.finale ? (win.serif ? 0.375 : 0.35) : win.filmed ? 0.715 : 0.5)
+        property real gr: win.k * (win.cover ? 165 : win.finale ? (win.serif ? 185 : 222) : win.filmed ? 205 : 285)
         Behavior on gx { enabled: win.shadeIn > 0; NumberAnimation { duration: 1500; easing.type: Easing.InOutCubic } }
         Behavior on gy { enabled: win.shadeIn > 0; NumberAnimation { duration: 1500; easing.type: Easing.InOutCubic } }
         Behavior on gr { enabled: win.shadeIn > 0; NumberAnimation { duration: 1500; easing.type: Easing.InOutCubic } }
@@ -271,8 +287,56 @@ Scope {
             opacity: win.shadeIn * win.veil
         }
 
+        Item {
+            id: reel
+            readonly property string src: root.showing ? root.clipOf(words.shown) : ""
+            property real a: 0
+            readonly property real k: reel.a * words.a * (1 - win.ease(win.out, 0, 0.3))
+            width: Math.round(900 * win.k)
+            height: Math.round(width * 9 / 16)
+            x: Math.round(win.width * 0.665 - width / 2)
+            y: Math.round(win.height * 0.435 - height / 2 + 26 * win.k * (1 - words.a))
+            opacity: reel.k
+            visible: reel.src !== ""
+            onSrcChanged: { reel.a = 0; }
+            Behavior on a { enabled: reel.a === 0; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+
+            ClippingRectangle {
+                id: frame
+                anchors.fill: parent
+                radius: 30 * win.k
+                color: "#0a090d"
+                Loader {
+                    anchors.fill: parent
+                    active: reel.src !== ""
+                    sourceComponent: Item {
+                        VideoOutput { id: screen; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop }
+                        MediaPlayer {
+                            id: player
+                            source: reel.src
+                            videoOutput: screen
+                            loops: MediaPlayer.Infinite
+                            onSourceChanged: player.play()
+                            onPositionChanged: if (player.position > 0 && reel.a === 0) reel.a = 1
+                            Component.onCompleted: player.play()
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: frame.radius
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.10)
+            }
+        }
+
         ChapterGlass {
             anchors.fill: parent
+            clipItem: reel.visible ? frame : null
+            clipAt: Qt.rect(reel.x, reel.y, reel.width, reel.height)
+            clipK: reel.k
             form: root.page ? root.page.form : 0
             tone: root.page ? root.page.tone : "#f894b8"
             tone2: root.page ? root.page.tone2 : "#8f6cff"
@@ -348,12 +412,13 @@ Scope {
 
                     Text {
                         id: name
-                        text: "Just Like Paradise"
-                        color: "#f894b8"
-                        font.family: leckerli.status === FontLoader.Ready ? leckerli.name : Fonts.display
-                        font.pixelSize: Math.round(132 * win.k)
+                        text: root.pages.length ? root.pick(root.pages[0].h) : ""
+                        color: win.serif ? "#f3f1ee" : "#f894b8"
+                        font.family: win.serif ? win.titleFace : leckerli.status === FontLoader.Ready ? leckerli.name : Fonts.display
+                        font.pixelSize: Math.round((win.serif ? 176 : 132) * win.k)
                     }
                     Text {
+                        visible: !win.serif
                         anchors.left: name.right
                         anchors.leftMargin: 14 * win.k
                         anchors.baseline: name.baseline
@@ -379,8 +444,10 @@ Scope {
 
             Column {
                 visible: !words.first && !words.final
-                x: parent.width * 0.105
-                width: parent.width * 0.40
+                readonly property bool filmed: !!(words.shown && words.shown.clip)
+                id: chapter
+                x: parent.width * (chapter.filmed ? 0.065 : 0.105)
+                width: parent.width * (chapter.filmed ? 0.325 : 0.40)
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 26 * win.k * (1 - words.a)
                 spacing: 34 * win.k
@@ -390,11 +457,11 @@ Scope {
                     text: words.shown ? root.pick(words.shown.h) : ""
                     wrapMode: Text.WordWrap
                     color: "#f6f1f4"
-                    font.family: Fonts.display
-                    font.pixelSize: Math.round(82 * win.k)
-                    font.weight: Font.Bold
-                    font.letterSpacing: -2.2 * win.k
-                    lineHeight: 0.98
+                    font.family: win.titleFace
+                    font.pixelSize: Math.round((chapter.filmed ? 76 : 82) * win.k)
+                    font.weight: win.serif ? Font.Medium : Font.Bold
+                    font.letterSpacing: (win.serif ? -0.8 : -2.2) * win.k
+                    lineHeight: win.serif ? 0.9 : 0.98
                 }
                 Text {
                     width: Math.min(parent.width, 690 * win.k)
@@ -402,7 +469,7 @@ Scope {
                     wrapMode: Text.WordWrap
                     color: Qt.rgba(1, 1, 1, 0.74)
                     font.family: Fonts.display
-                    font.pixelSize: Math.max(15, Math.round(27 * win.k))
+                    font.pixelSize: Math.max(chapter.filmed ? 13 : 15, Math.round((chapter.filmed ? 23 : 27) * win.k))
                     lineHeight: 1.42
                 }
                 Text {
@@ -425,10 +492,10 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: words.shown ? root.pick(words.shown.h) : ""
                     color: "#f6f1f4"
-                    font.family: Fonts.display
-                    font.pixelSize: Math.round(82 * win.k)
-                    font.weight: Font.Bold
-                    font.letterSpacing: -2.2 * win.k
+                    font.family: win.titleFace
+                    font.pixelSize: Math.round((win.serif ? 104 : 82) * win.k)
+                    font.weight: win.serif ? Font.Medium : Font.Bold
+                    font.letterSpacing: (win.serif ? -0.8 : -2.2) * win.k
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -441,6 +508,7 @@ Scope {
         }
 
         FontLoader { id: leckerli; source: "root:/assets/fonts/LeckerliOne-Regular.ttf" }
+        FontLoader { id: cormorant; source: "root:/assets/fonts/CormorantGaramond.ttf" }
         FontLoader { id: damion; source: "root:/assets/fonts/Damion-Regular.ttf" }
 
         MouseArea {
@@ -478,7 +546,8 @@ Scope {
             width: label.implicitWidth + 84 * win.k
             height: Math.max(40, 66 * win.k)
             radius: height / 2
-            color: press.containsMouse ? "#ffb3cd" : "#f894b8"
+            readonly property color tint: win.serif && root.page ? root.page.tone : "#f894b8"
+            color: press.containsMouse ? (win.serif ? Qt.lighter(button.tint, 1.12) : "#ffb3cd") : button.tint
             Behavior on color { ColorAnimation { duration: 220 } }
             opacity: button.on ? 1 : 0
             visible: opacity > 0.01
@@ -487,7 +556,7 @@ Scope {
                 id: label
                 anchors.centerIn: parent
                 text: I18n.t("chapter.close")
-                color: "#1d0a12"
+                color: win.serif ? "#08121a" : "#1d0a12"
                 font.family: Fonts.display
                 font.pixelSize: Math.max(15, Math.round(25 * win.k))
                 font.weight: Font.DemiBold

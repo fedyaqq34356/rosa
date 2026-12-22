@@ -3,7 +3,7 @@ import QtQuick
 import "root:/design"
 import "root:/services"
 
-Rectangle {
+Plate {
     id: nb
     property string glyph: ""
     property bool on: true

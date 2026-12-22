@@ -3,7 +3,7 @@ import QtQuick
 import "root:/design"
 import "root:/services"
 
-Rectangle {
+Plate {
     id: row
 
     property var entry: null
@@ -192,7 +192,7 @@ Rectangle {
                 font.pixelSize: Fonts.text
             }
 
-            Rectangle {
+            Plate {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !row.working && row.active
@@ -223,7 +223,7 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            Plate {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !row.working && !row.wifi && !row.active

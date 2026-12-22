@@ -1,7 +1,7 @@
 import QtQuick
 import "root:/design"
 
-Rectangle {
+Item {
     id: key
     property string label: ""
     property color tint: Colors.accent
@@ -9,15 +9,19 @@ Rectangle {
 
     signal hit()
 
-    radius: height / 2
-    antialiasing: true
-    color: key.lead
-        ? Colors.alpha(key.tint, hov.hovered ? 0.55 : 0.38)
-        : Colors.alpha(Colors.fg, hov.hovered ? 0.18 : 0.10)
     scale: tap.pressed ? 0.94 : 1
 
-    Behavior on color { ColorAnimation { duration: Motion.fast } }
     Behavior on scale { Spring {} }
+
+    BlackGlass {
+        anchors.fill: parent
+        rad: height / 2
+        tint: key.lead ? key.tint : Colors.fg
+        lampK: (key.lead ? 0.85 : 0.35) + (hov.hovered ? 0.25 : 0)
+        bead: Qt.vector4d(width / 2, height / 2, width / 2 - 5, height / 2 - 5)
+        lamp: Qt.vector4d(width / 2, height * 0.8, 0, 0.7)
+        Behavior on lampK { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    }
 
     Text {
         anchors.centerIn: parent

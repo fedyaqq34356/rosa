@@ -192,7 +192,15 @@ Scope {
                     GradientStop { position: 1.0; color: root.alpha(Colors.bg, 0.99) }
                 }
 
+                LiquidCard {
+                    anchors.fill: parent
+                    visible: Prefs.liquid
+                    radius: Shape.card
+                    glow: Colors.accent
+                }
+
                 Sheen {
+                    visible: !Prefs.liquid
                     anchors.fill: parent
                     radius: Shape.card
                     edge: Colors.accent
@@ -316,7 +324,7 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             id: frame
                             anchors.fill: parent
                             radius: Shape.field

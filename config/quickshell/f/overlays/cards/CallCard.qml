@@ -189,7 +189,7 @@ Item {
         }
     }
 
-    component CallKey: Rectangle {
+    component CallKey: Item {
         id: key
         property color hue: "white"
         property string glyph: ""
@@ -197,12 +197,18 @@ Item {
 
         width: 44
         height: 44
-        radius: width / 2
-        antialiasing: true
-        color: hov.hovered ? Qt.lighter(key.hue, 1.12) : key.hue
         scale: tap.pressed ? 0.9 : hov.hovered ? 1.08 : 1
         Behavior on scale { Spring {} }
-        Behavior on color { ColorAnimation { duration: Motion.fast } }
+
+        BlackGlass {
+            anchors.fill: parent
+            rad: height / 2
+            tint: key.hue
+            lampK: hov.hovered ? 2.7 : 2.1
+            bead: Qt.vector4d(width / 2, height / 2, width / 2 - 3, height / 2 - 3)
+            lamp: Qt.vector4d(width / 2, height * 0.8, 0, 1)
+            Behavior on lampK { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        }
 
         Text {
             anchors.centerIn: parent

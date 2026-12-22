@@ -365,7 +365,7 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Plate {
                                 width: 118
                                 height: 36
                                 radius: Shape.chip
@@ -396,7 +396,7 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Plate {
                                 width: 118
                                 height: 36
                                 radius: Shape.chip
@@ -451,7 +451,7 @@ Scope {
                             Repeater {
                                 model: Timers.presets
 
-                                Rectangle {
+                                Plate {
                                     id: chip
 
                                     required property int modelData
@@ -507,7 +507,7 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Plate {
                                 width: 34
                                 height: 30
                                 radius: Shape.chip
@@ -539,7 +539,7 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             width: parent.width
                             height: 108
                             radius: Shape.field
@@ -719,7 +719,7 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
+                            Plate {
                                 width: 130
                                 height: 40
                                 radius: Shape.chip
@@ -800,7 +800,7 @@ Scope {
                                 spacing: 6
                                 model: Timers.items
 
-                                delegate: Rectangle {
+                                delegate: Plate {
                                     id: row
 
                                     required property var modelData
@@ -949,7 +949,7 @@ Scope {
                             Repeater {
                                 model: Sfx.alarmNames
 
-                                Rectangle {
+                                Plate {
                                     id: voice
 
                                     required property string modelData
@@ -1108,7 +1108,7 @@ Scope {
                                 width: parent.width
                                 height: 42
 
-                                Rectangle {
+                                Plate {
                                     anchors.fill: parent
                                     anchors.margins: -6
                                     radius: Shape.chip
@@ -1274,7 +1274,7 @@ Scope {
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 10
 
-                            Rectangle {
+                            Plate {
                                 width: 140
                                 height: 42
                                 radius: Shape.chip
@@ -1373,7 +1373,7 @@ Scope {
                                 width: ListView.view.width
                                 height: 32
 
-                                Rectangle {
+                                Plate {
                                     anchors.fill: parent
                                     radius: Shape.chip
                                     color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g,

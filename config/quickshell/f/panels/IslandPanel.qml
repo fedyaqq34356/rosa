@@ -107,7 +107,7 @@ Scope {
                     font.weight: Font.DemiBold
                 }
 
-                Rectangle {
+                Plate {
                     anchors.centerIn: parent
                     width: onText.implicitWidth + 52
                     height: 28

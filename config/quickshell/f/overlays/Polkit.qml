@@ -174,7 +174,7 @@ Scope {
                     Row {
                         spacing: 14
 
-                        Rectangle {
+                        Plate {
                             width: 46
                             height: 46
                             radius: Shape.field

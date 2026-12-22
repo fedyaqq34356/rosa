@@ -84,6 +84,7 @@ ShellRoot {
     LazyLoader { id: procsL; Procs {} }
     LazyLoader { id: speedL; Speed {} }
     LazyLoader { id: storeL; Store {} }
+    LazyLoader { id: inkL; Ink {} }
     LazyLoader { id: batteryL; BatteryPanel {} }
     LazyLoader { id: displaysL; Displays {} }
     LazyLoader { id: timerL; TimerPanel {} }
@@ -96,7 +97,7 @@ ShellRoot {
     LazyLoader { id: aulaL; AulaPanel {} }
 
     Instantiator {
-        model: [wallpapersL, filesL, printL, sysRingsL, procsL, speedL, storeL, batteryL,
+        model: [wallpapersL, filesL, printL, sysRingsL, procsL, speedL, storeL, inkL, batteryL,
                 displaysL, timerL, settingsL, guideL, keysL, eqL, barBuilderL, islandL, aulaL]
         delegate: PanelReaper {
             required property var modelData
@@ -232,7 +233,7 @@ ShellRoot {
 
     Component.onCompleted: { root.pushWindowRounding(); Mouse.found; Quickshell.execDetached(["sh", "-c", 'rm -f "$XDG_RUNTIME_DIR"/rosa-card-*.png "$XDG_RUNTIME_DIR"/rosa-eye-*.ppm "$XDG_RUNTIME_DIR"/rosa-livetext-*.ppm']); }
 
-    FocusTrail {}
+    LaunchDrop {}
     Greeting {}
     Fresh {}
     Chapter {}
@@ -296,6 +297,14 @@ ShellRoot {
     PongGame { id: pongGame }
     SandGame { id: sandGame }
     PaintGame { id: paintGame }
+    DropsGame { id: dropsGame }
+
+    IpcHandler {
+        target: "dropsgame"
+        function toggle(): void { dropsGame.toggle(); }
+        function open(): void { dropsGame.open(); }
+        function close(): void { dropsGame.close(); }
+    }
 
     IpcHandler {
         target: "pong"
@@ -331,6 +340,7 @@ ShellRoot {
             pong: pongGame
             sand: sandGame
             paint: paintGame
+            drops: dropsGame
         }
     }
 
@@ -346,6 +356,7 @@ ShellRoot {
     }
 
     readonly property int notesOpen: Notes.count
+    readonly property bool byeReady: Bye.shown
 
     GlobalShortcut {
         appid: "quickshell"
@@ -520,6 +531,13 @@ ShellRoot {
         appid: "quickshell"
         name: "speed"
         onPressed: panelDo(speedL, p => p.toggle())
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "ink"
+        description: "Ink notebook"
+        onPressed: panelDo(inkL, p => p.toggle())
     }
 
     GlobalShortcut {
@@ -740,6 +758,12 @@ ShellRoot {
         appid: "quickshell"
         name: "paint"
         onPressed: paintGame.toggle()
+    }
+
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "dropsgame"
+        onPressed: dropsGame.toggle()
     }
 
     GlobalShortcut {

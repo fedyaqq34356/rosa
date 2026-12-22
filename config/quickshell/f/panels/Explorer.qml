@@ -773,7 +773,7 @@ Scope {
             readonly property bool firstDir: ghost.first !== "" && root.dragPaths.length === 1 && root.curIsDir && root.curPath === ghost.first
             readonly property string kind: root.dragPaths.length > 1 ? "file" : root.kindOf(root.baseOf(ghost.first), ghost.firstDir)
 
-            Rectangle {
+            Plate {
                 anchors.fill: parent
                 radius: 14
                 color: Colors.alpha(Colors.bg, 0.94)
@@ -1086,7 +1086,7 @@ Scope {
                                             font.family: Fonts.mono
                                             font.pixelSize: Fonts.medium
                                         }
-                                        Rectangle {
+                                        Plate {
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: ct.implicitWidth + 14
                                             height: 30
@@ -1306,7 +1306,7 @@ Scope {
                                     property real edgeB: ci ? ci.y + ci.height : 0
                                     Behavior on edgeA { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.expo } }
                                     Behavior on edgeB { NumberAnimation { duration: 190; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.expo } }
-                                    Rectangle {
+                                    Plate {
                                         visible: root.count > 0
                                         x: 4
                                         y: Math.min(parent.edgeA, parent.edgeB - 34)
@@ -1342,7 +1342,7 @@ Scope {
                                     onWheel: (ev) => scroller.by(gridView, -(ev.angleDelta.y || ev.pixelDelta.y) * 0.9)
                                 }
 
-                                highlight: Rectangle {
+                                highlight: Plate {
                                     readonly property Item ci: gridView.currentItem
                                     visible: root.count > 0 && !!ci
                                     x: ci ? ci.x + 4 : 0
@@ -1414,7 +1414,7 @@ Scope {
                             visible: opacity > 0.01
                             Behavior on opacity { NumberAnimation { duration: 240 } }
 
-                            Rectangle {
+                            Plate {
                                 anchors.fill: parent
                                 radius: 22
                                 color: Colors.alpha(Colors.bgAlt, 0.22)
@@ -1522,7 +1522,7 @@ Scope {
                         }
                     }
 
-                    Rectangle {
+                    Plate {
                         id: dropPill
                         readonly property bool on: root.dropAt !== ""
                         property string at: ""
@@ -1571,7 +1571,7 @@ Scope {
                         }
                     }
 
-                    Rectangle {
+                    Plate {
                         id: promptCard
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: Math.min(560, parent.width - 80)
@@ -1664,7 +1664,7 @@ Scope {
                         onClicked: root.menu = false
                     }
 
-                    Rectangle {
+                    Plate {
                         id: menuCard
                         x: Math.min(root.menuX, menuLayer.width - width - 12)
                         y: Math.min(root.menuY, menuLayer.height - height - 12)
@@ -1687,7 +1687,7 @@ Scope {
                             width: parent.width - 12
                             Repeater {
                                 model: menuLayer.entries
-                                Rectangle {
+                                Plate {
                                     required property var modelData
                                     width: menuCol.width
                                     height: 34
@@ -1888,7 +1888,7 @@ Scope {
             NumberAnimation { id: enterAnim; target: rw; property: "enter"; to: 1; easing.type: Easing.OutCubic }
         }
 
-        Rectangle {
+        Plate {
             anchors.fill: parent
             anchors.leftMargin: 4
             anchors.rightMargin: 4
@@ -2052,7 +2052,7 @@ Scope {
             NumberAnimation { target: cl; property: "enter"; to: 1; duration: 300; easing.type: Easing.OutCubic }
         }
 
-        Rectangle {
+        Plate {
             anchors.fill: parent
             anchors.margins: 4
             radius: 16
@@ -2274,7 +2274,7 @@ Scope {
             }
         }
 
-        Rectangle {
+        Plate {
             id: textBox
             visible: pv.textual
             y: meta.y + meta.height + 14

@@ -350,22 +350,22 @@ Scope {
                     height: stage.shownH + 140
 
                     Item {
-                        id: twin
-                        property bool isBlob: true
-                        width: Math.max(24, Math.min(stage.isleW - 44, 300))
-                        height: 10
-                        x: stage.cx - width / 2 - host.x
-                        y: stage.base - 11 - host.y
-                        visible: stage.g > 0.02
-                    }
-
-                    Item {
                         id: body
                         property bool isBlob: true
                         width: stage.bw
                         height: stage.bh
                         x: stage.bx - host.x
                         y: stage.by - host.y
+                        visible: stage.g > 0.02
+                    }
+
+                    Item {
+                        id: twin
+                        property bool isBlob: true
+                        width: Math.max(24, Math.min(stage.isleW - 44, 300))
+                        height: 10
+                        x: stage.cx - width / 2 - host.x
+                        y: stage.base - 11 - host.y
                         visible: stage.g > 0.02
                     }
                 }
@@ -378,6 +378,7 @@ Scope {
 
                 Blobs {
                     id: goo
+                    ghost: Prefs.liquid
                     host: host
                     fuse: 26
                     corner: 34
@@ -389,6 +390,19 @@ Scope {
                     hoverAlpha: 1
                     strokeAlpha: 0
                     visible: count > 0 && stage.g > 0.02
+                }
+
+                LiquidSea {
+                    id: sea
+                    readonly property point at: goo.mapFromItem(palm.parent, palm.point.position.x, palm.point.position.y)
+                    blobs: goo
+                    visible: Prefs.liquid && goo.visible
+                    poured: sea.visible
+                    glow: root.glow
+                    touching: palm.hovered
+                    touchX: sea.at.x
+                    touchY: sea.at.y
+                    pressed: thumb.active || floor.pressed
                 }
 
                 FocusScope {
@@ -442,9 +456,12 @@ Scope {
                     visible: stage.g > 0.02
 
                     readonly property real t: shell.visible ? (Phase.ts % 14) / 14 * Math.PI * 2 : 0
-                    PhaseHold { active: shell.visible; slow: true }
+                    PhaseHold { active: shell.visible && !Prefs.liquid; slow: true }
 
-                    MouseArea { anchors.fill: parent }
+                    HoverHandler { id: palm }
+                    PointHandler { id: thumb; acceptedButtons: Qt.LeftButton }
+
+                    MouseArea { id: floor; anchors.fill: parent }
 
                     Item {
                         id: well
@@ -455,6 +472,7 @@ Scope {
                         opacity: root.ease(0.3, 0.9, stage.g)
 
                         RectangularShadow {
+                            visible: !Prefs.liquid
                             x: well.width * (0.18 + 0.08 * Math.sin(shell.t)) - 120
                             y: well.height * (0.30 + 0.12 * Math.cos(shell.t * 2)) - 110
                             width: 360
@@ -464,6 +482,7 @@ Scope {
                             color: Colors.alpha(root.glow, 0.22)
                         }
                         RectangularShadow {
+                            visible: !Prefs.liquid
                             x: well.width * (0.72 + 0.08 * Math.cos(shell.t)) - 140
                             y: well.height * (0.56 + 0.14 * Math.sin(shell.t * 2 + 1)) - 120
                             width: 400
@@ -720,7 +739,7 @@ Scope {
                                     }
                                 }
 
-                                Rectangle {
+                                Plate {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: line.ws > 0
                                     width: 34

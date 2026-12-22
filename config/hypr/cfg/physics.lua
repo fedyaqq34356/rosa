@@ -18,6 +18,18 @@ local function enabled()
     return s ~= "0"
 end
 
+local liquid = nil
+
+local function pour()
+    local on = enabled()
+    if on == liquid then return on end
+    liquid = on
+    hl.config({ decoration = { wobble = {
+        enabled = on, mesh = 16, mass = 1, stiffness = 90, damping = 17, intensity = 0.7,
+    } } })
+    return on
+end
+
 local samples = {}
 local tick = 0
 local timer = nil
@@ -105,7 +117,7 @@ end
 local function press()
     samples = {}
     tick = 0
-    if not enabled() then return end
+    if not pour() then return end
     if not timer then
         timer = hl.timer(sample, { timeout = TICK, type = "repeat" })
     end
@@ -123,3 +135,5 @@ end
 local mods = v.mainMod
 hl.bind(mods .. " + mouse:272", press, { non_consuming = true })
 hl.bind(mods .. " + mouse:272", release, { release = true, non_consuming = true })
+
+pour()

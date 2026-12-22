@@ -127,20 +127,6 @@ Item {
                 height: 300
 
                 Item {
-                    id: twin
-                    property bool isBlob: true
-                    width: Math.min(drip.isleW - 44, 260)
-                    height: 10
-                    x: drip.cx - width / 2 - host.x
-                    y: drip.base - 11 - host.y
-                    visible: drip.g > 0.02
-                    onXChanged: goo.requestSync()
-                    onYChanged: goo.requestSync()
-                    onWidthChanged: goo.requestSync()
-                    onVisibleChanged: goo.requestSync()
-                }
-
-                Item {
                     id: body
                     property bool isBlob: true
                     width: drip.bw
@@ -154,10 +140,25 @@ Item {
                     onHeightChanged: goo.requestSync()
                     onVisibleChanged: goo.requestSync()
                 }
+
+                Item {
+                    id: twin
+                    property bool isBlob: true
+                    width: Math.min(drip.isleW - 44, 260)
+                    height: 10
+                    x: drip.cx - width / 2 - host.x
+                    y: drip.base - 11 - host.y
+                    visible: drip.g > 0.02
+                    onXChanged: goo.requestSync()
+                    onYChanged: goo.requestSync()
+                    onWidthChanged: goo.requestSync()
+                    onVisibleChanged: goo.requestSync()
+                }
             }
 
             Blobs {
                 id: goo
+                ghost: Prefs.liquid
                 host: host
                 fuse: 26
                 corner: 28
@@ -167,6 +168,20 @@ Item {
                 fillAlpha: 1
                 strokeAlpha: 0
                 visible: count > 0 && drip.g > 0.02
+            }
+
+            LiquidSea {
+                id: sea
+                readonly property point at: goo.mapFromItem(palm.parent, palm.point.position.x, palm.point.position.y)
+                blobs: goo
+                visible: Prefs.liquid && goo.visible
+                poured: sea.visible
+                glow: drip.glow
+                lampK: 0.6 + 0.4 * card.kick
+                touching: palm.hovered
+                touchX: sea.at.x
+                touchY: sea.at.y
+                pressed: thumb.active
             }
 
             ClippingRectangle {
@@ -182,6 +197,9 @@ Item {
                 opacity: Math.max(0, Math.min(1, (drip.g - 0.55) / 0.45))
                 visible: opacity > 0.01
 
+                HoverHandler { id: palm }
+                PointHandler { id: thumb; acceptedButtons: Qt.LeftButton }
+
                 property real t: 0
 
                 property real kick: 0
@@ -192,7 +210,7 @@ Item {
                 }
                 Connections {
                     target: IslandBus
-                    function onKeyed(dir) { if (card.visible) kickRun.restart(); }
+                    function onKeyed(dir) { if (card.visible) { kickRun.restart(); sea.splashAt(sea.spanX / 2 + dir * 60, 24, 2.4); } }
                 }
                 NumberAnimation on t {
                     running: card.visible
@@ -202,6 +220,7 @@ Item {
                 }
 
                 RectangularShadow {
+                    visible: !Prefs.liquid
                     x: card.width * (0.10 + 0.10 * Math.sin(card.t)) - 40
                     y: card.height * (0.25 + 0.18 * Math.cos(card.t * 2)) - 50
                     width: 170
@@ -211,6 +230,7 @@ Item {
                     color: Colors.alpha(drip.glow, 0.42 + 0.22 * card.kick)
                 }
                 RectangularShadow {
+                    visible: !Prefs.liquid
                     x: card.width * (0.62 + 0.14 * Math.cos(card.t)) - 40
                     y: card.height * (0.55 + 0.20 * Math.sin(card.t * 2 + 1)) - 60
                     width: 190
@@ -221,6 +241,7 @@ Item {
                 }
 
                 Rectangle {
+                    visible: !Prefs.liquid
                     anchors.top: parent.top
                     anchors.topMargin: 1
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -413,7 +434,7 @@ Item {
 
                         }
 
-                        Rectangle {
+                        Plate {
                                 id: hintPill
                                 anchors.right: parent.right
                                 anchors.rightMargin: 20
@@ -526,7 +547,7 @@ Item {
                                 color: Colors.alpha(drip.glow, 0.5 + 0.15 * Math.sin(card.t * 3) + 0.3 * card.kick)
                             }
 
-                            Rectangle {
+                            Plate {
                                 anchors.centerIn: parent
                                 width: 50
                                 height: 50
@@ -627,7 +648,7 @@ Item {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             id: copyPill
                             anchors.right: parent.right
                             anchors.rightMargin: 20
@@ -706,7 +727,7 @@ Item {
                                 blur: 24
                                 color: Colors.alpha(drip.glow, 0.5 + 0.15 * Math.sin(card.t * 3) + 0.3 * card.kick)
                             }
-                            Rectangle {
+                            Plate {
                                 anchors.centerIn: parent
                                 width: 50
                                 height: 50
@@ -774,7 +795,7 @@ Item {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             id: notePill
                             visible: noteFace.live
                             anchors.right: parent.right

@@ -527,7 +527,7 @@ Scope {
                     return best;
                 }
 
-                Rectangle {
+                Plate {
                     id: well
                     anchors.fill: parent
                     radius: Shape.card
@@ -841,7 +841,7 @@ Scope {
                 readonly property real puckX: lastPill ? row.x + lastPill.x : 0
                 readonly property real puckW: lastPill ? lastPill.width : 0
 
-                Rectangle {
+                Plate {
                     anchors.fill: row
                     anchors.margins: -4
                     radius: height / 2
@@ -850,7 +850,7 @@ Scope {
                     border.color: Colors.alpha(Colors.outline, 0.10)
                 }
 
-                Rectangle {
+                Plate {
                     id: puck
                     x: presets.puckX
                     y: row.y

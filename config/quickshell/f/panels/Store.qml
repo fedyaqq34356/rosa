@@ -880,7 +880,7 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             width: 30
                             height: 30
                             radius: 15
@@ -952,7 +952,7 @@ Scope {
                                 NumberAnimation { target: lock; property: "sx"; to: 0; duration: 90 }
                             }
 
-                            Rectangle {
+                            Plate {
                                 id: capsule
                                 x: lock.sx
                                 readonly property real u: drip.fk
@@ -1042,7 +1042,7 @@ Scope {
 
                             Repeater {
                                 model: win.a ? [win.a.src === "aur" ? "AUR" : win.a.src === "flathub" ? "Flathub" : win.a.src, win.a.ver].filter(s => s) : []
-                                delegate: Rectangle {
+                                delegate: Plate {
                                     required property var modelData
                                     readonly property bool aur: modelData === "AUR"
                                     height: Math.round(22 * drip.fk)
@@ -1130,7 +1130,7 @@ Scope {
                         opacity: root.query === "" ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 260 } }
 
-                        Rectangle {
+                        Plate {
                             id: pill
                             readonly property Item at: catRep.count > root.cat ? catRep.itemAt(root.cat) : null
                             x: at ? at.x - 10 : 0

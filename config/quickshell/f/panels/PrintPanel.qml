@@ -219,6 +219,13 @@ Scope {
                 radius: Shape.modal
                 clip: true
 
+                LiquidCard {
+                    anchors.fill: parent
+                    visible: Prefs.liquid
+                    radius: Shape.modal
+                    glow: Colors.accent
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     z: -1
@@ -232,6 +239,7 @@ Scope {
                 }
 
                 Sheen {
+                    visible: !Prefs.liquid
                     anchors.fill: parent
                     radius: Shape.modal
                     edge: Colors.accent
@@ -435,7 +443,7 @@ Scope {
                                 }
                             }
 
-                            delegate: Rectangle {
+                            delegate: Plate {
                                 id: row
 
                                 required property var modelData
@@ -741,7 +749,7 @@ Scope {
                     }
                 }
 
-                Rectangle {
+                Plate {
                     id: right
 
                     anchors {
@@ -1116,7 +1124,7 @@ Scope {
                                 Repeater {
                                     model: Printing.jobs
 
-                                    Rectangle {
+                                    Plate {
                                         id: job
 
                                         required property var modelData
@@ -1211,7 +1219,7 @@ Scope {
                             font.pixelSize: Fonts.smallSize
                         }
 
-                        Rectangle {
+                        Plate {
                             id: go
 
                             readonly property bool armed: !!Printing.doc

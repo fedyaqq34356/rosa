@@ -46,6 +46,7 @@ Rune Rune.qml
 SnakeGame SnakeGame.qml
 SportPlayer SportPlayer.qml
 PongGame PongGame.qml
+DropsGame DropsGame.qml
 SandGame SandGame.qml
 PaintGame PaintGame.qml
 PocketShelf PocketShelf.qml
@@ -54,3 +55,4 @@ DlRiver DlRiver.qml
 TrashPanel TrashPanel.qml
 TrashSwirl TrashSwirl.qml
 Chapter Chapter.qml
+LaunchDrop LaunchDrop.qml

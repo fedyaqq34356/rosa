@@ -15,7 +15,7 @@ Item {
     implicitHeight: 44
     height: implicitHeight
 
-    Rectangle {
+    Plate {
         anchors.fill: parent
         anchors.margins: -8
         radius: Shape.chip

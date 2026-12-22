@@ -250,7 +250,7 @@ Scope {
                         Repeater {
                             model: root.current.keys
 
-                            Rectangle {
+                            Plate {
                                 required property string modelData
 
                                 width: keyLabel.implicitWidth + 18

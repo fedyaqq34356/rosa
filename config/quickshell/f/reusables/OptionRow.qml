@@ -30,7 +30,7 @@ Item {
         font.pixelSize: Fonts.small
     }
 
-    Rectangle {
+    Plate {
         visible: opt.spec && opt.spec.type === "bool"
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
@@ -39,18 +39,18 @@ Item {
         radius: 10
         antialiasing: true
         color: opt.value
-            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.85)
+            ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, !Prefs.liquid ? 0.85 : 0.24)
             : Qt.rgba(Colors.fgDim.r, Colors.fgDim.g, Colors.fgDim.b, 0.18)
         Behavior on color { ColorAnimation { duration: Motion.fast } }
 
-        Rectangle {
+        Plate {
             width: 14
             height: 14
             radius: 7
             antialiasing: true
             anchors.verticalCenter: parent.verticalCenter
             x: opt.value ? parent.width - width - 3 : 3
-            color: opt.value ? Colors.accentText : Colors.fgDim
+            color: !opt.value ? Colors.fgDim : !Prefs.liquid ? Colors.accentText : Colors.accent
             Behavior on x {
                 NumberAnimation {
                     duration: Motion.fast
@@ -112,7 +112,7 @@ Item {
         Repeater {
             model: opt.spec && opt.spec.values ? opt.spec.values : []
 
-            Rectangle {
+            Plate {
                 required property var modelData
 
                 readonly property bool chosen: opt.value === modelData
@@ -151,7 +151,7 @@ Item {
         }
     }
 
-    Rectangle {
+    Plate {
         visible: opt.spec && opt.spec.type === "text"
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

@@ -11,6 +11,9 @@ Singleton {
     readonly property string mono: Prefs.apple ? "SF Pro Display" : "JetBrainsMono Nerd Font"
     readonly property string glyph: "JetBrainsMono Nerd Font"
 
+    readonly property string pen: penFile.font.family
+    FontLoader { id: penFile; source: "root:/assets/ink/GreatVibes.ttf" }
+
     readonly property var displayChoices: [
         { value: "Adwaita Sans",  label: "adwaita" },
         { value: "SF Pro Display", label: "sf pro" },

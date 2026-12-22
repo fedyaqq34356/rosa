@@ -372,7 +372,7 @@ Scope {
                         }
                     }
 
-                    Rectangle {
+                    Plate {
                         z: -1
                         x: root.selected * rack.tileStep
                         width: rack.tileW
@@ -402,7 +402,7 @@ Scope {
                         Repeater {
                             model: root.actions
 
-                            Rectangle {
+                            Plate {
                                 id: tile
                                 required property var modelData
                                 required property int index
@@ -479,7 +479,7 @@ Scope {
                                     }
                                 }
 
-                                Rectangle {
+                                Plate {
                                     anchors.top: parent.top
                                     anchors.right: parent.right
                                     anchors.margins: 10
@@ -544,7 +544,7 @@ Scope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 8
 
-                        component Cap: Rectangle {
+                        component Cap: Plate {
                             property string label: ""
                             width: capText.implicitWidth + 14
                             height: 20

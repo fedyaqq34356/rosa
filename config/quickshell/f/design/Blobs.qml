@@ -24,9 +24,15 @@ Item {
     property bool shadow: true
     property color shadowColor: Qt.rgba(0, 0, 0, 0.32)
 
-    readonly property real pad: Math.max(8, fuse * 2 + 6)
+    property real fuseMax: 0
+    readonly property real pad: Math.max(8, Math.max(fuse, fuseMax) * 2 + 6)
 
     readonly property alias count: shader.count
+    readonly property alias r0: shader.r0
+    readonly property alias r1: shader.r1
+    readonly property alias r2: shader.r2
+    readonly property alias r3: shader.r3
+    property bool ghost: false
 
     anchors.fill: host
     anchors.margins: -pad
@@ -115,6 +121,7 @@ Item {
         id: shader
 
         anchors.fill: parent
+        visible: !field.ghost
         fragmentShader: "root:/design/shaders/blob.frag.qsb"
         blending: true
 

@@ -316,7 +316,7 @@ Singleton {
         }
         root.error = "";
         root.busy = true;
-        action.command = cmd;
+        action.command = cmd[3] === "rescan" ? ["sh", "-c", 'exec "$@" 2>/dev/null', "sh"].concat(cmd) : cmd;
         action.running = true;
     }
 

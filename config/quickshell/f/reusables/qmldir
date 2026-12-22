@@ -33,3 +33,4 @@ DataGrid DataGrid.qml
 VoiceRing VoiceRing.qml
 ThinkOrb ThinkOrb.qml
 VoiceGlow VoiceGlow.qml
+NetLiquid NetLiquid.qml

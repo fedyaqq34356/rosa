@@ -1044,6 +1044,7 @@ arrows seek 5 seconds, `Esc` leaves. The top bar shows up only when the mouse mo
 
 Four small games, each on its own key, all in quick actions too. `Esc` closes any of them.
 
+- **Drops** (`Super` + `Alt` + `D`): move with the mouse or ←/→, click or `Space` to let a drop fall.
 - **Snake** (`Super` + `Alt` + `S`): arrows or WASD, `Space` pauses.
 - **Island pong** (`Super` + `Alt` + `P`): the island folds into your paddle at the top, an autopilot
   plays at the bottom. Mouse or `←`/`→`, `Space` serves. First to 7 wins.

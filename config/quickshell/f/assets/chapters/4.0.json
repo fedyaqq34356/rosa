@@ -1,0 +1,202 @@
+{
+ "version": "4.0",
+ "face": "cormorant",
+ "pages": [
+  {
+   "id": "cover",
+   "form": 10,
+   "tone": "#8fd3ff",
+   "tone2": "#4a6cff",
+   "h": {
+    "ru": "Tethys",
+    "en": "Tethys"
+   },
+   "b": {
+    "ru": "Вся rosa стала жидкой. Девять глав о том, что теперь у тебя под рукой, и в каждой настоящая запись. Листай колесом, стрелками или пробелом.",
+    "en": "All of rosa is liquid now. Nine chapters show what you now have at hand, each with a real recording. Turn the pages with the wheel, the arrows or space."
+   }
+  },
+  {
+   "id": "glass",
+   "form": 11,
+   "tone": "#9fc4ff",
+   "tone2": "#6f7cff",
+   "clip": {
+    "ru": "held-ru",
+    "en": "held-en"
+   },
+   "h": {
+    "ru": "Черное стало стеклом",
+    "en": "Black turned to glass"
+   },
+   "b": {
+    "ru": "Раньше остров, панели и кнопки были просто закрашены черным. Черными они и остались, зато у них появилась толщина. Кромка скруглена, по ней ходит блик, а цвет идет изнутри, от того, что сейчас открыто. Включи музыку, и обложка подсветит стекло снизу. Открой календарь, и кромка возьмет цвет панели.\n\nИз этого стекла сделано все, от настроек, проводника и магазина до уведомлений, переключателей и маленьких кнопок в карточках. Поэтому окна rosa больше не смотрятся наклейками поверх обоев. Попробуй открыть календарь и медленно провести по нему мышью: жидкость внутри наклонится за рукой.",
+    "en": "The island, the panels and the buttons used to be painted black. They are still black, but now they have thickness. The edge is rounded and a highlight runs along it, while colour comes from inside, from whatever is open. Play some music and the cover lights the glass from below. Open the calendar and its edge picks up the colour of the panel.\n\nThe same glass is everywhere, from Settings, the file explorer and the store to notifications, switches and even the small buttons on cards. That is why rosa no longer looks like stickers on top of your wallpaper. Open the calendar and slowly move the mouse across it: the liquid inside leans after your hand."
+   }
+  },
+  {
+   "id": "waves",
+   "form": 12,
+   "tone": "#6fd0e8",
+   "tone2": "#3f7cff",
+   "clip": {
+    "ru": "isle-ru",
+    "en": "isle-en"
+   },
+   "h": {
+    "ru": "Остров качается",
+    "en": "The island sways"
+   },
+   "b": {
+    "ru": "Внутри острова теперь рассчитывается настоящая вода. У нее есть шестнадцать собственных волн, вес, поверхностное натяжение и вязкость, а объем всегда остается прежним. Когда остров раскрывается в карточку, вода не поспевает за стенками, ударяется о край и возвращается назад. И каждую минуту, когда на часах меняется время, по ней проходит слабая рябь.\n\nПроведи мышью по острову, и поверхность прогнется под курсором. Когда отрывается боковая капля, остров вздрагивает. Примерно через две с половиной секунды покоя расчет засыпает и перестает тратить процессор. А в играх он выключен совсем.",
+    "en": "Real water is now being calculated inside the island. It has sixteen waves of its own, along with weight, surface tension and viscosity, and its volume never changes. When the island opens into a card, the water lags behind the walls, hits the edge and comes back. Every minute, as the clock changes, a faint ripple crosses it.\n\nMove the mouse over the island and the surface dips under the cursor. When a side drop breaks off, the island shivers. After about two and a half seconds of rest the calculation goes to sleep and stops using the processor. In games it is off completely."
+   }
+  },
+  {
+   "id": "dent",
+   "form": 13,
+   "tone": "#b7c6ff",
+   "tone2": "#7a6cff",
+   "clip": "dent",
+   "h": {
+    "ru": "Нажми и подержи",
+    "en": "Press and hold"
+   },
+   "b": {
+    "ru": "Стекло теперь поддается под рукой. Нажми на любую кнопку, карточку или панель, и под курсором появится вмятина. Вокруг нее поднимется валик, а блик съедет в сторону. Отпусти, и поверхность выпрямится, а от этого места до самых краев разойдется круг.\n\nНажимать можно где угодно, кнопка для этого не нужна: пустое место на панели продавливается точно так же. Ничего при этом не запустится и не сломается, ты просто видишь, что касание дошло. На маленьких кнопках вмятина мельче, а на больших панелях она глубже и шире. Когда все успокоится, стекло замирает и больше ничего не считает.",
+    "en": "The glass gives way now. Press any button, card or panel and a dent appears under the cursor. A ridge rises around it and the highlight slides aside. When you let go, the surface straightens and sends a ring out to the edges.\n\nYou don't have to aim for a button. An empty spot on a panel gives in the same way, so you can press anywhere you like. Nothing gets launched and nothing breaks; you simply see that your touch arrived. On small buttons the dent is shallow, and on large panels it is deeper and wider. Once everything settles, the glass goes still and calculates nothing."
+   }
+  },
+  {
+   "id": "drop",
+   "form": 14,
+   "tone": "#ffb28a",
+   "tone2": "#ff6f8f",
+   "clip": {
+    "ru": "notif-ru",
+    "en": "notif-en"
+   },
+   "h": {
+    "ru": "Уведомление падает каплей",
+    "en": "Notifications fall as drops"
+   },
+   "b": {
+    "ru": "Когда приходит сообщение, остров сначала набухает снизу. Капля тянется вниз, шейка истончается и рвется, и на этом месте раскрывается карточка с именем и текстом. Часы остаются наверху, их ничего не закрывает.\n\nКогда прочитаешь, карточка сама втянется обратно. Не хочешь ждать, смахни ее мышью вверх или вбок. Если сообщений пришло несколько, после первого упадет следующее, так что ни одно не потеряется. Если привычнее по-старому, каплю можно выключить в настройках острова. Сообщения с телефона падают так же, с именем и значком настоящего приложения. А если то же самое пришло и на компьютер, второй раз оно не покажется.",
+    "en": "When a message arrives, the island first swells from below. A drop stretches down, its neck thins and breaks, and a card with the name and the text opens in its place. The clock stays at the top, uncovered.\n\nOnce you have read it, the card gets pulled back in by itself. If you don't want to wait, fling it up or sideways with the mouse. When several messages come at once, the next one falls after the first, so none gets lost. If you prefer the old way, you can turn the drop off in the island settings. Messages from your phone fall the same way, with the real app name and icon. If the same one also reached the computer, it isn't shown twice."
+   }
+  },
+  {
+   "id": "find",
+   "form": 4,
+   "tone": "#ffd27a",
+   "tone2": "#ff9a5a",
+   "clip": {
+    "ru": "find-ru",
+    "en": "find-en"
+   },
+   "keys": [
+    "Super",
+    "D"
+   ],
+   "h": {
+    "ru": "Поиск понимает с полуслова",
+    "en": "Search takes the hint"
+   },
+   "b": {
+    "ru": "Нажми клавиши и начинай печатать, остров сам превратится в строку поиска. Можно ошибиться раскладкой, сделать опечатку или набрать русское название вместо английского, и нужная программа все равно найдется. Ее значок плавает рядом в стеклянной капле и подсвечивает остров своим цветом.\n\nПо Enter программа откроется. Если она уже запущена, Enter перенесет тебя к ее окну, а Shift+Enter откроет еще одно. При запуске капля со значком отрывается от острова и летит туда, где появится окно. Здесь же можно посчитать: набери пример, и ответ появится сразу. Еще rosa запоминает, что ты выбираешь чаще, и поднимает это выше.",
+    "en": "Press the keys and start typing, and the island itself becomes the search line. You might be in the wrong keyboard layout, make a typo or use a nickname instead of the real name, and the right app still turns up. Its icon floats beside the text in a glass drop and lights the island with its own colour.\n\nEnter opens the app. If it is already running, Enter takes you to its window, and Shift+Enter opens another one. On launch, the drop with the icon breaks away from the island and flies to where the window will appear. You can do sums here too: type one and the answer shows at once. rosa remembers what you pick most and moves it higher."
+   }
+  },
+  {
+   "id": "net",
+   "form": 15,
+   "tone": "#6fe0c0",
+   "tone2": "#3f9cff",
+   "clip": {
+    "ru": "net-ru",
+    "en": "net-en"
+   },
+   "keys": [
+    "Super",
+    "N"
+   ],
+   "h": {
+    "ru": "Сети висят на нитях воды",
+    "en": "Networks on threads of water"
+   },
+   "b": {
+    "ru": "Твой компьютер теперь большая капля в центре, а сети вокруг него капли поменьше. Чем сильнее сигнал, тем заметнее капля. Щелкни по нужной, и между ними протянется струя воды. Пока идет подключение, она живая и движется, а когда все готово, держит обе капли вместе.\n\nНа соседней вкладке точно так же живут наушники, мышь и другие устройства Bluetooth. Если сетей вокруг много и нужна точность, переключи вид на обычный список. Пароль вводится прямо здесь, отдельное окно для него не открывается. А чтобы отключиться, нажми на большую каплю и подержи.",
+    "en": "Your computer is now a large drop in the centre, and the networks around it are smaller ones. The stronger the signal, the more visible the drop. Click the one you need and a stream of water stretches between them. It moves while the connection is being made, and once that is done it holds the two drops together.\n\nOn the next tab, your headphones, mouse and other Bluetooth devices work the same way. If there are lots of networks around and you want precision, switch the view to a plain list. You type the password right here, with no separate window. To disconnect, press and hold the big drop."
+   }
+  },
+  {
+   "id": "ink",
+   "form": 16,
+   "tone": "#c9b8ff",
+   "tone2": "#8f6cff",
+   "clip": {
+    "ru": "ink-ru",
+    "en": "ink-en"
+   },
+   "keys": [
+    "Super",
+    "U"
+   ],
+   "h": {
+    "ru": "Тетрадь, где пишет перо",
+    "en": "A notebook written by a pen"
+   },
+   "b": {
+    "ru": "Из острова опускается лист черного стекла. Ты печатаешь на клавиатуре, а буквы выводит невидимое перо: штрих за штрихом по порядку, с нажимом, и чернила еще несколько мгновений остаются мокрыми. Одна строка тут равна одной заметке, а Enter начинает следующую.\n\nСделал дело, нажми Ctrl+D. Строка набухнет и порвется на жемчужины, они упадут на дно и пустят круги. Если передумал, Ctrl+Z соберет ее обратно. Сохранять ничего не нужно: это те же заметки, что на рабочем столе и в поиске, так что записанное в одном месте видно везде. Esc закрывает тетрадь.",
+    "en": "A sheet of black glass comes down from the island. You type on the keyboard and an unseen pen draws the letters, stroke by stroke and with pressure, and the ink stays wet for a few moments. Each line is one note, and Enter starts the next.\n\nWhen something is done, press Ctrl+D. The line swells and breaks into pearls, which fall to the bottom and leave rings. Changed your mind? Ctrl+Z puts it back together. There is nothing to save, because these are the same notes you have on the desktop and in search. What you write in one place shows up everywhere. Esc closes the notebook."
+   }
+  },
+  {
+   "id": "wins",
+   "form": 17,
+   "tone": "#ff9fc6",
+   "tone2": "#a06cff",
+   "clip": "win",
+   "h": {
+    "ru": "Окна стали жидкими",
+    "en": "Windows turned liquid"
+   },
+   "b": {
+    "ru": "Возьми любое окно, удерживая Super и левую кнопку мыши, и потяни. Раньше оно ехало как картонка, а теперь край под рукой уходит первым и остальное его догоняет. Когда остановишься, окно еще немного покачается и только потом выпрямится.\n\nЕсли отпустить на ходу, плавающее окно проскользит дальше по инерции, а оказавшись рядом с краем экрана, само к нему прилипнет. Чем резче бросок, тем дальше оно уедет. Это работает со всеми программами, и учить их ничему не нужно. Если качка мешает, ее можно выключить в настройках вместе с инерцией.",
+    "en": "Hold Super and the left mouse button on any window and pull. It no longer slides around like cardboard. The edge under your hand goes first and the rest catches up, and when you stop, the window sways a little longer before it straightens.\n\nLet go while it is moving and a floating window glides on by itself. If it ends up close to the edge of the screen, it sticks there. The harder the throw, the further it travels. This works with every app, and none of them needs to know about it. If the swaying bothers you, you can turn it off in Settings together with the glide."
+   }
+  },
+  {
+   "id": "greet",
+   "form": 18,
+   "tone": "#ffcf9a",
+   "tone2": "#ff7fa8",
+   "clip": {
+    "ru": "greet-ru",
+    "en": "greet-en"
+   },
+   "h": {
+    "ru": "Здравствуй и до встречи",
+    "en": "Hello and see you"
+   },
+   "b": {
+    "ru": "Первое, что ты видишь после входа в систему, теперь тоже сделано из воды. Поднимается капля, раскрывается, и в ней проступает приветствие из толстого стекла, буквы которого преломляют все, что за ними. Потом капля сжимается и уходит наверх. Там она становится островом, с которым ты дальше и будешь работать.\n\nПри выключении все идет в обратную сторону, и экран прощается той же каплей. Обе сцены переписаны заново и больше не дергаются, даже когда система в этот момент занята загрузкой. А если приветствие тебе не нужно, выключи его в настройках.",
+    "en": "The first thing you see after signing in is made of water too. A drop rises and opens, and a greeting in thick glass comes through it, its letters bending whatever is behind them. Then the drop shrinks and moves up to become the island you will be working with.\n\nShutting down runs the other way round, and the screen says goodbye with the same drop. Both scenes have been rewritten and no longer stutter, even when the system is busy starting up. If you don't need the greeting, you can turn it off in Settings."
+   }
+  },
+  {
+   "id": "end",
+   "form": 9,
+   "tone": "#8fd3ff",
+   "tone2": "#6f7cff",
+   "h": {
+    "ru": "Дальше сам",
+    "en": "The rest is yours"
+   },
+   "b": {
+    "ru": "Перечитать все это можно в настройках, в разделе обновлений.",
+    "en": "You can read this again in Settings, under Updates."
+   }
+  }
+ ]
+}

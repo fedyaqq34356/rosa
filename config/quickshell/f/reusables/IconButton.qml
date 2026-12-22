@@ -19,28 +19,34 @@ Rectangle {
     radius: Prefs.apple ? width / 2 : Shape.chip
     antialiasing: true
 
-    color: Prefs.apple
+    color: !Prefs.liquid
         ? Colors.alpha(Colors.fg, hover.hovered ? (tap.pressed ? 0.26 : 0.18) : 0.10)
-        : hover.hovered ? Qt.rgba(button.tint.r, button.tint.g, button.tint.b, 0.22)
-                        : Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.6)
+        : "transparent"
     Behavior on color { ColorAnimation { duration: Motion.fast } }
 
-    border.width: Prefs.apple ? 0 : 1
-    border.color: hover.hovered
-        ? Qt.rgba(button.tint.r, button.tint.g, button.tint.b, 0.4)
-        : Qt.rgba(Colors.outline.r, Colors.outline.g, Colors.outline.b, 0.16)
-    Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+    BlackGlass {
+        anchors.fill: parent
+        visible: Prefs.liquid
+        rad: Math.min(button.radius, height / 2)
+        tint: button.tint
+        lampK: hover.hovered ? 1 : 0.4
+        bead: Qt.vector4d(width / 2, height / 2, width / 2 - 4, height / 2 - 4)
+        lamp: Qt.vector4d(width / 2, height * 0.8, 0, 0.7)
+        Behavior on lampK { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    }
 
-    scale: tap.pressed ? 0.90 : (hover.hovered ? 1.06 : 1)
+    scale: tap.pressed ? (Prefs.liquid ? 0.95 : 0.90) : (hover.hovered ? 1.06 : 1)
     Behavior on scale { Spring {} }
 
     HoverHandler { id: hover }
     TapHandler {
         id: tap
         onTapped: (point) => {
-            ripple.x = point.position.x;
-            ripple.y = point.position.y;
-            rippleAnim.restart();
+            if (!Prefs.liquid) {
+                ripple.x = point.position.x;
+                ripple.y = point.position.y;
+                rippleAnim.restart();
+            }
             Sfx.icon();
             button.activated();
         }
@@ -53,7 +59,7 @@ Rectangle {
         height: parent.height + 14
         radius: parent.radius + 7
         color: Qt.rgba(button.tint.r, button.tint.g, button.tint.b, 0.55)
-        opacity: Prefs.apple ? 0 : hover.hovered ? (tap.pressed ? 0.55 : 0.32) : 0
+        opacity: !Prefs.liquid ? 0 : hover.hovered ? (tap.pressed ? 0.30 : 0.16) : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Motion.base } }
 
@@ -66,13 +72,14 @@ Rectangle {
         radius: button.radius
         color: "black"
         visible: false
-        layer.enabled: true
+        layer.enabled: rippleAnim.running
     }
 
     Item {
         anchors.fill: parent
 
-        layer.enabled: true
+        visible: rippleAnim.running
+        layer.enabled: visible
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: rippleMask

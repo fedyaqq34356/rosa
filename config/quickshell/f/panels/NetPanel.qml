@@ -1,8 +1,7 @@
 import Quickshell
-import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Effects
 import "root:/design"
 import "root:/reusables"
 import "root:/services"
@@ -15,17 +14,24 @@ Scope {
     property string tab: "wifi"
     property bool graphMode: true
     property string pendingSsid: ""
+    property string joining: ""
+    property string lastTried: ""
+    property string cursorKey: ""
+    property bool collapse: false
+    property string nextTab: ""
+    property bool hubHot: false
+    property var saved: ({})
 
     readonly property string mono: Fonts.mono
-    readonly property int slotCount: 8
 
     function open(which) {
-        if (which) root.tab = which;
+        if (which && root.shown) root.switchTab(which);
+        else if (which) root.tab = which;
         root.shown = true;
     }
 
     function toggle(which) {
-        if (root.shown && (!which || which === root.tab)) {
+        if (root.shown && (!which || which === (root.nextTab || root.tab))) {
             root.close();
             return;
         }
@@ -34,88 +40,150 @@ Scope {
 
     function close() { root.shown = false; }
 
+    function switchTab(which) {
+        if (which === (root.nextTab || root.tab)) return;
+        Sfx.tick();
+        root.pendingSsid = "";
+        root.nextTab = which;
+        root.collapse = true;
+        swap.restart();
+    }
+
+    Timer {
+        id: swap
+        interval: 300
+        onTriggered: {
+            root.tab = root.nextTab;
+            root.nextTab = "";
+            root.collapse = false;
+        }
+    }
+
     onShownChanged: {
         Sfx.panel(root.shown);
-        if (shown) {
-            root.pendingSsid = "";
-            password.text = "";
+        root.pendingSsid = "";
+        root.cursorKey = "";
+        root.hoveredEntry = null;
+        root.hubHot = false;
+        if (root.shown) {
+            closeDelay.stop();
+            if (!Network.busy && !Network.queued) root.joining = "";
             Network.refresh();
             Network.rescan();
             Bt.refresh();
+            savedProc.running = true;
+        } else {
+            if (swap.running) {
+                swap.stop();
+                root.tab = root.nextTab;
+                root.nextTab = "";
+                root.collapse = false;
+            }
+            closeDelay.restart();
         }
-        Network.sampling = shown && root.tab === "wifi";
-        Bt.setScanning(shown && root.tab === "bt");
+        Network.sampling = root.shown && root.wifiTab;
+        Bt.setScanning(root.shown && !root.wifiTab);
     }
 
     onTabChanged: {
         root.pendingSsid = "";
-        Network.sampling = root.shown && root.tab === "wifi";
-        Bt.setScanning(root.shown && root.tab === "bt");
-        if (root.shown && root.tab === "wifi") Network.rescan();
+        root.cursorKey = "";
+        root.hoveredEntry = null;
+        Network.sampling = root.shown && root.wifiTab;
+        Bt.setScanning(root.shown && !root.wifiTab);
+        if (root.shown && root.wifiTab) Network.rescan();
+    }
+
+    Timer { id: closeDelay; interval: 760 }
+
+    Process {
+        id: savedProc
+        command: ["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const known = {};
+                for (const line of text.trim().split("\n")) {
+                    const f = Network.fields(line);
+                    if (f.length > 1 && f[1].indexOf("wireless") >= 0) known[f[0]] = true;
+                }
+                root.saved = known;
+            }
+        }
+    }
+
+    Connections {
+        target: Network
+        function onBusyChanged() {
+            if (Network.busy || Network.queued) return;
+            root.joining = "";
+            settle.restart();
+        }
+        function onErrorChanged() {
+            if (Network.error === "" || root.lastTried === "") return;
+            const known = Object.assign({}, root.saved);
+            delete known[root.lastTried];
+            root.saved = known;
+            root.lastTried = "";
+        }
+    }
+
+    Timer {
+        id: settle
+        interval: 400
+        onTriggered: {
+            if (Network.busy || root.lastTried === "") return;
+            root.lastTried = "";
+            if (Network.error === "") savedProc.running = true;
+        }
+    }
+
+    Connections {
+        target: Bt
+        function onPoweredChanged() { if (Bt.powered && root.shown && !root.wifiTab) Bt.setScanning(true); }
     }
 
     readonly property bool wifiTab: root.tab === "wifi"
+    readonly property bool towardWifi: (root.nextTab || root.tab) === "wifi"
+    readonly property string error: root.wifiTab ? Network.error : Bt.error
 
-    property color tint: root.wifiTab ? Colors.accent : Colors.accentAlt
-    Behavior on tint { ColorAnimation { duration: 300; easing.type: Easing.OutCubic } }
+    property color tint: root.towardWifi ? Colors.accent : Colors.accentAlt
+    Behavior on tint { ColorAnimation { duration: 700; easing.type: Easing.InOutCubic } }
+    property color tint2: root.towardWifi ? Colors.accentAlt : Colors.accent
+    Behavior on tint2 { ColorAnimation { duration: 700; easing.type: Easing.InOutCubic } }
 
     readonly property bool radioOn: root.wifiTab ? Network.radio : Bt.powered
-    readonly property bool live: root.wifiTab ? Network.connected : Bt.connectedCount > 0
+    readonly property bool live: root.wifiTab ? Network.online : Bt.connectedCount > 0
+    readonly property bool canDrop: root.wifiTab ? Network.connected : Bt.primary !== null
 
     readonly property var allEntries: root.wifiTab
         ? (Network.radio ? Network.networks : [])
         : (Bt.powered ? Bt.devices : [])
 
-    readonly property var orbitEntries: {
-        const src = root.allEntries;
-        const out = [];
-        for (let i = 0; i < src.length && out.length < root.slotCount; i++) {
-            const e = src[i];
-            const isHub = root.wifiTab ? !!e.active : !!e.connected;
-            if (isHub && root.live) continue;
-            out.push(e);
-        }
-        return out;
-    }
+    function waves(v) { return v >= 75 ? "󰤨" : v >= 50 ? "󰤥" : v >= 25 ? "󰤢" : "󰤟"; }
 
     readonly property var orbitModel: {
         const out = [];
-        for (const e of root.orbitEntries) {
+        const wanted = root.pendingSsid || root.joining;
+        const late = root.wifiTab && wanted !== ""
+            ? root.allEntries.filter(e => !e.active).findIndex(e => e.ssid === wanted) >= 8 : false;
+        for (const e of root.allEntries) {
+            if (out.length >= 8) break;
             if (root.wifiTab) {
-                out.push({
-                    title: e.ssid,
-                    detail: e.strength + "%",
-                    bars: Math.max(1, Math.min(4, Math.ceil(e.strength / 25))),
-                    weight: e.strength / 100,
-                    active: !!e.active,
-                    working: false,
-                    locked: !!e.secured && !e.active,
-                    ref: e
-                });
+                if (e.active || (late && out.length === 7 && e.ssid !== wanted)) continue;
+                out.push({ key: e.ssid, title: e.ssid, glyph: root.waves(e.strength),
+                           weight: e.strength / 100, active: false, working: false, ref: e });
             } else {
-                const connecting = e.state === 3 || !!e.pairing;
-                out.push({
-                    title: Bt.label(e),
-                    detail: e.connected
-                        ? (e.batteryAvailable
-                            ? Math.round(e.battery * 100) + "%" : I18n.t("state.on"))
-                        : (e.paired || e.bonded) ? I18n.t("net.pair") : I18n.t("net.new"),
-                    glyph: Bt.icon(e),
-                    bars: -1,
-                    weight: e.connected ? 1.0 : (e.paired || e.bonded) ? 0.7 : 0.35,
-                    active: !!e.connected,
-                    working: connecting || e.state === 2,
-                    locked: false,
-                    ref: e
-                });
+                if (e === Bt.primary) continue;
+                out.push({ key: String(e.address), title: Bt.label(e), glyph: Bt.icon(e),
+                           weight: e.connected ? 1.0 : (e.paired || e.bonded) ? 0.7 : 0.3,
+                           active: !!e.connected, working: e.state === 3 || e.state === 2 || !!e.pairing, ref: e });
             }
         }
         return out;
     }
 
     readonly property int hiddenCount:
-        Math.max(0, root.allEntries.length - root.orbitEntries.length
-                    - (root.live ? 1 : 0))
+        Math.max(0, root.allEntries.length - root.orbitModel.length - (root.canDrop ? 1 : 0))
 
     readonly property string hubGlyph: root.wifiTab
         ? Network.glyph
@@ -124,6 +192,7 @@ Scope {
     readonly property string hubTitle: {
         if (root.wifiTab)
             return Network.connected ? Network.ssid
+                 : Network.wired ? "Ethernet"
                  : Network.radio ? I18n.t("net.notConnected") : I18n.t("net.wifiOff");
         if (!Bt.present) return I18n.t("net.noAdapter");
         if (!Bt.powered) return I18n.t("net.btOff");
@@ -132,6 +201,8 @@ Scope {
 
     readonly property string hubSub: {
         if (root.wifiTab) {
+            if (!Network.connected && Network.wired)
+                return Network.wiredName;
             if (!Network.connected)
                 return Network.radio ? Network.networks.length + I18n.t("net.networksNearby") : "";
             const parts = [Network.strength + "%"];
@@ -148,7 +219,6 @@ Scope {
     }
 
     property var hoveredEntry: null
-
     readonly property var focus: root.graphMode ? root.hoveredEntry : null
 
     readonly property string focusTitle:
@@ -157,14 +227,14 @@ Scope {
 
     readonly property string focusSub: {
         const e = root.focus;
-        if (!e) return root.hubSub;
+        if (!e) return root.hubHot && root.canDrop ? I18n.t("net.holdOff") : root.hubSub;
 
         const bits = [];
         if (root.wifiTab) {
             bits.push(I18n.t("net.signal") + e.strength + "%");
             bits.push(e.secured ? I18n.t("net.secured") : I18n.t("net.open"));
             bits.push(e.active ? I18n.t("net.tapDisconnectSelf")
-                               : e.secured ? I18n.t("net.tapAsk")
+                               : e.secured && !root.saved[e.ssid] ? I18n.t("net.tapAsk")
                                            : I18n.t("net.tapConnectSelf"));
         } else {
             if (e.connected) bits.push(I18n.t("net.connected"));
@@ -182,321 +252,218 @@ Scope {
 
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
 
-    HyprlandFocusGrab {
-        active: root.shown && !root.screenOverride
-        windows: [win]
-        onCleared: root.close()
+    function togglePower() {
+        if (root.wifiTab) Network.toggleRadio();
+        else Bt.togglePower();
     }
 
-    PanelWindow {
-        id: win
-        WlrLayershell.namespace: "qs-net"
-        screen: root.screenOverride ? root.screenOverride : Focus.screen
-        visible: root.shown
-        focusable: !root.screenOverride
+    function dropHub() {
+        if (!root.canDrop) return;
+        Sfx.toggleOff();
+        if (root.wifiTab) Network.disconnect();
+        else Bt.toggleDevice(Bt.primary);
+    }
 
-        anchors { top: true; bottom: true; left: true; right: true }
-        exclusiveZone: -1
-        color: "transparent"
+    function join(ssid, pass) {
+        if (root.joining === ssid && pass === "" && Network.busy) return;
+        root.joining = ssid;
+        root.lastTried = ssid;
+        Network.connect(ssid, pass);
+    }
 
-        Rectangle {
-            anchors.fill: parent
-            color: "#000000"
-            opacity: root.shown ? 0.38 : 0
-            Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.close()
-            }
+    function activate(entry) {
+        if (!entry) return;
+        Sfx.tap();
+        if (!root.wifiTab) {
+            Bt.toggleDevice(entry);
+            return;
         }
-
-        Emerge {
-            id: emerge
-            card: cardHost
-            win: win
-            open: root.shown
-            cache: false
+        if (entry.active) {
+            Network.disconnect();
+            return;
         }
+        if (entry.secured && !root.saved[entry.ssid]) {
+            root.pendingSsid = entry.ssid;
+            return;
+        }
+        root.join(entry.ssid, "");
+    }
 
-        Item {
-            id: cardHost
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.10
-            width: card.width
-            height: card.height
+    function submitPassword(text) {
+        if (root.pendingSsid === "" || text === "") return;
+        root.join(root.pendingSsid, text);
+        root.pendingSsid = "";
+    }
 
-            opacity: emerge.on ? emerge.cardOpacity : (root.shown ? 1 : 0)
-            scale: emerge.on ? 1 : (root.shown ? 1 : 0.94)
-            transform: Translate { x: emerge.dx; y: emerge.on ? emerge.dy : (root.shown ? 0 : 26)
-                Behavior on y {
-                    enabled: !emerge.on
-                    NumberAnimation {
-                        duration: Motion.slow
-                        easing.type: Easing.Bezier
-                        easing.bezierCurve: Motion.expo
-                    }
-                }
-            }
+    Loader {
+        active: root.shown || closeDelay.running
 
-            Behavior on opacity { enabled: !emerge.on; NumberAnimation { duration: Motion.base } }
-            Behavior on scale {
-                enabled: !emerge.on
-                SpringAnimation {
-                    spring: Motion.panelSpring
-                    damping: Motion.panelDamping
-                    mass: Motion.panelMass
-                    epsilon: 0.001
-                }
-            }
+        sourceComponent: Component {
+            PanelWindow {
+                id: win
+                WlrLayershell.namespace: "qs-net"
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.keyboardFocus: root.screenOverride || !root.shown
+                    ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+                screen: root.screenOverride || Focus.screen
 
-            Bloom {
-                target: card
-                tint: root.tint
-                amount: root.live ? 0.24 : 0.14
-                inset: 44
-            }
-
-            Item {
-                anchors.fill: parent
-                z: -1
-
-                RectangularShadow {
-                    anchors.fill: parent
-                    anchors.topMargin: 12
-                    anchors.bottomMargin: -12
-                    radius: Shape.modal
-                    blur: 34
-                    spread: -2
-                    color: Colors.shadowTone
-                    opacity: 0.5
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Shape.modal
-                    color: Colors.bg
-                }
-            }
-
-            Rectangle {
-                id: card
-                width: 640
-                height: header.height + stage.height + caption.height + footer.height + 56
-                radius: Shape.modal
+                anchors { top: true; bottom: true; left: true; right: true }
+                exclusiveZone: -1
+                color: "transparent"
 
                 MouseArea {
                     anchors.fill: parent
-                    z: -1
-                    acceptedButtons: Qt.AllButtons
+                    onClicked: root.close()
                 }
 
-                gradient: Gradient {
-                    GradientStop { position: 0.0
-                        color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.96) }
-                    GradientStop { position: 0.5
-                        color: Qt.rgba(Colors.bg.r, Colors.bg.g, Colors.bg.b, 0.985) }
-                    GradientStop { position: 1.0
-                        color: Qt.rgba(Colors.bg.r, Colors.bg.g, Colors.bg.b, 0.99) }
-                }
-
-                border.width: 0
-
-                Sheen {
+                IsleScrim {
                     anchors.fill: parent
-                    radius: Shape.modal
-                    edge: root.tint
-                    edgeOpacity: 0.26
+                    opacity: root.shown ? 0.22 : 0
+                    Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
                 }
 
-                Behavior on height {
-                    NumberAnimation {
-                        duration: Motion.slow
-                        easing.type: Easing.Bezier
-                        easing.bezierCurve: Motion.decel
-                    }
-                }
+                IsleDrip {
+                    id: drip
+                    anchors.fill: parent
+                    open: root.shown
+                    cardW: 620
+                    cardH: 566
+                    radius: 34
+                    glow: root.tint
 
-                focus: true
-                Keys.onEscapePressed: {
-                    if (root.pendingSsid !== "") root.pendingSsid = "";
-                    else root.close();
-                }
-                Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Tab) {
-                        root.tab = root.wifiTab ? "bt" : "wifi";
-                        event.accepted = true;
-                    }
-                }
+                    MouseArea { anchors.fill: parent }
 
-                Canvas {
-                    id: glow
-                    width: 520
-                    height: 520
-                    x: card.width / 2 - width / 2
-                    y: header.height + stage.height / 2 - height / 2 + 10
-                    opacity: root.radioOn ? 1 : 0.35
-                    visible: root.graphMode
-                    Behavior on opacity { NumberAnimation { duration: 300 } }
-
-                    Connections {
-                        target: root
-                        function onTintChanged() { glow.requestPaint(); }
-                    }
-
-                    onPaint: {
-                        const ctx = getContext("2d");
-                        ctx.reset();
-                        const r = width / 2;
-                        const g = ctx.createRadialGradient(r, r, r * 0.05, r, r, r);
-                        g.addColorStop(0.0, Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.20));
-                        g.addColorStop(0.45, Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.09));
-                        g.addColorStop(1.0, Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.0));
-                        ctx.fillStyle = g;
-                        ctx.beginPath();
-                        ctx.arc(r, r, r, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-
-                    scale: 0.92 + Phase.wave(8.4) * 0.14
-
-                    PhaseHold { active: root.shown && root.graphMode }
-                }
-
-                Item {
-                    id: header
-                    anchors { top: parent.top; left: parent.left; right: parent.right }
-                    anchors.margins: 20
-                    height: 40
-
-                    Rectangle {
-                        id: powerChip
-                        width: powerRow.implicitWidth + 26
-                        height: 38
-                        radius: Shape.field
-                        antialiasing: true
-                        color: root.radioOn ? root.alpha(root.tint, 0.18)
-                                            : root.alpha(Colors.bgAlt, 0.7)
-                        border.width: 1
-                        border.color: root.radioOn ? root.alpha(root.tint, 0.42)
-                                                   : root.alpha(Colors.outline, 0.18)
-                        Behavior on color { ColorAnimation { duration: Motion.base } }
-
-                        Row {
-                            id: powerRow
-                            anchors.centerIn: parent
-                            spacing: 9
-
-                            Text {
-                                text: root.wifiTab ? "󰖩" : "󰂯"
-                                color: root.radioOn ? root.tint : Colors.fgDim
-                                opacity: root.radioOn ? 1 : 0.55
-                                font.family: root.mono
-                                font.pixelSize: Fonts.medium
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Text {
-                                text: root.radioOn ? I18n.t("state.enabled") : I18n.t("state.disabled")
-                                color: root.radioOn ? Colors.fg : Colors.fgDim
-                                opacity: root.radioOn ? 0.9 : 0.55
-                                font.family: root.mono
-                                font.pixelSize: Fonts.small
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Rectangle {
-                                width: 34
-                                height: 18
-                                radius: 9
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: root.radioOn ? root.alpha(root.tint, 0.45)
-                                                    : root.alpha(Colors.outline, 0.25)
-                                Behavior on color { ColorAnimation { duration: 200 } }
-
-                                Rectangle {
-                                    width: 13
-                                    height: 13
-                                    radius: 7
-                                    y: 2.5
-                                    x: root.radioOn ? parent.width - width - 3 : 3
-                                    color: root.radioOn ? Colors.fg : Colors.fgDim
-                                    Behavior on x {
-                                        SpringAnimation {
-                                            spring: Motion.tapSpring
-                                            damping: Motion.tapDamping
-                                            mass: Motion.tapMass
-                                            epsilon: 0.001
-                                        }
-                                    }
-                                }
-                            }
+                    Item {
+                        id: keyHost
+                        focus: true
+                        Component.onCompleted: forceActiveFocus()
+                        Keys.onPressed: event => {
+                            const k = event.key;
+                            event.accepted = true;
+                            if (k === Qt.Key_Escape) root.close();
+                            else if (k === Qt.Key_Tab || k === Qt.Key_Backtab)
+                                root.switchTab(root.towardWifi ? "bt" : "wifi");
+                            else if (k === Qt.Key_Right || k === Qt.Key_Down || k === Qt.Key_Left || k === Qt.Key_Up) {
+                                if (!root.graphMode) return;
+                                root.cursorKey = scene.moveCursor(k === Qt.Key_Right || k === Qt.Key_Down ? 1 : -1);
+                                const at = scene.keys.indexOf(root.cursorKey);
+                                root.hoveredEntry = at >= 0 && scene.bySlot[at] ? scene.bySlot[at].ref : null;
+                            } else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+                                if (root.graphMode && root.cursorKey !== "" && !event.isAutoRepeat)
+                                    root.activate(root.hoveredEntry);
+                            } else event.accepted = false;
                         }
+                    }
 
+                    NetLiquid {
+                        id: scene
+                        width: parent.width
+                        height: 432
+                        running: drip.living
+                        visible: opacity > 0.01
+                        opacity: root.graphMode || root.pendingSsid !== "" ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                        enabled: root.graphMode
+
+                        entries: root.orbitModel
+                        powered: root.radioOn
+                        hubLive: root.live
+                        hubGlyph: root.hubGlyph
+                        busy: root.wifiTab ? Network.busy : Bt.scanning
+                        collapse: root.collapse || !root.shown
+                        chosenKey: root.pendingSsid
+                        joinKey: root.joining
+                        cursorKey: root.cursorKey
+                        tint: root.tint
+                        tint2: root.tint2
+
+                        onPicked: entry => root.activate(entry.ref)
+                        onHubHeld: root.dropHub()
+                        onBySlotChanged: {
+                            const key = hoverKey || root.cursorKey;
+                            const at = key === "" ? -1 : keys.indexOf(key);
+                            root.hoveredEntry = at >= 0 && bySlot[at] ? bySlot[at].ref : null;
+                            if (at < 0) root.cursorKey = "";
+                        }
+                        onHubHoverChanged: root.hubHot = hubHover
+                        onHoverKeyChanged: {
+                            root.cursorKey = "";
+                            const at = hoverKey === "" ? -1 : keys.indexOf(hoverKey);
+                            root.hoveredEntry = at >= 0 && bySlot[at] ? bySlot[at].ref : null;
+                        }
+                    }
+
+                    ListView {
+                        id: listView
+                        x: 24
+                        y: 66
+                        width: parent.width - 48
+                        height: root.error !== "" ? 360 : 432
+                        clip: true
+                        spacing: 4
+                        boundsBehavior: Flickable.StopAtBounds
+                        visible: opacity > 0.01
+                        enabled: !root.graphMode && root.pendingSsid === ""
+                        opacity: !root.graphMode && root.pendingSsid === "" ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                        model: root.graphMode ? [] : root.allEntries
+
+                        delegate: NetRow {
+                            required property var modelData
+                            width: listView.width
+                            entry: modelData
+                            wifi: root.wifiTab
+                            tint: root.tint
+                            mono: root.mono
+                            onActivated: root.activate(modelData)
+                            onForgetRequested: if (!root.wifiTab) Bt.forget(modelData)
+                        }
+                    }
+
+                    Plate {
+                        id: power
+                        x: 24
+                        y: 20
+                        width: 40
+                        height: 22
+                        radius: 11
+                        color: root.radioOn ? root.alpha(root.tint, 0.55) : Qt.rgba(1, 1, 1, 0.12)
+                        Behavior on color { ColorAnimation { duration: 260 } }
+
+                        Plate {
+                            width: 16
+                            height: 16
+                            radius: 8
+                            y: 3
+                            x: root.radioOn ? 21 : 3
+                            color: root.radioOn ? "white" : Colors.fgDim
+                            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
+                        }
                         MouseArea {
                             anchors.fill: parent
+                            anchors.margins: -8
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.wifiTab) Network.toggleRadio();
-                                else Bt.togglePower();
-                            }
+                            onClicked: root.togglePower()
                         }
                     }
 
-                    Row {
+                    Text {
+                        anchors.verticalCenter: power.verticalCenter
                         anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 14
-
-                        opacity: root.wifiTab && Network.connected ? 1 : 0
-                        visible: opacity > 0.01
-                        Behavior on opacity { NumberAnimation { duration: Motion.slow } }
-
-                        Repeater {
-                            model: [
-                                { glyph: "󰇚", value: Network.rxRate, tint: root.tint },
-                                { glyph: "󰕒", value: Network.txRate, tint: Colors.accentAlt }
-                            ]
-
-                            Row {
-                                id: rate
-
-                                required property var modelData
-                                spacing: 6
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: rate.modelData.glyph
-                                    color: rate.modelData.tint
-                                    opacity: 0.9
-                                    font.family: root.mono
-                                    font.pixelSize: Fonts.text
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: Network.human(rate.modelData.value)
-                                    color: Colors.fg
-                                    opacity: 0.85
-                                    font.family: root.mono
-                                    font.pixelSize: Fonts.text
-                                }
-                            }
-                        }
+                        opacity: root.wifiTab && Network.online && !root.collapse ? 0.5 : 0
+                        Behavior on opacity { NumberAnimation { duration: 300 } }
+                        text: "↓ " + Network.human(Network.rxRate) + "    ↑ " + Network.human(Network.txRate)
+                        color: Colors.fg
+                        font.family: Fonts.display
+                        font.features: { "tnum": 1 }
+                        font.pixelSize: 12
                     }
 
                     Row {
                         anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-
-                        IconButton {
-                            glyph: root.graphMode ? "󰋚" : "󰝤"
-                            tint: root.tint
-                            mono: root.mono
-                            tip: root.graphMode ? I18n.t("net.asList") : I18n.t("net.asGraph")
-                            onActivated: root.graphMode = !root.graphMode
-                        }
+                        anchors.rightMargin: 18
+                        anchors.verticalCenter: power.verticalCenter
+                        spacing: 6
 
                         IconButton {
                             glyph: "󰑐"
@@ -509,437 +476,179 @@ Scope {
                                 else { Bt.setScanning(true); Bt.refresh(); }
                             }
                         }
-                    }
-                }
-
-                Item {
-                    id: stage
-                    anchors { top: header.bottom; left: parent.left; right: parent.right }
-                    anchors.topMargin: 6
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    height: root.graphMode
-                        ? 456
-                        : Math.max(180, Math.min(8 * 52 - 4, listView.contentHeight))
-                    clip: true
-
-                    Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-
-                    RectangularShadow {
-                        anchors.centerIn: parent
-                        visible: root.graphMode && root.radioOn
-                        width: Math.min(parent.width, parent.height) * 0.6
-                        height: width
-                        radius: width / 2
-                        color: root.tint
-                        opacity: root.live ? 0.20 : 0.10
-                        Behavior on color { ColorAnimation { duration: Motion.slow } }
-                        Behavior on opacity { NumberAnimation { duration: Motion.slow } }
-
-                        blur: 64
-                    }
-
-                    OrbitGraph {
-                        id: constellation
-                        anchors.fill: parent
-                        anchors.margins: 6
-                        visible: opacity > 0.01
-                        opacity: root.graphMode && root.radioOn ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: Motion.base } }
-
-                        model: root.orbitModel
-                        tint: root.tint
-                        mono: root.mono
-
-                        hubGlyph: root.hubGlyph
-                        hubLive: root.live
-                        busy: root.wifiTab ? Network.busy : Bt.scanning
-
-                        onPicked: item => root.activate(item.ref)
-                        onHoveredItemChanged: root.hoveredEntry = hoveredItem ? hoveredItem.ref : null
-                    }
-
-                    ListView {
-                        id: listView
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 4
-                        boundsBehavior: Flickable.StopAtBounds
-                        visible: opacity > 0.01
-                        opacity: !root.graphMode && root.radioOn ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: Motion.base } }
-
-                        model: root.allEntries
-
-                        delegate: NetRow {
-                            required property var modelData
-                            width: listView.width
-                            entry: modelData
-                            wifi: root.wifiTab
+                        IconButton {
+                            glyph: root.graphMode ? "󰋚" : "󰝤"
                             tint: root.tint
                             mono: root.mono
-                            expanded: root.wifiTab && root.pendingSsid === modelData.ssid
-                            onActivated: root.activate(modelData)
-                            onForgetRequested: {
-                                if (!root.wifiTab) Bt.forget(modelData);
+                            tip: root.graphMode ? I18n.t("net.asList") : I18n.t("net.asGraph")
+                            onActivated: { root.graphMode = !root.graphMode; root.cursorKey = ""; root.hoveredEntry = null; }
+                        }
+                    }
+
+                    Item {
+                        id: ask
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 244 + 12 * (1 - opacity)
+                        width: 330
+                        height: 100
+                        visible: opacity > 0.01
+                        enabled: root.pendingSsid !== ""
+                        opacity: root.pendingSsid !== "" ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 340; easing.type: Easing.InOutCubic } }
+
+                        Connections {
+                            target: root
+                            function onPendingSsidChanged() {
+                                password.text = "";
+                                if (root.pendingSsid !== "") password.forceActiveFocus();
+                                else keyHost.forceActiveFocus();
                             }
+                        }
+
+                        Plate {
+                            width: parent.width
+                            height: 48
+                            radius: 24
+                            color: Qt.rgba(1, 1, 1, 0.09)
+
+                            TextInput {
+                                id: password
+                                anchors.fill: parent
+                                anchors.leftMargin: 22
+                                anchors.rightMargin: 22
+                                verticalAlignment: TextInput.AlignVCenter
+                                horizontalAlignment: TextInput.AlignHCenter
+                                color: Colors.fg
+                                font.family: Fonts.display
+                                font.pixelSize: 16
+                                echoMode: TextInput.Password
+                                passwordCharacter: "•"
+                                selectByMouse: true
+                                cursorVisible: activeFocus && text !== ""
+                                clip: true
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_Escape) {
+                                        root.pendingSsid = "";
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                        root.submitPassword(password.text);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Tab) event.accepted = true;
+                                }
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: password.text === ""
+                                text: I18n.t("polkit.password")
+                                color: Colors.fgDim
+                                opacity: 0.5
+                                font.family: Fonts.display
+                                font.pixelSize: 16
+                            }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 62
+                            text: I18n.t("act.escCancel")
+                            color: Colors.fgDim
+                            opacity: 0.5
+                            font.family: Fonts.display
+                            font.pixelSize: 12
                         }
                     }
 
                     Column {
-                        anchors.centerIn: parent
-                        spacing: 12
-                        visible: !root.radioOn || root.allEntries.length === 0
-
-                        Item {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 54
-                            height: 54
-
-                            readonly property bool searching:
-                                root.radioOn
-                                && (root.wifiTab ? Network.busy : Bt.scanning)
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.wifiTab ? "󰤮" : "󰂲"
-                                color: Colors.fgDim
-                                opacity: parent.searching ? 0 : 0.22
-                                visible: opacity > 0.01
-                                font.family: root.mono
-                                font.pixelSize: 54
-                                Behavior on opacity {
-                                    NumberAnimation { duration: Motion.base }
-                                }
-                            }
-
-                            LivingShape {
-                                anchors.centerIn: parent
-                                width: 48
-                                height: 48
-                                tint: root.tint
-                                running: parent.searching
-                            }
-                        }
+                        id: caption
+                        y: 436
+                        width: parent.width
+                        spacing: 4
+                        opacity: root.collapse || (listView.enabled && root.error === "") ? 0 : 1
+                        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
 
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: {
-                                if (!root.wifiTab && !Bt.present)
-                                    return I18n.t("net.noAdapterFound");
-                                if (!root.radioOn)
-                                    return root.wifiTab ? I18n.t("net.wifiOff")
-                                                        : I18n.t("net.btOff");
-                                if (!root.wifiTab && Bt.scanning) return I18n.t("net.scanning");
-                                return root.wifiTab ? I18n.t("net.noNetworks") : I18n.t("net.noDevices");
-                            }
-                            color: Colors.fgDim
-                            opacity: 0.5
-                            font.family: root.mono
-                            font.pixelSize: Fonts.text
+                            x: 40
+                            width: parent.width - 80
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.pendingSsid !== "" ? root.pendingSsid : root.focusTitle
+                            color: Colors.fg
+                            elide: Text.ElideRight
+                            font.family: Fonts.display
+                            font.pixelSize: 21
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            x: 40
+                            width: parent.width - 80
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.error !== "" ? root.error : root.pendingSsid !== "" ? "" : root.focusSub
+                            color: root.error !== "" ? Colors.bad : Colors.fgDim
+                            opacity: 0.85
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            font.family: Fonts.display
+                            font.features: { "tnum": 1 }
+                            font.pixelSize: 13
                         }
                     }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        color: root.alpha(Colors.bg, 0.75)
-                        visible: opacity > 0.01
-                        opacity: root.pendingSsid !== "" ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
-
-                        MouseArea { anchors.fill: parent }
-
-                        Column {
-                            anchors.centerIn: parent
-                            width: 340
-                            spacing: 16
-
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: "󰌾"
-                                color: root.tint
-                                font.family: root.mono
-                                font.pixelSize: Fonts.huge
-                            }
-
-                            Text {
-                                width: parent.width
-                                horizontalAlignment: Text.AlignHCenter
-                                text: root.pendingSsid
-                                color: Colors.fg
-                                elide: Text.ElideRight
-                                font.family: root.mono
-                                font.pixelSize: Fonts.medium
-                                font.weight: Font.DemiBold
-                            }
-
-                            Rectangle {
-                                width: parent.width
-                                height: 46
-                                radius: Shape.chip
-                                color: root.alpha(Colors.bgAlt, 0.85)
-                                border.width: 1
-                                border.color: password.activeFocus
-                                    ? root.alpha(root.tint, 0.6)
-                                    : root.alpha(Colors.outline, 0.18)
-                                Behavior on border.color { ColorAnimation { duration: 160 } }
-
-                                Row {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 16
-                                    anchors.rightMargin: 10
-                                    spacing: 10
-
-                                    TextInput {
-                                        id: password
-                                        width: parent.width - 52
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        color: Colors.fg
-                                        font.family: root.mono
-                                        font.pixelSize: Fonts.medium
-                                        echoMode: TextInput.Password
-                                        passwordCharacter: "•"
-                                        selectByMouse: true
-                                        clip: true
-
-                                        onAccepted: root.submitPassword()
-                                        Keys.onEscapePressed: {
-                                            root.pendingSsid = "";
-                                            card.forceActiveFocus();
-                                        }
-
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            visible: password.text === ""
-                                            text: I18n.t("polkit.password")
-                                            color: Colors.fgDim
-                                            opacity: 0.35
-                                            font.family: root.mono
-                                            font.pixelSize: Fonts.medium
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        width: 34
-                                        height: 30
-                                        radius: Shape.chip
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        color: password.text === ""
-                                            ? "transparent" : root.alpha(root.tint, 0.28)
-                                        Behavior on color { ColorAnimation { duration: 160 } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰌑"
-                                            color: password.text === "" ? Colors.fgDim : root.tint
-                                            opacity: password.text === "" ? 0.3 : 1
-                                            font.family: root.mono
-                                            font.pixelSize: Fonts.medium
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.submitPassword()
-                                        }
-                                    }
-                                }
-                            }
-
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: I18n.t("act.escCancel")
-                                color: Colors.fgDim
-                                opacity: 0.35
-                                font.family: root.mono
-                                font.pixelSize: Fonts.tiny
-                            }
-                        }
-                    }
-                }
-
-                Column {
-                    id: caption
-                    anchors { top: stage.bottom; left: parent.left; right: parent.right }
-                    anchors.topMargin: 4
-                    anchors.leftMargin: 40
-                    anchors.rightMargin: 40
-                    height: 42
-                    spacing: 3
-
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root.focusTitle
-                        color: Colors.fg
-                        elide: Text.ElideRight
-                        font.family: Fonts.display
-                        font.features: { "tnum": 1 }
-                        font.pixelSize: Fonts.large
-                        font.weight: Font.DemiBold
-
-                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                    }
-
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        visible: text !== ""
-                        text: root.focusSub
-                        color: (root.hoveredEntry || root.live)
-                            ? root.tint : Colors.fgDim
-                        opacity: (root.hoveredEntry || root.live) ? 0.85 : 0.45
-                        elide: Text.ElideRight
-                        font.family: root.mono
-                        font.pixelSize: Fonts.small
-                    }
-                }
-
-                Item {
-                    id: footer
-                    anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
-                    anchors.margins: 20
-                    height: 62
-
-                    Rectangle {
+                    Row {
                         id: tabs
                         anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.top: parent.top
-                        width: 260
-                        height: 40
-                        radius: Shape.field
-                        color: root.alpha(Colors.bgAlt, 0.55)
-                        border.width: 1
-                        border.color: root.alpha(Colors.outline, 0.14)
+                        y: 512
+                        spacing: 34
 
-                        Rectangle {
-                            width: (parent.width - 8) / 2
-                            height: parent.height - 8
-                            y: 4
-                            x: root.wifiTab ? 4 : parent.width - width - 4
-                            radius: Shape.field - 2
-                            antialiasing: true
-                            color: root.alpha(root.tint, 0.24)
-                            border.width: 1
-                            border.color: root.alpha(root.tint, 0.42)
-
-                            Behavior on x {
-                                SpringAnimation {
-                                    spring: Motion.tapSpring
-                                    damping: Motion.tapDamping
-                                    mass: Motion.tapMass
-                                    epsilon: 0.001
-                                }
-                            }
-                        }
-
-                        Row {
-                            anchors.fill: parent
-                            anchors.margins: 4
-
-                            Repeater {
-                                model: [
-                                    { key: "wifi", icon: "󰖩", label: "Wi-Fi" },
-                                    { key: "bt",   icon: "󰂯", label: "Bluetooth" }
-                                ]
-
-                                Item {
-                                    required property var modelData
-                                    width: (tabs.width - 8) / 2
-                                    height: parent.height
-
-                                    Row {
-                                        anchors.centerIn: parent
-                                        spacing: 7
-
-                                        Text {
-                                            text: modelData.icon
-                                            color: root.tab === modelData.key ? root.tint : Colors.fgDim
-                                            opacity: root.tab === modelData.key ? 1 : 0.55
-                                            font.family: root.mono
-                                            font.pixelSize: Fonts.medium
-                                            anchors.verticalCenter: parent.verticalCenter
-                                        }
-                                        Text {
-                                            text: modelData.label
-                                            color: root.tab === modelData.key ? Colors.fg : Colors.fgDim
-                                            opacity: root.tab === modelData.key ? 1 : 0.55
-                                            font.family: root.mono
-                                            font.pixelSize: Fonts.text
-                                            font.weight: root.tab === modelData.key
-                                                ? Font.DemiBold : Font.Normal
-                                            anchors.verticalCenter: parent.verticalCenter
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.tab = modelData.key
-                                    }
+                        Repeater {
+                            id: tabRep
+                            model: [{ key: "wifi", label: "Wi-Fi" }, { key: "bt", label: "Bluetooth" }]
+                            Text {
+                                required property var modelData
+                                readonly property bool on: (root.nextTab || root.tab) === modelData.key
+                                text: modelData.label
+                                color: Colors.fg
+                                opacity: on ? 1 : 0.42
+                                Behavior on opacity { NumberAnimation { duration: 260 } }
+                                font.family: Fonts.display
+                                font.pixelSize: 14
+                                font.weight: Font.Medium
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -12
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.switchTab(modelData.key)
                                 }
                             }
                         }
                     }
-
-                    Text {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: tabs.verticalCenter
-                        width: (parent.width - tabs.width) / 2 - 14
-                        text: Network.error !== "" ? Network.error
-                            : Bt.error !== "" ? Bt.error
-                            : root.hiddenCount > 0 && root.graphMode
-                                ? "+" + root.hiddenCount + I18n.t("wall.inList")
-                                : ""
-                        color: (Network.error !== "" || Bt.error !== "") ? Colors.bad : Colors.fgDim
-                        opacity: (Network.error !== "" || Bt.error !== "") ? 0.95 : 0.4
-                        elide: Text.ElideRight
-                        wrapMode: Text.NoWrap
-                        font.family: root.mono
-                        font.pixelSize: Fonts.tiny
+                    Rectangle {
+                        readonly property Item at: tabRep.count > 1 ? tabRep.itemAt(root.towardWifi ? 0 : 1) : null
+                        y: tabs.y + tabs.height + 7
+                        x: at ? tabs.x + at.x + at.width / 2 - 9 : 0
+                        width: 18
+                        height: 3
+                        radius: 1.5
+                        color: root.tint
+                        Behavior on x { NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
                     }
 
                     Text {
-                        anchors.bottom: parent.bottom
-                        anchors.left: parent.left
                         anchors.right: parent.right
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        text: I18n.t("net.keys")
+                        anchors.rightMargin: 26
+                        anchors.verticalCenter: tabs.verticalCenter
+                        visible: root.hiddenCount > 0 && root.graphMode
+                        text: "+" + root.hiddenCount + I18n.t("wall.inList")
                         color: Colors.fgDim
-                        opacity: 0.3
-                        font.family: root.mono
-                        font.pixelSize: Fonts.tiny
+                        opacity: 0.5
+                        font.family: Fonts.display
+                        font.pixelSize: 12
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -8
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.graphMode = false
+                        }
                     }
                 }
             }
         }
-    }
-
-    function activate(entry) {
-        if (!entry) return;
-        if (!root.wifiTab) {
-            Bt.toggleDevice(entry);
-            return;
-        }
-        if (entry.active) {
-            Network.disconnect();
-            return;
-        }
-        if (entry.secured) {
-            root.pendingSsid = entry.ssid;
-            password.text = "";
-            password.forceActiveFocus();
-            return;
-        }
-        Network.connect(entry.ssid, "");
-    }
-
-    function submitPassword() {
-        if (root.pendingSsid === "" || password.text === "") return;
-        Network.connect(root.pendingSsid, password.text);
-        root.pendingSsid = "";
-        password.text = "";
     }
 }

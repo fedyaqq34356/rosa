@@ -51,6 +51,7 @@ win({ class = "^(steam_app_\\d+|arma3_x64\\.exe|arma3)$" }, { immediate = true, 
 layer("^(awww-daemon|swww-daemon)$", { order = 2 })
 layer("^(qs-livewall)$", { order = 1, no_anim = true })
 layer("^(qs-explorer|qs-pocket|qs-drops|qs-livetext|qs-glass|qs-dropterm|qs-melt|qs-call)$", { no_anim = true })
+layer("^(qs-bye|qs-greeting)$", { no_anim = true })
 layer("^(qs-film)$", { order = -50 })
 
 return { win = win, layer = layer }

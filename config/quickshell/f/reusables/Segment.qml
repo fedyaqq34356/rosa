@@ -14,7 +14,7 @@ Item {
 
     signal picked(string value)
 
-    readonly property bool apple: Prefs.apple
+    readonly property bool apple: !Prefs.liquid
     readonly property int pad: control.apple ? 2 : 0
 
     implicitWidth: row.implicitWidth + control.pad * 2
@@ -85,18 +85,20 @@ Item {
 
                 color: control.apple
                     ? (hover.hovered && !pill.active ? Colors.alpha(Colors.fg, 0.05) : "transparent")
-                    : pill.active
-                        ? Qt.rgba(control.tint.r, control.tint.g, control.tint.b, 0.2)
-                        : hover.hovered
-                            ? Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.75)
-                            : Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.5)
+                    : "transparent"
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
 
-                border.width: control.apple ? 0 : 1
-                border.color: pill.active
-                    ? Qt.rgba(control.tint.r, control.tint.g, control.tint.b, 0.5)
-                    : "transparent"
-                Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+                BlackGlass {
+                    anchors.fill: parent
+                    visible: !control.apple
+                    rad: Math.min(pill.radius, height / 2)
+                    tint: control.tint
+                    body: 0
+                    lampK: pill.active ? 0.9 : hover.hovered ? 0.5 : 0.2
+                    bead: Qt.vector4d(width / 2, height / 2, width / 2 - 4, height / 2 - 4)
+                    lamp: Qt.vector4d(width / 2, height * 0.85, 0, 0.8)
+                    Behavior on lampK { NumberAnimation { duration: 360; easing.type: Easing.InOutSine } }
+                }
 
                 scale: tap.pressed ? 0.95 : 1
                 Behavior on scale { Spring {} }
@@ -108,7 +110,7 @@ Item {
                     anchors.centerIn: parent
                     text: pill.modelData.label
                     color: control.apple ? (pill.active ? Colors.fg : Colors.alpha(Colors.fg, 0.7))
-                                         : pill.active ? control.tint : Colors.fgDim
+                                         : pill.active ? Colors.fg : Colors.fgDim
                     font.family: control.mono
                     font.pixelSize: control.apple ? 11 : 10
                     font.weight: control.apple && pill.active ? Font.DemiBold : Font.Normal

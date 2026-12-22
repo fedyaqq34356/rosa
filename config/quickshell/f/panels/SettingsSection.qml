@@ -51,14 +51,16 @@ Column {
         }
     }
 
-    Rectangle {
+    Item {
         width: section.width
         height: inner.implicitHeight + 32
-        radius: Shape.field
-        color: Qt.rgba(Colors.bgAlt.r, Colors.bgAlt.g, Colors.bgAlt.b, 0.28)
-        border.width: 1
-        border.color: Qt.rgba(Colors.outline.r, Colors.outline.g,
-                              Colors.outline.b, 0.12)
+
+        BlackGlass {
+            anchors.fill: parent
+            rad: Shape.field
+            body: 0
+            opacity: 0.55
+        }
 
         Column {
             id: inner

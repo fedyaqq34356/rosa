@@ -4,7 +4,7 @@ import QtQuick
 import "root:/design"
 import "root:/services"
 
-Rectangle {
+Plate {
     id: row
 
     required property var entry
@@ -75,7 +75,7 @@ Rectangle {
 
         readonly property bool portrait: row.imgUrl !== ""
 
-        Rectangle {
+        Plate {
             anchors.fill: parent
             radius: iconBox.portrait ? width / 2 : Shape.chip
             antialiasing: true
@@ -184,7 +184,7 @@ Rectangle {
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
     }
 
-    Rectangle {
+    Plate {
         anchors.right: parent.right
         anchors.rightMargin: 9
         anchors.verticalCenter: parent.verticalCenter

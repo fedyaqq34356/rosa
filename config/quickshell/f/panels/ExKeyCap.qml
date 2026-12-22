@@ -3,7 +3,7 @@ import QtQuick
 import "root:/design"
 import "root:/services"
 
-Rectangle {
+Plate {
     property string label: ""
     width: kc.implicitWidth + 14
     height: 20

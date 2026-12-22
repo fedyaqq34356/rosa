@@ -90,9 +90,17 @@ Item {
         border.width: 1
         border.color: Colors.alpha(bat.tone, 0.18)
 
+        LiquidCard {
+            anchors.fill: parent
+            visible: Prefs.liquid
+            radius: Shape.card
+            glow: bat.tone
+        }
+
         Rectangle {
             anchors.fill: parent
             anchors.margins: 14
+            visible: !Prefs.liquid
             radius: Shape.field
             color: Colors.step(Colors.bg, Colors.shadowTone, 0.5)
             opacity: 0.85
@@ -540,7 +548,7 @@ Item {
                 opacity: probe.future ? 0.5 : 0.9
             }
 
-            Rectangle {
+            Plate {
                 x: Math.max(0, Math.min(graph.width - width, probe.px - width / 2))
                 y: -26
                 height: 22

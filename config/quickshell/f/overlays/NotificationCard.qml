@@ -6,7 +6,7 @@ import "root:/design"
 import "root:/reusables"
 import "root:/services"
 
-Rectangle {
+Plate {
     id: card
 
     required property var modelData
@@ -59,19 +59,27 @@ Rectangle {
         }
     }
 
-    color: card.critical
+    color: Prefs.liquid ? "transparent" : card.critical
         ? Qt.rgba(Colors.bad.r * 0.28 + Colors.bg.r * 0.72,
                   Colors.bad.g * 0.28 + Colors.bg.g * 0.72,
                   Colors.bad.b * 0.28 + Colors.bg.b * 0.72, 0.96)
         : Colors.alpha(Colors.bg, 0.95)
 
-    border.width: 1
+    border.width: !Prefs.liquid ? 1 : 0
     border.color: card.critical
         ? Colors.alpha(Colors.bad, 0.55)
         : Qt.rgba(card.appTint.r, card.appTint.g, card.appTint.b,
                   card.hovering ? 0.42 : 0.26)
 
     Behavior on border.color { ColorAnimation { duration: Motion.base } }
+
+    LiquidCard {
+        anchors.fill: parent
+        visible: Prefs.liquid
+        radius: card.radius
+        glow: card.edge
+        light: card.critical ? 1 : card.hovering ? 0.8 : 0.6
+    }
 
     Sheen {
         anchors.fill: parent
@@ -238,7 +246,7 @@ Rectangle {
 
             readonly property bool portrait: card.modelData.image !== ""
 
-            Rectangle {
+            Plate {
                 anchors.fill: parent
                 radius: badge.portrait ? width / 2 : Shape.chip
                 antialiasing: true
@@ -338,7 +346,7 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    Plate {
         id: dismiss
         anchors.right: parent.right
         anchors.top: parent.top
@@ -431,7 +439,7 @@ Rectangle {
             Repeater {
                 model: card.acts
 
-                Rectangle {
+                Plate {
                     required property var modelData
 
                     height: 26
@@ -532,7 +540,7 @@ Rectangle {
             height: 34
             spacing: 10
 
-            Rectangle {
+            Plate {
                 anchors.verticalCenter: parent.verticalCenter
                 width: countText.implicitWidth + 18
                 height: 24

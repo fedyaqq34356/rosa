@@ -75,11 +75,113 @@ PanelWindow {
                                            win.bodyColor.g * (1 - win.holdC),
                                            win.bodyColor.b * (1 - win.holdC), 1)
     implicitHeight: win.holding
-        ? Math.max(320, Math.ceil((IslandBus.holdMax + stage.gap + 140) / 100) * 100) : 320
+        ? Math.max(320, Math.ceil((IslandBus.holdMax + stage.gap + 140) / 100) * 100)
+        : win.dripStyle ? 400 : 320
 
     exclusiveZone: -1
     color: "transparent"
-    mask: Region { item: win.holding ? holdMask : stage }
+    mask: Region {
+        item: win.holding ? holdMask : win.dripping ? surface : stage
+        Region { item: win.dripping && !win.holding ? crownZone : null }
+    }
+
+    readonly property bool dripStyle:
+        IslandConfig.s("drip") && IslandConfig.s("goo") && IslandConfig.s("autoWide")
+    readonly property bool dripMask:
+        win.dripStyle && win.hub.kind === "notif" && !win.big
+    property bool dripping: false
+    property bool flung: false
+    property var flungItem: null
+    readonly property bool canFling:
+        win.dripping && win.opened && !win.replying && win.wideKind === "notif"
+        && !win.big && !win.seeking && !win.holding
+    readonly property bool pillHidden:
+        win.seeking || (win.wide && !win.dripping && !(win.dripMask && !win.opened))
+
+    function smooth(v) {
+        const k = Math.max(0, Math.min(1, v));
+        return k * k * (3 - 2 * k);
+    }
+
+    MorphSpring {
+        id: drip
+        springBack: true
+        response: 0.5
+        damping: 1.0
+        target: win.dripping && !win.big && !win.seeking && !win.holding ? 1 : 0
+    }
+
+    MorphSpring {
+        id: pullUp
+        springBack: true
+        response: 0.30
+        damping: 1.0
+        epsilon: 0.002
+        target: 0
+    }
+
+    MorphSpring {
+        id: pullSide
+        springBack: true
+        response: 0.30
+        damping: 1.0
+        epsilon: 0.05
+        target: 0
+    }
+
+    readonly property real dripU: Math.max(0, Math.min(1, morph.value * (1 - 0.42 * pullUp.value)))
+
+    function dripStart() {
+        if (win.dripping || !win.dripMask || win.seeking || win.holding || morph.value > 0.02)
+            return;
+        win.dripping = true;
+        drip.land();
+    }
+
+    function dripEnd() {
+        if (!win.dripping || win.opened || morph.value > 0)
+            return;
+        win.dripping = false;
+        drip.land();
+        pullUp.settle(0);
+        pullSide.settle(0);
+        if (!win.flung)
+            return;
+        const gone = win.flungItem;
+        const at = win.hub.notifStack.indexOf(gone);
+        win.flungItem = null;
+        if (at >= 0) {
+            win.hub.notifIndex = at;
+            win.hub.doneNotif();
+            if (win.hub.notifTotal > 0) {
+                win.hub.notifIndex = 0;
+                win.hub.showNotif();
+            }
+            if (gone.live && gone.live.tracked)
+                gone.live.dismiss();
+        }
+        const more = win.hub.kind === "notif" && win.hub.notifTotal > 0;
+        win.hushed = !more && win.hovering;
+        win.flung = false;
+        if (more) {
+            win.forced = true;
+            force.restart();
+        }
+    }
+
+    function fling() {
+        if (win.flung)
+            return;
+        win.flungItem = win.hub.notifStack[win.hub.notifIndex] || null;
+        force.stop();
+        win.forced = false;
+        win.flung = true;
+    }
+
+    Connections {
+        target: morph
+        function onValueChanged() { win.dripEnd(); }
+    }
 
     property bool pointerIn: false
     property bool hovering: false
@@ -230,7 +332,7 @@ PanelWindow {
     readonly property bool asking: win.jarvis && Jarvis.state === "askpass"
 
     readonly property bool wide:
-        win.wideKind !== "" && !win.seeking
+        win.wideKind !== "" && !win.seeking && !win.flung
         && (win.hub.pinned || win.forced || win.hub.demoWide || win.replying
             || win.big
             || win.ringing
@@ -239,6 +341,7 @@ PanelWindow {
                 && !win.hushed))
 
     property bool opened: false
+    onOpenedChanged: win.opened ? win.dripStart() : Qt.callLater(win.dripEnd)
 
     MorphSpring {
         id: windup
@@ -404,10 +507,12 @@ PanelWindow {
     MorphSpring {
         id: morph
         target: win.opened ? 1 : 0
-        response: win.bigMotion ? 0.5 : Motion.isleOpenResponse
-        damping: win.bigMotion ? 0.92 : Motion.isleOpenDamping
-        closeMs: win.bigMotion ? 420 : Motion.isleCloseMs
-        softClose: win.bigMotion
+        response: win.dripping ? Motion.isleDripResponse
+                : win.bigMotion ? 0.5 : Motion.isleOpenResponse
+        damping: win.dripping ? 1.0 : win.bigMotion ? 0.92 : Motion.isleOpenDamping
+        closeMs: win.dripping ? Motion.isleDripCloseMs
+               : win.bigMotion ? 420 : Motion.isleCloseMs
+        softClose: win.dripping || win.bigMotion
     }
 
     MorphSpring {
@@ -457,7 +562,7 @@ PanelWindow {
         damping: win.bigMotion ? 1.0 : 0.92
         epsilon: 0.25
         target: win.big ? IslandConfig.s("mediaBigWidth")
-              : win.sizeKind === "jarvis" && IslandConfig.s("siriRing") ? IslandConfig.s("wideWidth") + 90
+              : win.sizeKind === "jarvis" && IslandConfig.s("siriRing") ? IslandConfig.s("wideWidth") + 140
               : IslandConfig.s("wideWidth")
         Component.onCompleted: wideSpan.land()
     }
@@ -1303,6 +1408,11 @@ PanelWindow {
             }
         }
 
+        function sideOf(w) {
+            const a = IslandConfig.s("align");
+            return a === "left" ? 0 : a === "right" ? stage.midW - w : (stage.midW - w) / 2;
+        }
+
         readonly property int pillH: IslandConfig.s("pillHeight")
         readonly property int dotSize: stage.pillH
         readonly property int gapPx: IslandConfig.s("minimalGap")
@@ -1310,12 +1420,12 @@ PanelWindow {
         readonly property bool minimalOn:
             IslandConfig.s("minimal") && win.hub.miniMedia
             && win.hub.kind !== "" && win.hub.kind !== "clock"
-            && win.hub.kind !== "media"
+            && win.hub.kind !== "media" && !win.dripMask
 
         readonly property bool leftOn:
             IslandConfig.s("leftSlot") && win.hub.leftKind !== ""
 
-        readonly property real swallowed: Math.max(morph.value, seek.value)
+        readonly property real swallowed: Math.max(morph.value * (1 - stage.dripK), seek.value)
         readonly property real detach: dotLife.value * (1 - stage.swallowed)
         readonly property real tail:
             stage.detach * (stage.gapPx + stage.dotSize)
@@ -1333,8 +1443,15 @@ PanelWindow {
                  - stage.pillH) / 2))
             : IslandConfig.s("offsetY")
 
-        width: stage.head + surface.width + stage.tail
-        height: surface.height
+        readonly property real dripK: win.dripping ? Math.max(0, Math.min(1, drip.value)) : 0
+        readonly property real sag:
+            stage.dripK * win.smooth(win.dripU / 0.54) * (crown.height + stage.gapPx)
+        readonly property real midW:
+            win.dripping ? Math.max(surface.width, crown.width) : surface.width
+
+        width: stage.head + stage.midW + stage.tail
+        height: win.dripping ? Math.max(crown.height, Math.round(stage.sag) + surface.height)
+                             : surface.height
 
         anchors.top: win.atTop ? parent.top : undefined
         anchors.bottom: win.atTop ? undefined : parent.bottom
@@ -1358,7 +1475,8 @@ PanelWindow {
         anchors.rightMargin: 16 - IslandConfig.s("offsetX") + stage.tail
 
         opacity: birth.value * (1 - IslandBus.veil)
-        scale: (0.90 + 0.10 * birth.value)
+        readonly property real loose: 1 - Math.max(0, Math.min(1, win.holdK * 2))
+        readonly property real pulse: (0.90 + 0.10 * birth.value)
                * (1 + (Motion.isleHoverScale - 1) * hoverLift.value)
                * (1 + (Motion.islePeekScale - 1) * peek.value)
                * (1 + (Motion.isleThrobScale - 1) * win.throb)
@@ -1367,9 +1485,10 @@ PanelWindow {
                * (1 + 0.22 * win.breath * doze.value)
                * (1 - Motion.isleWindupScale * windup.value)
                * (1 + 0.016 * voice.value)
+        scale: 1 + (stage.pulse - 1) * stage.loose
 
         readonly property real rush:
-            (morph.closing ? 0 : morph.velocity) * 0.16
+            (morph.closing || win.dripping ? 0 : morph.velocity) * 0.16
             + (seek.closing ? 0 : seek.velocity) * 0.12
             + pillWidth.velocity / 420
             + (birth.closing ? 0 : birth.velocity) * 0.12
@@ -1395,11 +1514,10 @@ PanelWindow {
             Scale {
                 origin.x: stage.width / 2
                 origin.y: stage.height / 2
-                xScale: 1 + stage.jelly + Motion.isleSquashX * squash.value
-                        + 0.016 * magP.value + 0.11 * gulp.value
-                yScale: 1 - stage.jelly * Motion.isleJellyCross
-                        - Motion.isleSquashY * squash.value
-                        + 0.03 * magP.value - 0.14 * gulp.value
+                xScale: 1 + stage.loose * (stage.jelly + Motion.isleSquashX * squash.value
+                        + 0.016 * magP.value + 0.11 * gulp.value)
+                yScale: 1 + stage.loose * (0.03 * magP.value - stage.jelly * Motion.isleJellyCross
+                        - Motion.isleSquashY * squash.value - 0.14 * gulp.value)
             },
             Translate {
                 x: win.shakeX + drift.value * 9 + magX.value
@@ -1411,6 +1529,16 @@ PanelWindow {
             target: surface
             function onWidthChanged() { goo.applySync(); }
             function onHeightChanged() { goo.applySync(); }
+            function onXChanged() { if (win.dripping) goo.applySync(); }
+            function onYChanged() { if (win.dripping) goo.applySync(); }
+        }
+
+        Connections {
+            target: crown
+            function onWidthChanged() { goo.applySync(); }
+            function onXChanged() { goo.applySync(); }
+            function onYChanged() { goo.applySync(); }
+            function onVisibleChanged() { goo.applySync(); }
         }
 
         Connections {
@@ -1525,7 +1653,7 @@ PanelWindow {
             Connections {
                 target: win.hub
                 function onFlashKindChanged() {
-                    if (win.hub.flashKind !== "" && IslandConfig.s("ripple"))
+                    if (win.hub.flashKind !== "" && IslandConfig.s("ripple") && !goo.visible)
                         ringRun.restart();
                 }
             }
@@ -1534,6 +1662,7 @@ PanelWindow {
         Item {
             id: dropHost
             readonly property int rest: win.wide && win.wideKind === "notif"
+                                        && (!win.dripping || win.dripU > 0.9)
                 ? Math.max(0, win.hub.notifTotal - win.hub.notifIndex - 1) : 0
             x: surface.x + surface.width / 2 - 60
             y: surface.y + surface.height - 16
@@ -1543,7 +1672,7 @@ PanelWindow {
 
             Item {
                 property bool isBlob: true
-                width: 70
+                width: win.dripping ? Math.min(70, surface.width * 0.4) : 70
                 height: 12
                 x: dropHost.width / 2 - width / 2
                 y: 0
@@ -1577,6 +1706,7 @@ PanelWindow {
                 readonly property bool anyLeft: dropGoo.count > 1
                 host: dropHost
                 visible: count > 1
+                ghost: true
                 fuse: 14
                 corner: 6
                 stroke: 0
@@ -1587,13 +1717,23 @@ PanelWindow {
                 hoverAlpha: win.fillA
                 strokeAlpha: 0
             }
+
+            LiquidBody {
+                blobs: dropGoo
+                visible: dropGoo.visible
+            }
         }
 
         Blobs {
             id: goo
             host: stage
-            visible: IslandConfig.s("goo") && count > 0
-            fuse: Math.max(6, stage.gapPx * 1.2)
+            ghost: true
+            visible: count > 0
+            readonly property real still: IslandConfig.s("goo") ? Math.max(6, stage.gapPx * 1.2) : 0.001
+            fuseMax: win.dripStyle ? Motion.isleDripFuse : 0
+            fuse: !win.dripping ? goo.still
+                : Math.max(0.001, Motion.mix(Motion.isleDripFuse * win.smooth(win.dripU / 0.24),
+                                             goo.still, win.smooth((win.dripU - 0.42) / 0.2)))
             corner: surface.corner
             stroke: IslandConfig.s("borderAlpha") > 0 || win.hearing || win.voicing ? 1.5 : 0
             shadow: IslandConfig.s("shadow") && !win.bare
@@ -1608,14 +1748,137 @@ PanelWindow {
             strokeAlpha: win.edgeAlpha
         }
 
+        LiquidSim {
+            id: sea
+            allowed: win.visible && !Stage.gaming
+            spanX: surface.fullW
+            spanY: surface.fullH
+            depth: Math.min(Motion.mix(16, 46, Math.min(1, win.holdK)), 5 + surface.fullH * 0.18)
+            growY: win.atTop ? 0.5 : -0.5
+            driftX: win.shakeX + drift.value * 9 + magX.value + (win.holding ? IslandBus.holdLean * 14 : 0)
+            driftY: magY.value + 2.5 * gulp.value
+            touching: skin.hovered && !win.holding
+            touchX: skin.point.position.x
+            touchY: skin.point.position.y
+            pressing: press.value
+        }
+
+        LiquidRings {
+            id: rings
+            allowed: sea.allowed && win.holding
+            spanX: surface.fullW
+            spanY: surface.fullH
+            touching: win.holding && IslandBus.handOn
+            touchX: IslandBus.handX - IslandBus.isleX
+            touchY: IslandBus.handY - IslandBus.isleY
+            pressed: IslandBus.handDown
+
+            readonly property bool poured: win.holdK > 0.55
+            onPouredChanged: if (poured) rings.drop(rings.spanX / 2, stage.pillH / 2, 3.4)
+        }
+
+        Connections {
+            target: IslandBus
+            enabled: win.holding
+            function onRipple(x, y, amp) { rings.drop(x - IslandBus.isleX, y - IslandBus.isleY, amp); }
+        }
+
+        Connections {
+            target: win
+            function onWideKindChanged() {
+                if (win.wide && win.wideKind !== "")
+                    sea.drop(38, sea.spanY / 2, 90, 15);
+            }
+            function onWideChanged() {
+                if (win.wide)
+                    sea.drop(38, sea.spanY / 2, 90, 15);
+            }
+        }
+
+        Connections {
+            target: win.hub
+            ignoreUnknownSignals: true
+            function onKindChanged() { sea.drop(24, sea.spanY / 2, 60, 12); }
+            function onFlashKindChanged() {
+                if (win.hub.flashKind !== "" && IslandConfig.s("blot") && win.mine)
+                    flareRun.restart();
+            }
+            function onWallDone(tone) {
+                if (win.mine)
+                    flareRun.restart();
+            }
+        }
+
+        Connections {
+            target: IslandBus
+            enabled: win.seeking
+            function onKeyed() { sea.drop(sea.spanX * 0.35, sea.spanY / 2, 45, 14); }
+        }
+
+        SystemClock {
+            enabled: win.visible && !Stage.gaming
+            precision: SystemClock.Minutes
+            onDateChanged: sea.drop(sea.spanX / 2, sea.spanY / 2, 70, 12)
+        }
+
+        LiquidBody {
+            id: liquidBody
+            blobs: goo
+            visible: goo.visible && goo.count > 0
+            modes: sea.field
+            hand: rings.hand
+            near: rings.near
+            far: rings.far
+            live: rings.live
+
+            readonly property real held: Math.max(0, Math.min(1, win.holdK * 1.4))
+
+            readonly property real find: Math.max(0, Math.min(1, seek.value * 1.5))
+            readonly property bool seekLit: finder.visible && finder.lampK > 0.01
+            readonly property bool lit: win.wide || win.hub.kind !== ""
+            property real glow: lit ? (win.wide ? 0.8 : 0.4) : 0
+            Behavior on glow { NumberAnimation { duration: 520; easing.type: Easing.InOutSine } }
+
+            property real flare: 0
+            SequentialAnimation {
+                id: flareRun
+                NumberAnimation { target: liquidBody; property: "flare"; to: 1; duration: 260; easing.type: Easing.OutSine }
+                NumberAnimation { target: liquidBody; property: "flare"; to: 0; duration: 1100; easing.type: Easing.InOutSine }
+            }
+
+            t: seekLit ? finder.t : 0
+            lampK: seekLit ? finder.lampK * find : Motion.mix(glow * (1 - surface.dot), 0.6, held)
+            lamp: seekLit ? finder.lamp
+                : Qt.vector4d(Motion.mix(Motion.mix(24, 38, morph.value), surface.width / 2, held),
+                              Motion.mix(surface.height / 2, 0, held), 0, 1 + 1.6 * liquidBody.flare)
+            bead: seekLit ? finder.bump : Qt.vector4d(0, 0, 0, 0)
+            tint: seekLit ? finder.glow : Qt.tint(win.wide ? win.cardTint : win.tint,
+                                                  Colors.alpha(IslandBus.holdGlow, held))
+
+            layer.enabled: IslandConfig.s("shadow") && !win.bare
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: goo.shadowColor
+                shadowBlur: 0.55
+                shadowVerticalOffset: 3
+            }
+        }
+
         Item {
             id: surface
 
+            readonly property real restW: pillWidth.value + (win.mine ? IslandBus.reach : 0)
+            readonly property real gather: win.smooth(win.dripU / 0.24)
+            readonly property real spread: win.smooth((win.dripU - 0.47) / 0.53)
+            readonly property real bead: stage.pillH * 1.1
             readonly property real bareW:
-                Motion.mix(pillWidth.value + (win.mine ? IslandBus.reach : 0),
-                           wideSpan.value, morph.value)
+                Motion.mix(Motion.mix(surface.restW, wideSpan.value, morph.value),
+                           Motion.mix(Motion.mix(surface.restW, surface.bead, surface.gather),
+                                      wideSpan.value, surface.spread), stage.dripK)
             readonly property real bareH:
-                Motion.mix(stage.pillH, wideTall.value, morph.value)
+                Motion.mix(Motion.mix(stage.pillH, wideTall.value, morph.value),
+                           Motion.mix(Motion.mix(stage.pillH, surface.bead, surface.gather),
+                                      wideTall.value, surface.spread), stage.dripK)
             readonly property real seekW:
                 Motion.mix(surface.bareW, IslandBus.searchW, seek.value)
             readonly property real seekH:
@@ -1627,11 +1890,16 @@ PanelWindow {
                 Motion.isleDozeSize, surface.dot)
             readonly property real preH: Motion.mix(surface.seekH,
                                                     Motion.isleDozeSize, surface.dot)
-            width: Math.round(Math.max(surface.preH, Motion.mix(surface.preW, IslandBus.holdW, win.holdK)))
-            height: Math.round(Math.max(Motion.isleDozeSize, Motion.mix(surface.preH, IslandBus.holdH, win.holdK)))
+            readonly property real fullW: Math.max(surface.preH, Motion.mix(surface.preW, IslandBus.holdW, win.holdK))
+            readonly property real fullH: Math.max(Motion.isleDozeSize, Motion.mix(surface.preH, IslandBus.holdH, win.holdK))
+            width: Math.round(surface.fullW)
+            height: Math.round(surface.fullH)
 
             readonly property real corner:
-                Math.min(Motion.mix(IslandConfig.s("radius"), IslandBus.holdR,
+                Math.min(Motion.mix(IslandConfig.s("radius")
+                                    + Math.max(0, 30 - IslandConfig.s("radius"))
+                                      * Math.min(1, findGrow.value / 60) * Math.min(1, seek.value),
+                                    IslandBus.holdR,
                                     Math.max(0, Math.min(1, win.holdK))),
                          surface.height / 2)
 
@@ -1644,13 +1912,18 @@ PanelWindow {
             property bool isBlob: true
 
             anchors.left: stage.left
-            anchors.leftMargin: stage.head
+            anchors.leftMargin: stage.head + (win.dripping
+                ? Math.round(stage.sideOf(surface.width) + pullSide.value * win.smooth(win.dripU * 1.3))
+                : 0)
             anchors.top: stage.top
+            anchors.topMargin: !win.dripping ? 0
+                : win.atTop ? Math.round(stage.sag)
+                : stage.height - Math.round(stage.sag) - surface.height
 
             Rectangle {
                 id: plate
                 anchors.fill: parent
-                visible: !IslandConfig.s("goo") || goo.count <= 0
+                visible: goo.count <= 0
                 radius: surface.corner
                 antialiasing: true
                 color: Colors.alpha(win.fillC, win.fillA)
@@ -1677,7 +1950,7 @@ PanelWindow {
 
             Sheen {
                 anchors.fill: parent
-                visible: IslandConfig.s("sheen") && !win.bare
+                visible: IslandConfig.s("sheen") && !win.bare && !goo.visible
                 radius: surface.corner
                 border: false
                 grain: false
@@ -1701,7 +1974,42 @@ PanelWindow {
             }
 
             HoverHandler {
-                onHoveredChanged: win.pointerIn = hovered
+                id: skin
+                onHoveredChanged: win.pointerIn = skin.hovered || crownSkin.hovered
+            }
+
+            DragHandler {
+                id: swipe
+                target: null
+                enabled: win.canFling
+                readonly property real away:
+                    win.atTop ? -swipe.activeTranslation.y : swipe.activeTranslation.y
+                readonly property real side: swipe.activeTranslation.x
+                property bool ready: false
+
+                function follow() {
+                    if (!swipe.active)
+                        return;
+                    pullUp.target = Math.max(0, Math.min(1, Math.max(swipe.away / 80,
+                                                                   Math.abs(swipe.side) / 190)));
+                    pullSide.target = 44 * Math.tanh(swipe.side / 90);
+                    swipe.ready = swipe.away > 34 || Math.abs(swipe.side) > 80;
+                }
+
+                onActiveTranslationChanged: swipe.follow()
+                onActiveChanged: {
+                    if (swipe.active) {
+                        swipe.ready = false;
+                        return;
+                    }
+                    if (swipe.ready && win.canFling) {
+                        win.fling();
+                    } else {
+                        pullUp.target = 0;
+                        pullSide.target = 0;
+                    }
+                    swipe.ready = false;
+                }
             }
 
             WheelHandler {
@@ -1773,66 +2081,6 @@ PanelWindow {
                 color: "transparent"
                 opacity: Math.max(0, 1 - surface.dot * 1.6)
                 visible: opacity > 0.01
-
-                Rectangle {
-                    id: gloss
-
-                    readonly property real span:
-                        Math.max(64, parent.width * 0.34)
-
-                    width: gloss.span
-                    height: parent.height * 2.4
-                    anchors.verticalCenter: parent.verticalCenter
-                    rotation: 16
-                    transformOrigin: Item.Center
-                    opacity: 0
-                    visible: opacity > 0.01
-
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop {
-                            position: 0.5
-                            color: Colors.alpha(Colors.fg,
-                                                Motion.isleGlossAlpha)
-                        }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-
-                    SequentialAnimation {
-                        id: shine
-                        ParallelAnimation {
-                            NumberAnimation {
-                                target: gloss; property: "x"
-                                from: -gloss.span
-                                to: surface.width + gloss.span
-                                duration: Motion.isleGlossMs
-                                easing.type: Easing.Bezier
-                                easing.bezierCurve: Motion.isleContent
-                            }
-                            SequentialAnimation {
-                                NumberAnimation {
-                                    target: gloss; property: "opacity"
-                                    to: 1
-                                    duration: Motion.isleGlossMs * 0.25
-                                }
-                                NumberAnimation {
-                                    target: gloss; property: "opacity"
-                                    to: 0
-                                    duration: Motion.isleGlossMs * 0.75
-                                }
-                            }
-                        }
-                    }
-
-                    Connections {
-                        target: win
-                        function onWideChanged() {
-                            if (win.wide && IslandConfig.s("sheen"))
-                                shine.restart();
-                        }
-                    }
-                }
 
                 Item {
                     id: tide
@@ -2030,58 +2278,6 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    id: blot
-
-                    property real size: 0
-
-                    x: surface.width / 2
-                       - Math.min(pill.eventW,
-                                  Math.max(0, surface.width - 24 - pill.sideRoom * 2)) / 2
-                       + pill.markW / 2 - blot.size / 2
-                    y: surface.height / 2 - blot.size / 2
-                    width: blot.size
-                    height: blot.size
-                    radius: blot.size / 2
-                    color: win.tint
-                    opacity: 0
-                    visible: opacity > 0.005
-
-                    ParallelAnimation {
-                        id: blotRun
-                        NumberAnimation {
-                            target: blot; property: "size"
-                            from: 0
-                            to: Math.hypot(surface.width, surface.height) * 2.2
-                            duration: 720
-                            easing.type: Easing.OutCubic
-                        }
-                        SequentialAnimation {
-                            NumberAnimation {
-                                target: blot; property: "opacity"
-                                to: 0.22; duration: 90
-                            }
-                            NumberAnimation {
-                                target: blot; property: "opacity"
-                                to: 0; duration: 630
-                                easing.type: Easing.InQuad
-                            }
-                        }
-                    }
-
-                    Connections {
-                        target: win.hub
-                        function onFlashKindChanged() {
-                            if (win.hub.flashKind !== "" && IslandConfig.s("blot") && win.mine)
-                                blotRun.restart();
-                        }
-                        function onWallDone(tone) {
-                            if (win.mine)
-                                blotRun.restart();
-                        }
-                    }
-                }
-
-                Rectangle {
                     id: shutter
                     anchors.fill: parent
                     color: "white"
@@ -2153,11 +2349,17 @@ PanelWindow {
                     visible: opacity > 0.003
                 }
 
+                Item {
+                    id: surfaceBody
+                    anchors.fill: parent
+                }
+
                 IslandPill {
                     id: pill
+                    parent: win.dripping ? crownBody : surfaceBody
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -(surface.height - surface.preH) / 2
-                    width: Math.max(0, surface.width - 26)
+                    anchors.verticalCenterOffset: win.dripping ? 0 : -(surface.height - surface.preH) / 2
+                    width: Math.max(0, (win.dripping ? crown.width : surface.width) - 26)
                     height: stage.pillH
                     maxWidth: pillWidth.target
                     notifApp: win.hub.notifApp
@@ -2166,13 +2368,14 @@ PanelWindow {
                         ? "file://" + win.hub.shotPath : win.hub.clipImage
                     deskDir: win.hub.deskDir
 
-                    tint: win.tint
+                    tint: !win.dripMask ? win.tint
+                        : win.hub.miniMedia ? win.mediaTint : Colors.accent
                     mediaTint: win.mediaTint
                     beat: win.beat
                     readonly property bool gta: win.hub.flashKind === "" && win.hub.kind === "gta"
                     readonly property bool talk: win.hub.flashKind === "" && win.hub.kind === "call"
                     readonly property bool dl: win.hub.flashKind === "" && win.hub.kind === "dl"
-                    flashKind: gta ? "gta" : talk ? "call" : dl ? "dl" : win.hub.flashKind
+                    flashKind: gta ? "gta" : talk ? "call" : dl ? "dl" : win.dripMask ? "" : win.hub.flashKind
                     flashGlyph: gta ? "󰔛" : talk ? "󰏲" : dl ? "󰇚" : win.hub.flashGlyph
                     flashText: gta ? win.hub.gtaShort
                              : dl ? IslandBus.dlText
@@ -2188,16 +2391,17 @@ PanelWindow {
                         const k = Math.max(0, Math.min(1, (0.32 - morph.value) / 0.28));
                         return k * k * (3 - 2 * k);
                     }
-                    opacity: win.bigMotion && !win.seeking ? pill.bigFade
-                           : win.wide || win.seeking ? 0 : 1
-                    scale: win.wide || win.seeking ? 0.92 : 1
+                    opacity: win.dripping ? stage.dripK
+                           : win.bigMotion && !win.seeking ? pill.bigFade
+                           : win.pillHidden ? 0 : 1
+                    scale: win.pillHidden ? 0.92 : 1
                     visible: opacity > 0.01
 
                     transform: Translate {
-                        y: win.wide || win.seeking ? -7 : 0
+                        y: win.pillHidden ? -7 : 0
                         Behavior on y {
                             NumberAnimation {
-                                duration: win.wide || win.seeking ? Motion.isleHideMs
+                                duration: win.pillHidden ? Motion.isleHideMs
                                                    : Motion.isleRevealMs
                                 easing.type: Easing.Bezier
                                 easing.bezierCurve: Motion.isleContent
@@ -2206,13 +2410,13 @@ PanelWindow {
                     }
 
                     Behavior on opacity {
-                        enabled: !win.bigMotion
+                        enabled: !win.bigMotion && !win.dripping
                         SequentialAnimation {
                             PauseAnimation {
-                                duration: win.wide || win.seeking ? 0 : Motion.isleHideMs + 30
+                                duration: win.pillHidden ? 0 : Motion.isleHideMs + 30
                             }
                             NumberAnimation {
-                                duration: win.wide || win.seeking ? Motion.isleHideMs
+                                duration: win.pillHidden ? Motion.isleHideMs
                                                    : Motion.isleRevealMs
                                 easing.type: Easing.Bezier
                                 easing.bezierCurve: Motion.isleContent
@@ -2222,10 +2426,10 @@ PanelWindow {
                     Behavior on scale {
                         SequentialAnimation {
                             PauseAnimation {
-                                duration: win.wide || win.seeking ? 0 : Motion.isleHideMs + 30
+                                duration: win.pillHidden ? 0 : Motion.isleHideMs + 30
                             }
                             NumberAnimation {
-                                duration: win.wide || win.seeking ? Motion.isleHideMs
+                                duration: win.pillHidden ? Motion.isleHideMs
                                                    : Motion.isleRevealMs
                                 easing.type: Easing.Bezier
                                 easing.bezierCurve: Motion.isleContent
@@ -2249,7 +2453,9 @@ PanelWindow {
                 }
 
                 IslandFind {
+                    id: finder
                     anchors.fill: parent
+                    onSplash: sea.drop(finder.lamp.x, finder.lamp.y, 120, 16)
                     active: win.seeking
                     grow: findGrow.value * Math.min(1, seek.value * 1.4)
                 }
@@ -2265,6 +2471,8 @@ PanelWindow {
                     wide: win.opened
                     big: win.big
                     opacity: {
+                        if (win.dripping)
+                            return Motion.mix(1, win.smooth((win.dripU - 0.74) / 0.24), stage.dripK);
                         if (!win.bigMotion)
                             return 1;
                         const k = Math.max(0, Math.min(1, (morph.value - 0.3) / 0.55));
@@ -2647,10 +2855,42 @@ PanelWindow {
         }
 
         Item {
+            id: crown
+            property bool isBlob: true
+
+            visible: win.dripping
+            width: Math.round(Motion.mix(Motion.mix(stage.pillH, surface.restW, birth.value),
+                                         Motion.isleDozeSize, surface.dot))
+            height: Math.round(Motion.mix(stage.pillH, Motion.isleDozeSize, surface.dot))
+            x: stage.head + Math.round(stage.sideOf(crown.width))
+            y: win.atTop ? 0 : stage.height - crown.height
+
+            Item {
+                id: crownBody
+                anchors.fill: parent
+                clip: true
+            }
+        }
+
+        Item {
+            id: crownZone
+            visible: win.dripping
+            x: crown.x - stage.head
+            y: win.atTop ? 0 : crown.y - stage.gapPx
+            width: stage.head + crown.width + stage.tail
+            height: crown.height + stage.gapPx
+
+            HoverHandler {
+                id: crownSkin
+                onHoveredChanged: win.pointerIn = skin.hovered || crownSkin.hovered
+            }
+        }
+
+        Item {
             id: trail
             anchors.fill: parent
             z: -1
-            visible: IslandConfig.s("trail") && !win.bigMotion && trail.speed > 0.02
+            visible: IslandConfig.s("trail") && !win.bigMotion && !win.dripping && trail.speed > 0.02
 
             readonly property real speed: Math.min(1,
                 Math.abs(morph.closing ? 0 : morph.velocity) / 3
@@ -2823,6 +3063,7 @@ PanelWindow {
                     else if (dot.armed && dotLife.value > 0.86
                              && IslandConfig.s("goo")) {
                         dot.armed = false;
+                        sea.drop(sea.spanX, sea.spanY / 2, 110, 12);
                         dotWob.restart();
                     }
                 }
@@ -2830,9 +3071,9 @@ PanelWindow {
 
             width: stage.dotSize
             height: stage.dotSize
-            x: stage.head + surface.width - stage.dotSize
+            x: stage.head + (win.dripping ? stage.sideOf(crown.width) + crown.width : surface.width) - stage.dotSize
                + stage.detach * (stage.gapPx + stage.dotSize)
-            anchors.verticalCenter: surface.verticalCenter
+            anchors.verticalCenter: win.dripping ? crown.verticalCenter : surface.verticalCenter
 
             readonly property real swallow: 1 - stage.swallowed
 
@@ -2842,7 +3083,7 @@ PanelWindow {
 
             Rectangle {
                 anchors.fill: parent
-                visible: !IslandConfig.s("goo") || goo.count <= 0
+                visible: goo.count <= 0
                 radius: height / 2
                 antialiasing: true
                 color: Colors.alpha(win.fillC, win.fillA)
@@ -2894,6 +3135,7 @@ PanelWindow {
                     else if (task.armed && slotLife.value > 0.86
                              && IslandConfig.s("goo")) {
                         task.armed = false;
+                        sea.drop(0, sea.spanY / 2, 110, 12);
                         taskWob.restart();
                     }
                 }
@@ -2901,8 +3143,8 @@ PanelWindow {
 
             width: stage.dotSize
             height: stage.dotSize
-            x: stage.head - stage.headDetach * (stage.gapPx + stage.dotSize)
-            anchors.verticalCenter: surface.verticalCenter
+            x: stage.head + (win.dripping ? stage.sideOf(crown.width) : 0) - stage.headDetach * (stage.gapPx + stage.dotSize)
+            anchors.verticalCenter: win.dripping ? crown.verticalCenter : surface.verticalCenter
 
             readonly property real swallow: 1 - stage.swallowed
 
@@ -2936,7 +3178,7 @@ PanelWindow {
 
             Rectangle {
                 anchors.fill: parent
-                visible: !IslandConfig.s("goo") || goo.count <= 0
+                visible: goo.count <= 0
                 radius: height / 2
                 antialiasing: true
                 color: Colors.alpha(win.fillC, win.fillA)
@@ -3020,8 +3262,8 @@ PanelWindow {
 
             width: 7
             height: 7
-            x: stage.width + 7
-            anchors.verticalCenter: surface.verticalCenter
+            x: (win.dripping ? crownZone.x + crownZone.width : stage.width) + 7
+            anchors.verticalCenter: win.dripping ? crown.verticalCenter : surface.verticalCenter
             scale: privacy.on ? 1 : 0
             visible: scale > 0.01
             Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }

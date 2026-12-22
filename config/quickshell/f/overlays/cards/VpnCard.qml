@@ -52,7 +52,7 @@ Item {
         }
     }
 
-    Rectangle {
+    Plate {
         id: country
         anchors.right: parent.right
         anchors.rightMargin: 4

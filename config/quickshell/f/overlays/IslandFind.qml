@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import "root:/design"
 import "root:/reusables"
+import "root:/reusables/appfind.js" as AppFind
 import "root:/services"
 
 Item {
@@ -42,6 +43,16 @@ Item {
         duration: 9000
     }
 
+    signal splash()
+    readonly property real lampK: find.ease
+    readonly property vector4d lamp: Qt.vector4d(
+        lead.x + find.iconS / 2, find.height / 2 + Math.sin(find.t * 2) * 1.5,
+        (pane.faceKind === "music" ? 24 : bead.rest * bead.live) * find.ease,
+        1 + 0.35 * find.kick + (pane.faceKind === "music" ? 0.5 * find.bass : 0))
+    readonly property vector4d bump: Qt.vector4d(
+        pill.x + pill.width / 2, pill.y + pill.height / 2 + face.lift,
+        pill.visible ? pill.width / 2 * face.opacity : 0, pill.height / 2)
+
     property real kick: 0
     property real iconIn: 1
     SequentialAnimation {
@@ -75,83 +86,6 @@ Item {
         id: aura
         anchors.fill: parent
         opacity: find.ease
-
-        RectangularShadow {
-            x: find.iconX + find.iconS / 2 - 110 + Math.sin(find.t) * 18
-            y: find.height / 2 - 70 + Math.cos(find.t * 2) * 8
-            width: 220
-            height: 140
-            radius: 70
-            blur: 80
-            color: Colors.alpha(find.glow, 0.46 + 0.22 * find.kick)
-        }
-        RectangularShadow {
-            x: find.width * (0.60 + 0.12 * Math.cos(find.t)) - 90
-            y: find.height * (0.55 + 0.2 * Math.sin(find.t * 2 + 1)) - 75
-            width: 260
-            height: 150
-            radius: 75
-            blur: 90
-            color: Colors.alpha(Qt.lighter(find.glow, 1.3), 0.14)
-        }
-
-        IconImage {
-            visible: pane.faceKind === "app" && pane.face !== null
-            width: 280
-            height: 280
-            implicitSize: 280
-            x: find.iconX + find.iconS / 2 + Math.sin(find.t) * 22 - width / 2
-            y: find.height / 2 + Math.cos(find.t * 2) * 10 - height / 2
-            rotation: find.t * 180 / Math.PI
-            opacity: 0.38 + 0.2 * find.kick
-            source: pane.face ? find.iconOf(pane.face) : ""
-            asynchronous: true
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 1.0
-                blurMax: 64
-                saturation: 0.25
-            }
-        }
-
-        ClippingRectangle {
-            visible: pane.faceKind === "music" && find.arts.length > 0
-            width: 230
-            height: 230
-            radius: 70
-            x: find.iconX + find.iconS / 2 + Math.sin(find.t) * 22 - width / 2
-            y: find.height / 2 + Math.cos(find.t * 2) * 10 - height / 2
-            rotation: find.t * 180 / Math.PI
-            scale: 1 + 0.08 * find.bass
-            opacity: 0.4 + 0.2 * find.kick + 0.15 * find.bass
-            color: "transparent"
-            layer.enabled: visible
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 1.0
-                blurMax: 64
-                saturation: 0.3
-            }
-
-            Image {
-                anchors.fill: parent
-                source: find.arts[0] || ""
-                sourceSize.width: 64
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
-                GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.30) }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.50) }
-            }
-        }
 
         Row {
             id: spectrum
@@ -188,33 +122,6 @@ Item {
         id: pane
         anchors.fill: parent
 
-        Rectangle {
-            id: gloss
-            width: 160
-            height: pane.height * 2.6
-            y: -pane.height * 0.8
-            rotation: 18
-            opacity: 0
-            visible: opacity > 0.01
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.07) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-            SequentialAnimation {
-                id: glossRun
-                ParallelAnimation {
-                    NumberAnimation { target: gloss; property: "x"; from: -220; to: pane.width + 60; duration: 1200; easing.type: Easing.InOutCubic }
-                    SequentialAnimation {
-                        NumberAnimation { target: gloss; property: "opacity"; to: 1; duration: 300 }
-                        PauseAnimation { duration: 450 }
-                        NumberAnimation { target: gloss; property: "opacity"; to: 0; duration: 420 }
-                    }
-                }
-            }
-        }
-
         property var face: null
         property string faceKind: ""
         property int lastSel: 0
@@ -237,7 +144,7 @@ Item {
                 pane.face = find.best;
                 pane.faceKind = find.kind;
                 faceIn.restart();
-                glossRun.restart();
+                find.splash();
                 return;
             }
             swap.restart();
@@ -255,7 +162,7 @@ Item {
                     pane.face = find.best;
                     pane.faceKind = find.kind;
                     if (find.kind === "app" || find.kind === "conv" || find.kind === "music")
-                        glossRun.restart();
+                        find.splash();
                 }
             }
             ScriptAction { script: faceIn.restart() }
@@ -267,6 +174,34 @@ Item {
             NumberAnimation { target: face; property: "lift"; from: 11 * pane.dir; to: 0; duration: 720; easing.type: Easing.OutCubic }
             NumberAnimation { target: face; property: "haze"; to: 0; duration: 640; easing.type: Easing.OutCubic }
             NumberAnimation { target: find; property: "iconIn"; from: 0.82; to: 1; duration: 820; easing.type: Easing.OutCubic }
+        }
+
+        LeadDrop {
+            id: bead
+            width: 104
+            height: parent.height
+            x: Motion.mix(4, find.iconX, find.ease) + find.iconS / 2 - width / 2
+            scale: (0.34 + 0.66 * find.ease) * (1 + 0.04 * find.kick)
+            opacity: find.ease
+            cy: height / 2 + Math.sin(find.t * 2) * 1.5
+            shown: find.kind !== "" && find.kind !== "music" && !IslandBus.dropAway
+            visible: opacity > 0.01 && !IslandBus.dropAway
+            icon: find.kind === "app" && find.best ? find.iconOf(find.best) : ""
+            dir: pane.dir
+            tint: find.glow
+            key: find.kind === "music" || find.kind === "" ? "" : pane.wantKey
+        }
+
+        Connections {
+            target: IslandBus
+            enabled: find.active || find.visible
+            function onDropOff(info) {
+                if (!find.visible || find.ease < 0.5 || bead.live < 0.5)
+                    return;
+                const p = bead.mapToItem(find, bead.cx, bead.cy);
+                IslandBus.dropAway = true;
+                IslandBus.dropFly(Object.assign({}, info, { x: IslandBus.isleX + p.x, y: IslandBus.isleY + p.y, r: bead.rest * bead.scale }));
+            }
         }
 
         Item {
@@ -295,6 +230,7 @@ Item {
                 opacity: find.ease
 
                 RectangularShadow {
+                    visible: pane.faceKind === "music"
                     anchors.centerIn: parent
                     width: 44
                     height: 44
@@ -396,25 +332,11 @@ Item {
                     }
                 }
 
-                IconImage {
-                    visible: pane.faceKind === "app" && pane.face !== null
-                    anchors.centerIn: parent
-                    anchors.verticalCenterOffset: Math.sin(find.t * 2) * 2
-                    implicitSize: find.iconS
-                    scale: 1 + 0.018 * Math.sin(find.t * 3) + 0.05 * find.kick
-                    source: pane.face ? find.iconOf(pane.face) : ""
-                    asynchronous: true
-                }
-
-                Rectangle {
+                Item {
                     visible: pane.faceKind !== "app" && pane.faceKind !== "music"
                     anchors.centerIn: parent
                     width: 48
                     height: 48
-                    radius: 24
-                    color: Colors.alpha(find.glow, 0.16)
-                    border.width: 1
-                    border.color: Colors.alpha(Qt.lighter(find.glow, 1.4), 0.35)
 
                     Text {
                         anchors.centerIn: parent
@@ -484,7 +406,7 @@ Item {
                             clip: true
 
                             readonly property int litFrom: find.matchAt
-                            readonly property int litTo: find.matchAt >= 0 ? find.matchAt + find.query.length : -1
+                            readonly property int litTo: find.matchAt >= 0 ? find.matchAt + find.matchLen : -1
 
                             readonly property real caretX: {
                                 letterRow.width;
@@ -626,9 +548,7 @@ Item {
                 height: 26
                 width: pillRow.implicitWidth + 24
                 radius: 13
-                color: Colors.alpha(find.glow, 0.18)
-                border.width: 1
-                border.color: Colors.alpha(find.glow, 0.34)
+                color: "transparent"
                 opacity: find.ease
                 scale: 0.86 + 0.14 * find.ease
 
@@ -810,7 +730,16 @@ Item {
     readonly property string appName: find.e ? (find.e.name || "")
         : find.mk === "track" ? find.feat.title
         : find.mk === "list" ? (find.mt.title || find.mt.name || "") : ""
-    readonly property int matchAt: find.query === "" ? -1 : find.appName.toLowerCase().indexOf(find.query.toLowerCase())
+    readonly property var hit: {
+        if (find.query === "")
+            return null;
+        if (pane.faceKind === "app")
+            return AppFind.mark(find.query, find.appName);
+        const i = find.appName.toLowerCase().indexOf(find.query.toLowerCase());
+        return i < 0 ? null : [i, find.query.length];
+    }
+    readonly property int matchAt: find.hit ? find.hit[0] : -1
+    readonly property int matchLen: find.hit ? find.hit[1] : 0
 
     readonly property bool caretInTitle: find.lettered ? find.matchAt >= 0
                                          : pane.faceKind === "note" || pane.faceKind === "run"
@@ -818,7 +747,7 @@ Item {
 
     readonly property string caretPrefix: {
         if (find.lettered)
-            return find.matchAt >= 0 ? find.appName.slice(0, find.matchAt + find.query.length) : "";
+            return find.matchAt >= 0 ? find.appName.slice(0, find.matchAt + find.matchLen) : "";
         return find.plainTitle;
     }
 
@@ -851,7 +780,7 @@ Item {
 
     readonly property string titleText: {
         if (pane.faceKind === "app")
-            return find.marked(find.appName);
+            return find.esc(find.appName);
         if (pane.faceKind === "note" && find.f && find.f.noteText === "")
             return "<font color=\"#66ffffff\">" + find.esc(I18n.t("notes.hint")) + "</font>";
         return find.esc(find.plainTitle);
@@ -930,16 +859,5 @@ Item {
         if (i.startsWith("/"))
             return "file://" + i;
         return Quickshell.iconPath(i, "application-x-executable");
-    }
-
-    function marked(name) {
-        const q = find.query.toLowerCase();
-        const i = q === "" ? -1 : name.toLowerCase().indexOf(q);
-        if (i < 0)
-            return find.esc(name);
-        const dim = "<font color=\"#73ffffff\">";
-        return dim + find.esc(name.slice(0, i)) + "</font>"
-            + find.esc(name.slice(i, i + q.length))
-            + dim + find.esc(name.slice(i + q.length)) + "</font>";
     }
 }

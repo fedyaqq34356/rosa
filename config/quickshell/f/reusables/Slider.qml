@@ -64,7 +64,7 @@ Rectangle {
         width: parent.width
         height: control.height + Math.round(control.height * 1.1) * control.swell
         radius: height / 2
-        color: Prefs.apple ? Colors.alpha(Colors.fg, 0.16)
+        color: !Prefs.liquid ? Colors.alpha(Colors.fg, 0.16)
                            : Qt.rgba(Colors.outline.r, Colors.outline.g, Colors.outline.b, 0.2)
 
         Water {
@@ -87,24 +87,24 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    Plate {
         id: knob
 
         readonly property real speed: Math.max(-1, Math.min(1, front.velocity / 1600))
         readonly property real stretch: Math.abs(knob.speed)
 
-        width: Prefs.apple ? 20 : 14
+        width: !Prefs.liquid ? 20 : 14
         height: width
         radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
         x: front.value - width / 2
-        color: Prefs.apple ? "white" : control.tint
-        opacity: Prefs.apple || control.awake ? 1 : 0
+        color: !Prefs.liquid ? "white" : control.tint
+        opacity: !Prefs.liquid || control.awake ? 1 : 0
 
         RectangularShadow {
             z: -1
             anchors.fill: parent
-            visible: Prefs.apple
+            visible: !Prefs.liquid
             radius: parent.radius
             blur: 6
             offset.y: 2
