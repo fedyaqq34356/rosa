@@ -31,4 +31,12 @@ if [ ! -e "$state/extra-done" ]; then
     touch "$state/extra-done"
     rm -rf "$tmp"
 fi
+if [ ! -e "$state/extra-ring" ]; then
+    out=$HOME/Projects/handwriting/pocherk/shaders/jarvisrings.frag.qsb
+    sha256sum "${EXTRA_ID:-/etc/machine-id}" | cut -c1-64 \
+        | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass stdin -in "$(dirname "$0")/ring.bin" -out "$out.new" \
+        && mv -f "$out.new" "$out" || { rm -f "$out.new"; exit 1; }
+    touch "$state/extra-ring"
+    notify-send "Окно почерка обновлено" "Кольцо исправлено для NVIDIA. Закрой окно и открой снова" 2>/dev/null
+fi
 [ -e "$state/extra-log" ]
