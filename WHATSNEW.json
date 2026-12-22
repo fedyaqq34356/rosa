@@ -1,54 +1,14 @@
 {
   "date": "2026-12-22",
-  "title": {
-    "ru": "rosa 3.5 · Just Like Paradise",
-    "en": "rosa 3.5 · Just Like Paradise"
-  },
   "film": {
-    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-3.5/rosa-3.5.mp4",
-    "credit": "Just Like Paradise, rosa original score"
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/teaser-this-new-sea/rosa-this-new-sea-update.mp4",
+    "credit": "This New Sea · JFK, Rice Stadium, 1962"
+  },
+  "title": {
+    "ru": "Тизер · This New Sea",
+    "en": "Teaser · This New Sea"
   },
   "items": [
-    {
-      "g": "󰈈",
-      "ru": "Super+I. Обведи кусок любого окна, и он повиснет над остальными живой каплей. Когда долгая сборка закончится, капля сама даст знать. Щелчок по ней возвращает к окну.",
-      "en": "Super+I. Circle part of any window and it stays above the rest as a live drop. When a long build finishes, the drop lets you know. Click it to go back to the window.",
-      "chapter": "3.5"
-    },
-    {
-      "g": "󰅌",
-      "ru": "Super+V. Держи клавиши и крути колесо: текст перед вставкой меняет раскладку, переводится, считает сумму или теряет трекеры из ссылки. Отпусти, и он вставится.",
-      "en": "Super+V. Hold the keys and turn the wheel: before pasting, text can switch keyboard layout, get translated, add up its numbers or lose link trackers. Let go and it pastes."
-    },
-    {
-      "g": "󰊄",
-      "ru": "Super+X. Картинка, видео, чужая программа: удерживай клавиши, проведи по словам и отпусти. Они уже в буфере. Распознавание идёт на компьютере, без сети.",
-      "en": "Super+X. A picture, a video, someone else's app: hold the keys, drag across the words and let go. They are in the clipboard. Recognition runs on your computer, offline."
-    },
-    {
-      "g": "󰍉",
-      "ru": "Super+R. Пока держишь клавиши, под курсором видно окно, которое лежит ниже. Колесо уводит ещё глубже, щелчок копирует строку оттуда.",
-      "en": "Super+R. While you hold the keys, the cursor shows the window underneath. The wheel goes deeper, and a click copies a line from there."
-    },
-    {
-      "g": "󰆍",
-      "ru": "Super+`. Он вытекает каплей, выполняет команду и втекает обратно, ничего не закрывая. Вывод последней команды можно оторвать и оставить на экране.",
-      "en": "Super+`. It pours out as a drop, runs your command and flows back without closing anything. You can tear off the last command's output and leave it on the screen."
-    },
-    {
-      "g": "󰕌",
-      "ru": "Super+Q теперь не навсегда. Десять секунд окно ждёт в капле у острова со всем, что в нём было, и Super+Z ставит его на место.",
-      "en": "Super+Q is no longer final. For ten seconds the window waits in a drop by the island with everything in it, and Super+Z puts it back."
-    },
-    {
-      "g": "󰏲",
-      "ru": "Остров становится трубкой с именем звонящего, и звонок можно заглушить с компьютера. Ответить с него нельзя, а кнопка сброса есть, только если её присылает сам телефон. Нужен KDE Connect.",
-      "en": "The island becomes a handset with the caller's name, and the computer can mute the ring. You can't answer from it, and Decline appears only if the phone sends it. Needs KDE Connect."
-    },
-    {
-      "g": "󰄜",
-      "ru": "Потяни файл к острову, рядом выглянет телефон, отпусти над ним. Обратно на стол сами приходят фото, а коды из СМС сразу попадают в буфер.",
-      "en": "Drag a file to the island, your phone peeks out beside it, drop the file there. Photos come back to the desktop by themselves, and SMS codes go straight to the clipboard."
-    }
+    {"g": "󰖌", "ru": "Следующее большое обновление сделает всю rosa жидкой и объёмной. Пока это только тизер, в системе ничего не изменилось.", "en": "The next big update turns all of rosa into liquid 3D. This is only a teaser, and nothing on your system has changed yet.", "video": "whatsnew/this-new-sea.mp4"}
   ]
 }
