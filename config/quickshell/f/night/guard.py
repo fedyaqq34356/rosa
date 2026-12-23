@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """night/guard.py : звук и проверка момента для ночного показа.
 
-  check [off]      печатает "ok" или причину, почему сейчас нельзя
-  hold PID         на колонках 100 %, в наушниках 80 %, всё чужое уходит в пустой выход;
+  check [off|desk] печатает "ok" или причину, почему сейчас нельзя
+  hold PID         на колонках 100 %, в наушниках 80 % (или NIGHT_SOFT), всё чужое уходит в пустой выход;
                    живёт, пока открыт stdin, потом возвращает всё как было
   restore          вернуть звук, если прошлый показ оборвался
 """
@@ -12,7 +12,15 @@ RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 KEPT = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "rosa")
 STATE = os.path.join(KEPT, "night-audio.json")
 VOID = "rosa_night_void"
-LOUD, SOFT = 100, 80
+LOUD = 100
+try:
+    SOFT = max(10, min(80, int(os.environ.get("NIGHT_SOFT") or 80)))
+except ValueError:
+    SOFT = 45
+BUSY = re.compile(r"^(qs-(launcher|overview|power|gtavi-power|settings|islandsettings|store|guide|keys|audio|aula|barbuilder|battery"
+                  r"|calendar|clipboard|displays|eq|explorer|files|ink|media|net|notifcenter|notifdeck|print|procs|speed|sysrings"
+                  r"|timer|wallpapers|office|polkit|recall|trash|draw|paint|pong|snake|sand|dropterm|call|brain|chapter|film"
+                  r"|greeting|fresh|lens|gtavi|bye|night)|rosa-updater|rofi|wofi|launcher|fuzzel|walker|wlogout)$")
 IGNORE = re.compile(r"cava|quickshell|peak|easyeffects|pavucontrol|pwvucontrol|^capture\.|_aec_|echo.?cancel", re.I)
 FILTER = re.compile(r"shell_eq|echo.?cancel|_aec_|filter-chain|easyeffects", re.I)
 CALL = re.compile(r"\bmeet\b|\bzoom\b|\bteams\b|webex|jitsi|whereby|skype|huddle|\b(voice|video) call\b|звонок|созвон|дзвінок", re.I)
@@ -62,6 +70,24 @@ def ears(s):
     if EARS.search(kind):
         return True
     return not re.search(r"speaker|line|hdmi|displayport|\btv\b|internal|soundbar", kind, re.I)
+
+def desk():
+    """На столе в фокусе ни окна, ни открытой панели. Спрятанный special-стол не считается."""
+    try:
+        m = next(x for x in json.loads(run("hyprctl", "monitors", "-j").stdout) if x["focused"])
+        if (m.get("specialWorkspace") or {}).get("name"):
+            return "открыт special-стол"
+        for c in json.loads(run("hyprctl", "clients", "-j").stdout):
+            if c.get("mapped", True) and (c["workspace"]["id"] == m["activeWorkspace"]["id"] or c.get("pinned") and c.get("monitor") == m["id"]):
+                return "на столе окно"
+        for v in json.loads(run("hyprctl", "layers", "-j").stdout).values():
+            for n in ("2", "3"):
+                for x in v["levels"].get(n, []):
+                    if BUSY.search(x["namespace"]):
+                        return "открыта панель " + x["namespace"]
+    except (ValueError, KeyError, StopIteration):
+        return "стол не виден"
+    return "ok"
 
 def check(off=False):
     for t in listed("source-outputs"):
@@ -209,7 +235,7 @@ def hold(pid):
 
         sub = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, env=ENV)
         sweep()
-        print("ready", st["hw"], SOFT if mode else LOUD, flush=True)
+        print("ready", st["hw"], SOFT if mode else LOUD, "ears" if mode else "open", flush=True)
         while True:
             r, _, _ = select.select([sys.stdin, sub.stdout], [], [], 1.0)
             if sys.stdin in r and not os.read(0, 256):
@@ -233,7 +259,8 @@ def hold(pid):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "check":
-        print(check("off" in sys.argv[2:]))
+        said = desk() if "desk" in sys.argv[2:] else "ok"
+        print(said if said != "ok" else check("off" in sys.argv[2:]))
     elif cmd == "restore":
         lock = alone()
         if lock:

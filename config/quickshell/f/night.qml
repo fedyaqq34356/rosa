@@ -21,6 +21,7 @@ ShellRoot {
     property real t: root.from
     property bool ready: root.test
     property string sink: ""
+    property bool ears: Quickshell.env("NIGHT_EARS") === "1"
     property bool rolling: false
     property bool leaving: false
     property real veil: 1
@@ -129,6 +130,7 @@ ShellRoot {
                 const p = line.split(" ");
                 if (p[0] === "ready") {
                     root.sink = p[1];
+                    root.ears = p[3] === "ears";
                     root.ready = true;
                 }
             }
@@ -315,7 +317,15 @@ ShellRoot {
                             source: "file://" + root.video
                             videoOutput: out
                             audioOutput: AudioOutput { device: root.device; volume: root.ending ? 0 : root.veil; muted: root.test }
+                            function tune() {
+                                const n = root.ears ? 1 : 0;
+                                if (audioTracks.length > 1 && activeAudioTrack !== n)
+                                    activeAudioTrack = n;
+                            }
+                            onTracksChanged: tune()
                             onMediaStatusChanged: {
+                                if (mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia)
+                                    tune();
                                 if (mediaStatus === MediaPlayer.EndOfMedia)
                                     root.wake();
                                 else if (mediaStatus === MediaPlayer.InvalidMedia)
@@ -323,11 +333,12 @@ ShellRoot {
                             }
                             onErrorOccurred: root.leave()
                             onPositionChanged: root.reel = position
-                            Component.onCompleted: if (root.rolling) play()
+                            Component.onCompleted: if (root.rolling) { tune(); play(); }
                         }
                         Connections {
                             target: root
-                            function onRollingChanged() { if (root.rolling) player.play(); }
+                            function onEarsChanged() { player.tune(); }
+                            function onRollingChanged() { if (root.rolling) { player.tune(); player.play(); } }
                         }
                     }
                 }

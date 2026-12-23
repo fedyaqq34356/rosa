@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import "root:/services"
+import "root:/night/plan.js" as Plan
 
 Singleton {
     id: root
@@ -13,12 +14,6 @@ Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property string reels: root.home + "/.local/share/rosa/night"
     readonly property string marks: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/rosa-night"
-    readonly property var plan: [
-        { id: "fall",  from: "2026-12-22", when: "power",  mode: "torch" },
-        { id: "chair", from: "2026-12-24", when: "back",   mode: "plain" },
-        { id: "blind", from: "2026-12-26", when: "late",   mode: "plain" }
-    ]
-
     property var have: []
     property var seen: ({})
     property bool stopped: true
@@ -26,21 +21,10 @@ Singleton {
     property bool busy: false
     property real now: Date.now()
 
-    function day(ms) { return Qt.formatDate(new Date(ms), "yyyy-MM-dd"); }
-    readonly property var next: root.pick(false)
-    readonly property var hooked: root.pick(true)
-    function pick(power) {
-        if (!root.loaded || root.stopped)
-            return null;
-        const today = root.day(root.now);
-        for (const k in root.seen)
-            if (root.day(root.seen[k]) === today)
-                return null;
-        for (const e of root.plan)
-            if ((e.when === "power") === power && root.have.indexOf(e.id) !== -1 && !root.seen[e.id] && today >= e.from)
-                return e;
-        return null;
-    }
+    readonly property var facts: ({ loaded: root.loaded, stopped: root.stopped, seen: root.seen, have: root.have, now: root.now })
+    readonly property var hooked: Plan.pick("power", root.facts)
+    readonly property var back: Plan.pick("back", root.facts)
+    readonly property var late: Plan.pick("late", root.facts)
 
     readonly property bool full: {
         const mon = Focus.screen ? Hyprland.monitorFor(Focus.screen) : null;
@@ -81,8 +65,8 @@ Singleton {
                 root.seen = seen;
                 root.stopped = stop;
                 root.loaded = true;
-                if (first && up < 600 && alive > 0 && Date.now() - alive > 600000)
-                    root.came(alive);
+                if (first && Plan.booted(up, alive, Date.now()))
+                    root.came();
             }
         }
     }
@@ -107,84 +91,112 @@ Singleton {
         onTriggered: if (!root.busy && !state.running) { root.fresh = false; root.load(); }
     }
 
+    property real backAt: 0
     property real backUntil: 0
-    function daylight(a, b) {
-        if (b - a > 86400000)
-            return true;
-        for (let t = a; t <= b; t += 300000) {
-            const d = new Date(t), h = d.getHours() + d.getMinutes() / 60;
-            if (h >= 9 && h <= 15.5)
-                return true;
-        }
-        return false;
-    }
-    function came(since) {
-        if (root.daylight(since, Date.now()))
-            root.backUntil = Date.now() + 300000;
+    function came() {
+        root.now = Date.now();
+        root.backAt = root.now;
+        root.backUntil = root.now + Plan.STAY;
     }
     property real goneAt: 0
+    function returned(since) {
+        root.now = Date.now();
+        if (Plan.returned(root.back, since, root.now))
+            root.came();
+    }
     IdleMonitor {
-        enabled: root.next !== null && root.next.when === "back"
+        enabled: root.back !== null
         timeout: 600
         respectInhibitors: false
         onIsIdleChanged: {
             if (isIdle)
-                root.goneAt = Date.now() - 600000;
+                root.goneAt = Date.now() - Plan.AWAY;
             else if (root.goneAt > 0) {
-                root.came(root.goneAt);
+                root.returned(root.goneAt);
                 root.goneAt = 0;
             }
         }
     }
-
-    property int present: 0
-    readonly property int need: 200
-    IdleMonitor {
-        enabled: root.next !== null
-        timeout: 45
-        respectInhibitors: false
-        onIsIdleChanged: if (isIdle) root.present = 0
-    }
-    IdleMonitor {
-        id: breath
-        enabled: root.next !== null
-        timeout: 3
-        respectInhibitors: false
-    }
-
+    property real tickAt: 0
     Timer {
         interval: 60000
         repeat: true
         running: root.loaded && !root.stopped && root.have.length > 0
         triggeredOnStart: true
-        onTriggered: { root.now = Date.now(); if (!state.running) alive.running = true; }
+        onTriggered: {
+            const was = root.tickAt;
+            root.now = root.tickAt = Date.now();
+            if (was > 0 && root.now - was >= Plan.AWAY)
+                root.returned(was);
+            if (!state.running)
+                alive.running = true;
+        }
     }
 
-    property bool due: false
+    readonly property bool bare: {
+        const mon = Hyprland.focusedMonitor, ws = mon ? mon.activeWorkspace : null;
+        return ws ? ws.id > 0 && ws.toplevels.values.length === 0 : false;
+    }
+    property real bareAt: 0
+    onBareChanged: root.bareAt = root.bare ? Date.now() : 0
+
+    IdleMonitor {
+        id: away
+        enabled: root.back !== null || root.late !== null
+        timeout: 45
+        respectInhibitors: false
+    }
+    readonly property real started: Date.now()
+    property real retryAt: 0
+    property real okAt: 0
+    property var asked: null
     Timer {
-        interval: 1000
+        interval: 250
         repeat: true
-        running: root.next !== null && !root.busy
+        running: !root.busy && (root.back !== null && root.backUntil > 0 || root.late !== null && root.bare && Plan.night(root.now))
         onTriggered: {
-            const e = root.next;
-            if (e.when === "back") {
-                if (Date.now() < root.backUntil && root.quiet && !gate.running)
-                    root.ask(null);
-                return;
+            const now = Date.now();
+            if (root.backUntil > 0 && IslandBus.locked)
+                root.backUntil = now + Plan.STAY;
+            else if (now >= root.backUntil)
+                root.backUntil = 0;
+            for (const e of [root.backUntil > 0 ? root.back : null, root.late]) {
+                if (!e)
+                    continue;
+                const what = Plan.step(e.when, {
+                    now: now, started: root.started, quiet: root.quiet && !away.isIdle, looking: look.running, retryAt: root.retryAt,
+                    okAt: root.asked === e.id ? root.okAt : 0, since: e.when === "back" ? root.backAt : root.bareAt
+                });
+                if (what === "go") {
+                    root.okAt = 0;
+                    root.entry = e;
+                    root.after = null;
+                    root.fallback = null;
+                    root.dark = false;
+                    root.busy = true;
+                    root.launch();
+                    return;
+                }
+                if (what === "look") {
+                    root.asked = e.id;
+                    root.okAt = 0;
+                    look.said = "";
+                    look.command = ["timeout", "10", "python3", Quickshell.shellPath("night/guard.py"), "check", e.when === "late" ? "desk" : "free"];
+                    look.running = true;
+                    return;
+                }
             }
-            if (!root.quiet) {
-                root.present = Math.min(root.present, root.need - 30);
-                return;
-            }
-            root.present++;
-            if (root.present < root.need)
-                return;
-            if (e.when === "late" && new Date().getHours() < 21)
-                return;
-            if (!root.due && root.present % 60 === 0)
-                root.due = Math.random() < 1 / 40;
-            if (root.due && breath.isIdle && !gate.running)
-                root.ask(null);
+        }
+    }
+    Process {
+        id: look
+        property string said: ""
+        stdout: SplitParser { onRead: line => look.said = line.trim() }
+        onExited: {
+            if (look.said === "ok")
+                root.okAt = Date.now();
+            else
+                root.retryAt = Date.now() + (root.asked === "seat" ? 5000 : 20000);
         }
     }
 
@@ -241,12 +253,12 @@ Singleton {
     }
 
     property var entry: null
-    function ask(command, power) {
-        root.entry = command || power ? root.hooked : root.next;
+    function ask(command) {
+        root.entry = root.hooked;
         root.dark = false;
         root.after = command;
         root.busy = true;
-        gate.command = ["timeout", "10", "python3", Quickshell.shellPath("night/guard.py"), "check", command || power ? "off" : "free"];
+        gate.command = ["timeout", "10", "python3", Quickshell.shellPath("night/guard.py"), "check", "off"];
         gate.running = true;
     }
     readonly property bool showing: show.running
@@ -264,7 +276,7 @@ Singleton {
         root.fallback = null;
         root.after = null;
         root.busy = false;
-        root.present = root.need - 20;
+        root.retryAt = Date.now() + 20000;
         if (f)
             f();
     }
@@ -287,12 +299,12 @@ Singleton {
         const e = root.entry;
         if (e.when === "power")
             root.tried = true;
-        root.due = false;
         root.backUntil = 0;
         show.environment = {
             NIGHT_VIDEO: root.reels + "/" + e.id + ".mp4",
             NIGHT_LEAD: e.mode === "torch" ? Quickshell.shellPath("assets/night/hook.wav") : "",
             NIGHT_MODE: e.mode,
+            NIGHT_SOFT: String(e.soft || 80),
             NIGHT_SPOT: e.when === "power" ? "0.5,0.44" : "",
             NIGHT_DONE: root.marks + "/" + e.id,
             NIGHT_STOP: root.marks + "/stop",
