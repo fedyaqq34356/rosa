@@ -51,6 +51,8 @@ Item {
         switch (k) {
         case "alarm":  return "󰀠";
         case "remind": return "󰂞";
+        case "rescue": return Rescue.phase === "frozen" ? "\u{f0717}" : "\u{f058c}";
+        case "teaser": return "\u{f040a}";
         case "record": return "󰑊";
         case "osd":    return Feedback.icon !== "" ? Feedback.icon : "󰕾";
         case "notif":  return "󰂚";
@@ -73,6 +75,8 @@ Item {
         switch (k) {
         case "alarm":  return I18n.t("isle.alarm");
         case "remind": return Reminders.ringing ? Reminders.ringing.title : "";
+        case "rescue": return Rescue.appName + "  " + Rescue.weight;
+        case "teaser": return I18n.t("teaser.new");
         case "record": return Recorder.clock;
         case "osd":    return Feedback.label !== "" ? Feedback.label
                                                     : Feedback.percent(Feedback.value);
@@ -180,6 +184,8 @@ Item {
         case "timer":  return timerCard;
         case "alarm":  return alarmCard;
         case "remind": return remindCard;
+        case "rescue": return rescueCard;
+        case "teaser": return teaserCard;
         case "record": return recordCard;
         case "notif":  return notifCard;
         case "call":   return callCard;
@@ -279,6 +285,8 @@ Item {
     Component { id: timerCard;  TimerCard  { tint: body.tint; demo: body.demo } }
     Component { id: alarmCard;  AlarmCard  {} }
     Component { id: remindCard; RemindCard { tint: body.tint } }
+    Component { id: rescueCard; RescueCard { tint: body.tint } }
+    Component { id: teaserCard; TeaserCard { tint: body.tint } }
     Component { id: recordCard; RecordCard { demo: body.demo } }
     Component {
         id: notifCard

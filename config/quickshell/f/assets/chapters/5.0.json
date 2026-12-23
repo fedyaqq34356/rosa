@@ -1,0 +1,275 @@
+{
+ "version": "5.0",
+ "face": "cormorant",
+ "pages": [
+  {
+   "id": "cover",
+   "form": 19,
+   "tone": "#ffd9a0",
+   "tone2": "#7f8cff",
+   "h": {
+    "ru": "Theia",
+    "en": "Theia"
+   },
+   "b": {
+    "ru": "В rosa появился свет, а еще она теперь слышит и видит. Двенадцать глав с настоящими записями. Листай колесом, стрелками или пробелом.",
+    "en": "rosa now has light, and it can hear and see too. Twelve chapters with real recordings. Turn the pages with the wheel, the arrows or space."
+   }
+  },
+  {
+   "id": "sun",
+   "form": 20,
+   "tone": "#ffc46b",
+   "tone2": "#ff7a4a",
+   "clip": "sun",
+   "h": {
+    "ru": "Одно солнце на всех",
+    "en": "One sun for everything"
+   },
+   "b": {
+    "ru": "Раньше у каждой стеклянной панели был свой блик, и светил он откуда придется. Теперь солнце одно. Утром оно низко с одной стороны, днем стоит высоко, к вечеру уходит на другую, и все стекло rosa отвечает ему одинаково: остров, карточки, даже буквы.\n\nКурсор тоже светит. Проведи мышью рядом с панелью, и по кромке пройдет теплый отблеск. А с закатом экран начинает теплеть и за три с лишним часа доходит до мягкого вечернего цвета, чтобы глазам было легче. Для этого нужна программа hyprsunset, а в играх цвет не меняется.",
+    "en": "Every glass panel used to have its own highlight, lit from who knows where. Now there is one sun. In the morning it sits low on one side, at noon it is high, towards evening it moves to the other, and all the glass in rosa answers it the same way: the island, the cards, even the letters.\n\nThe cursor gives light too. Move the mouse near a panel and a warm glint runs along its edge. At sunset the screen starts to warm up and takes a little over three hours to reach a soft evening colour, to go easier on your eyes. This needs a program called hyprsunset, and in games the colour doesn't change."
+   }
+  },
+  {
+   "id": "lock",
+   "form": 21,
+   "tone": "#ff9f5a",
+   "tone2": "#6f5cff",
+   "clip": {
+    "ru": "lock-ru",
+    "en": "lock-en"
+   },
+   "h": {
+    "ru": "Затмение вместо замка",
+    "en": "An eclipse for a lock"
+   },
+   "b": {
+    "ru": "Экран блокировки теперь выглядит как затмение. Черный диск закрывает солнце, вокруг него горит тонкая корона, а за ней темнеют твои обои. Начни вводить пароль, и на кромке загорятся бусины света, по одной на букву. Такие бывают и в настоящем затмении, когда солнце пробивается между лунными горами.\n\nЕсли пароль неверный, корона краснеет, пока не начнешь вводить заново. Если верный, бусины собираются вместе, диск отходит, и обои проясняются. Это занимает чуть больше секунды, так что ждать рабочий стол не приходится.",
+    "en": "The lock screen is an eclipse now. A black disc covers the sun, a thin corona burns around it, and your wallpaper darkens behind. Start typing the password and beads of light appear on the rim, one for each letter. You get these in a real eclipse too, when sunlight gets through between the mountains of the Moon.\n\nA wrong password turns the corona red until you start typing again. With the right one the beads run together, the disc moves aside and the wallpaper clears. It takes a little over a second, so you never sit waiting for the desktop."
+   }
+  },
+  {
+   "id": "hear",
+   "form": 22,
+   "tone": "#9fd0ff",
+   "tone2": "#5f7cff",
+   "clip": {
+    "ru": "hear-ru",
+    "en": "hear-en"
+   },
+   "keys": [
+    "Super",
+    "Ctrl",
+    "C"
+   ],
+   "h": {
+    "ru": "Субтитры ко всему",
+    "en": "Subtitles for everything"
+   },
+   "b": {
+    "ru": "Нажми клавиши, и под любым видео, звонком или трансляцией пойдут субтитры. rosa слушает то, что играет в колонках, и пишет слова почти сразу за голосом. Все считается на твоем компьютере, звук никуда не отправляется. В первый раз rosa сама скачает модель, это около 640 МБ, и соберет для нее движок.\n\nА если ты отвлекся и пропустил фразу, есть Super+Ctrl+X. Он покажет, что говорили последние две минуты, пока субтитры были включены. Этот текст живет только в памяти и на диск не пишется.",
+    "en": "Press the keys and any video, call or stream gets subtitles. rosa listens to whatever your speakers are playing and writes the words almost as they are said. All of it runs on your own computer and the sound is never sent anywhere. The first time, rosa downloads a model of about 640 MB and builds the engine for it.\n\nIf you drifted off and missed a sentence, press Super+Ctrl+X. It shows what was said in the last two minutes while subtitles were on. That text stays in memory and is never written to disk."
+   }
+  },
+  {
+   "id": "dictate",
+   "form": 23,
+   "tone": "#b9a8ff",
+   "tone2": "#ff8fb8",
+   "clip": {
+    "ru": "dictate-ru",
+    "en": "dictate-en"
+   },
+   "keys": [
+    "Super",
+    "Space"
+   ],
+   "h": {
+    "ru": "Говори, а она напишет",
+    "en": "You talk, it types"
+   },
+   "b": {
+    "ru": "Удерживай клавиши и говори, и текст появится там, где стоит курсор: в чате, в письме, в редакторе. Отпустил, и фраза готова. Если руки заняты, нажми коротко, говори сколько нужно и нажми еще раз, когда закончишь.\n\nНапоминания тоже можно наговорить. Нажми Super+Alt+Space и скажи: «завтра в девять позвонить маме». rosa сама поймет, когда и о чем напомнить. А если ты набрал слово не в той раскладке, Super+Shift+Space исправит последнее слово, хоть оно уже и написано.",
+    "en": "Hold the keys and speak, and the text appears wherever your cursor is: in a chat, a letter, an editor. Let go and the sentence is done. If your hands are busy, tap the keys, talk as long as you like and tap again when you are done.\n\nYou can speak reminders too. Press Super+Alt+Space and say \"call mum tomorrow at nine\". rosa works out when to remind you and what about. And if you typed a word in the wrong keyboard layout, Super+Shift+Space fixes the last word even though it's already typed."
+   }
+  },
+  {
+   "id": "lead",
+   "form": 24,
+   "tone": "#ffd27a",
+   "tone2": "#ff8f5a",
+   "clip": {
+    "ru": "lead-ru",
+    "en": "lead-en"
+   },
+   "keys": [
+    "Super",
+    "Ctrl",
+    "Space"
+   ],
+   "h": {
+    "ru": "Покажи, куда нажать",
+    "en": "Show me where to click"
+   },
+   "b": {
+    "ru": "Бывает, что нужная кнопка точно где-то на экране, а найти ее не получается. Нажми клавиши и спроси своими словами, например «где тут сменить язык». rosa прочтет надписи на экране и поведет светом к нужной.\n\nНажимать за тебя она ничего не станет, только покажет. Удобно в незнакомой программе и в больших настройках, где глаз теряется. Кнопки без надписи, с одним значком, она пока не узнает. Спросить можно голосом или текстом, и все это считается на твоем компьютере.",
+    "en": "Sometimes the button you need is somewhere on the screen and you just can't find it. Press the keys and ask in your own words, for example \"where do I change the language\". rosa reads the words on the screen and leads you to the right one with a light.\n\nIt never clicks for you, it only shows you where. That helps in a program you don't know, or in long settings where your eyes get lost. It can't recognise buttons with only an icon and no words yet. You can ask by voice or by typing, and all of it runs on your computer."
+   }
+  },
+  {
+   "id": "pets",
+   "form": 25,
+   "tone": "#ff9a5a",
+   "tone2": "#ff5a4a",
+   "clip": "pets",
+   "h": {
+    "ru": "Тея и краб",
+    "en": "Theia and the crab"
+   },
+   "b": {
+    "ru": "На острове поселились двое. Тея это маленькая планета с луной, а краб это краб, из жидкого оранжевого стекла, с лапками и темными глазами. Выходят они по очереди, когда ты полторы минуты ничего не трогаешь, и занимаются своими делами.\n\nРаботе они не мешают: стоит вернуться, и остров снова обычный. В играх их не видно. Если кто-то один нравится больше, можно оставить только его, это выбирается в настройках.",
+    "en": "Two residents have moved onto the island. Theia is a small planet with a moon, and the crab is a crab, made of liquid orange glass, with little legs and dark eyes. They take turns coming out once you haven't touched anything for a minute and a half, and go about their own business.\n\nThey stay out of your way: come back and the island is its usual self. In games you won't see them. If you like one of them more, you can keep only that one, there is a choice in Settings."
+   }
+  },
+  {
+   "id": "portal",
+   "form": 26,
+   "tone": "#8fd3ff",
+   "tone2": "#6f7cff",
+   "clip": {
+    "ru": "portal-ru",
+    "en": "portal-en"
+   },
+   "keys": [
+    "Super",
+    "Ctrl",
+    "O"
+   ],
+   "h": {
+    "ru": "Портал для файлов",
+    "en": "A portal for files"
+   },
+   "b": {
+    "ru": "Нажми клавиши, и на экране откроется кольцо. Брось в него файл, и вокруг появятся капли с тем, что с ним можно сделать. Картинку можно сжать, перевести в JPG, PNG или WebP, вытащить из нее текст. Из видео достать звук, кадр или GIF. Архив распаковать, папку упаковать.\n\nУ фотографии можно стереть метаданные: место съемки, модель камеры и время. Сайты для этого больше не нужны, файлы остаются у тебя. Ссылку портал тоже примет: уберет из нее слежку, скачает или превратит в QR-код.",
+    "en": "Press the keys and a ring opens on the screen. Drop a file into it and drops appear around it with the things you can do. You can compress a picture, turn it into JPG, PNG or WebP, or pull the text out of it. Take the sound, a frame or a GIF from a video. Unpack an archive, pack a folder.\n\nYou can also strip a photo of its metadata: where it was taken, on which camera and when. No websites needed for this any more, the files stay with you. The portal takes links as well: it removes the tracking, downloads what is there or makes a QR code."
+   }
+  },
+  {
+   "id": "drop",
+   "form": 27,
+   "tone": "#ffcf8a",
+   "tone2": "#ff8f7a",
+   "clip": {
+    "ru": "drop-ru",
+    "en": "drop-en"
+   },
+   "h": {
+    "ru": "Потяни каплю из острова",
+    "en": "Pull a drop from the island"
+   },
+   "b": {
+    "ru": "Таймер теперь капля. Потяни ее вниз из острова: чем длиннее нить, тем больше минут. Отпусти, и она повиснет и начнет отсчет.\n\nСкопированный текст собирается в бусины на нитке. Скопируй подряд несколько кусков, нажми Super+Ctrl+V, и они вставятся все сразу, каждый с новой строки. Когда в терминале копируется большой файл, видно, как жидкость переливается из сосуда в сосуд, и сразу понятно, сколько осталось. А сообщения из одного чата больше не идут стопкой, они сливаются в одну каплю.",
+    "en": "The timer is a drop now. Pull it down out of the island: the longer the thread, the more minutes. Let go and it hangs there and starts counting.\n\nCopied text gathers as beads on a string. Copy several pieces in a row, press Super+Ctrl+V and they all go in at once, each on its own line. While a big file is copying in the terminal, you see liquid pouring from one vessel into another, so you can tell how much is left. And messages from one chat no longer pile up, they merge into a single drop."
+   }
+  },
+  {
+   "id": "gaze",
+   "form": 28,
+   "tone": "#ff8fb0",
+   "tone2": "#6f8cff",
+   "clip": {
+    "ru": "gaze-ru",
+    "en": "gaze-en"
+   },
+   "keys": [
+    "Super",
+    "Ctrl",
+    "E"
+   ],
+   "h": {
+    "ru": "Обведи, и она поймет",
+    "en": "Circle it and it understands"
+   },
+   "b": {
+    "ru": "Нажми клавиши и обведи что угодно на экране. rosa прочтет это и предложит, что сделать. Для даты поставит напоминание, для адреса откроет карту, для ошибки поищет решение, для номера Новой почты или Укрпочты покажет, где посылка. Любой текст можно просто скопировать, даже с картинки.\n\nSuper+Ctrl+T переводит прямо на месте, поверх оригинала. Словари скачиваются один раз, дальше интернет не нужен. А за куском экрана можно поставить сторожа: нажми Super+I, обведи полосу загрузки или счетчик и займись другим. Когда там что-то изменится, капля загорится.",
+    "en": "Press the keys and circle anything on the screen. rosa reads it and offers something to do with it. A date becomes a reminder, an address opens on the map, an error gets looked up, a Nova Poshta or Ukrposhta number shows you where the parcel is. You can also just copy any text, even from a picture.\n\nSuper+Ctrl+T translates in place, right over the original. The dictionaries download once and after that you don't need the internet. You can also set a watch on part of the screen: press Super+I, circle a progress bar or a counter and go do something else. When something there changes, the drop lights up."
+   }
+  },
+  {
+   "id": "shelf",
+   "form": 29,
+   "tone": "#c9a58a",
+   "tone2": "#ff9a6a",
+   "clip": "shelf",
+   "keys": [
+    "Super",
+    "Ctrl",
+    "L"
+   ],
+   "h": {
+    "ru": "Окна на полке",
+    "en": "Windows on a shelf"
+   },
+   "b": {
+    "ru": "Окно, которое сейчас не нужно, но скоро понадобится, теперь можно поставить на полку. Перетащи его к правому краю экрана, и оно станет корешком, как у книги. Нажми на корешок, и окно вернется на стол, за которым ты сейчас. На полке помещается семь окон.\n\nА еще экран можно разрезать. Зажми Super и среднюю кнопку мыши и проведи по окну прямую линию. С одной стороны останется оно само, с другой встанет соседнее. Граница пройдет там, где ты провел.",
+    "en": "A window you don't need now but will need soon can go on a shelf. Drag it to the right edge of the screen and it turns into a spine, like a book's. Click the spine and the window comes back to the desktop you are on now. The shelf holds seven windows.\n\nYou can also cut the screen. Hold Super and the middle mouse button and draw a straight line across a window. The window keeps one side and its neighbour takes the other. The border goes where you drew the line."
+   }
+  },
+  {
+   "id": "safe",
+   "form": 30,
+   "tone": "#8fe0c8",
+   "tone2": "#4f8cff",
+   "clip": {
+    "ru": "safe-ru",
+    "en": "safe-en"
+   },
+   "h": {
+    "ru": "Чужим не видно",
+    "en": "Hidden from others"
+   },
+   "b": {
+    "ru": "Когда ты показываешь экран на звонке, личные окна для зрителей черные. Ты их видишь как обычно и продолжаешь работать, а остальные видят пустое место. Мессенджеры, почту и менеджеры паролей rosa прячет сама, а любое другое окно можно добавить клавишами Super+Ctrl+H.\n\nЕще rosa следит за памятью. Если одна программа забирает ее всю и компьютер вот-вот встанет, rosa скажет, какая это программа, и предложит ее заморозить или закрыть. Раньше в такой момент часто помогала только кнопка питания. А если после обновления самой rosa рабочий стол не запустился, она предложит вернуть прошлую версию.",
+    "en": "When you share your screen on a call, private windows are black for everyone watching. You still see them as usual and keep working, while the others see an empty patch. rosa hides messengers, mail and password managers on its own, and you can add any other window with Super+Ctrl+H.\n\nrosa also keeps an eye on memory. If one program is taking all of it and the computer is about to lock up, rosa tells you which program it is and offers to freeze or close it. Before, often only the power button helped at that point. And if the desktop fails to start after an update of rosa itself, it offers to bring back the previous version."
+   }
+  },
+  {
+   "id": "star",
+   "form": 31,
+   "tone": "#b7c6ff",
+   "tone2": "#7a6cff",
+   "clip": {
+    "ru": "star-ru",
+    "en": "star-en"
+   },
+   "keys": [
+    "Super",
+    "Ctrl",
+    "W"
+   ],
+   "h": {
+    "ru": "Вернуться туда, где был",
+    "en": "Back to where you were"
+   },
+   "b": {
+    "ru": "Для работы у тебя открыто одно, для учебы другое, вечером третье. Сохрани набор окон, и он станет созвездием, где каждая звезда это окно. Выбери его позже, и окна откроются и встанут по местам.\n\nТам же видно, на чем ты остановился в проекте. Можно включить и память увиденного: тогда получится найти то, что было на экране в последние сутки. По умолчанию она выключена, а включается клавишами Super+Ctrl+Y. Переписку, банки и игры она пропускает, а записи лежат только на твоем компьютере и держатся сутки.",
+    "en": "You keep one set of windows open for work, another for study and a third for the evening. Save a set and it becomes a constellation where every star is a window. Pick it later and the windows open and go back to their places.\n\nThe same view shows where you stopped in a project. You can also turn on a memory of what you have seen, so you can find something that was on the screen in the last day. It is off by default, and Super+Ctrl+Y switches it on. It skips chats, banks and games, and the records stay only on your computer and last a day."
+   }
+  },
+  {
+   "id": "end",
+   "form": 32,
+   "tone": "#ffe0a8",
+   "tone2": "#ff9a5a",
+   "h": {
+    "ru": "Теперь сам",
+    "en": "Over to you"
+   },
+   "b": {
+    "ru": "Перечитать все это можно в настройках, в разделе обновлений.",
+    "en": "You can read this again in Settings, under Updates."
+   }
+  }
+ ]
+}

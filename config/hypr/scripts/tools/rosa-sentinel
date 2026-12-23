@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Watches a screen region and says when it changes, settles or shows a text.
+
+rosa-sentinel "<x,y wxh>" [--every 2] [--until change|still|text:<regex>]
+"""
+import io
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
+NOISE = 24
+SHARE = 0.015
+QUIET = 6.0
+FAILS = 5
+
+class Fail(Exception):
+    def __init__(self, code, need=""):
+        super().__init__(code)
+        self.code, self.need = code, need
+
+def emit(**obj):
+    print(json.dumps(obj, ensure_ascii=False), flush=True)
+
+def parse(argv):
+    region, every, until = None, 2.0, "change"
+    args = list(argv)
+    try:
+        while args:
+            a = args.pop(0)
+            if a == "--every":
+                every = float(args.pop(0))
+            elif a == "--until":
+                until = args.pop(0)
+            elif region is None:
+                region = a
+            else:
+                raise Fail("usage")
+    except (IndexError, ValueError):
+        raise Fail("usage")
+    if region is None or not 0.05 <= every <= 3600:
+        raise Fail("usage")
+    m = re.fullmatch(r"(-?\d+),(-?\d+) (\d+)x(\d+)", region.strip())
+    if not m or not int(m[3]) or not int(m[4]):
+        raise Fail("bad_region")
+    pattern = None
+    if until.startswith("text:"):
+        try:
+            pattern = re.compile(until[5:], re.I)
+        except re.error:
+            raise Fail("bad_regex")
+        if not until[5:]:
+            raise Fail("usage")
+        until = "text"
+    elif until not in ("change", "still"):
+        raise Fail("usage")
+    return m[0], int(m[3]), every, until, pattern
+
+def read_ppm(data):
+    m = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", data)
+    if not m:
+        raise ValueError("not a ppm")
+    w, h = int(m[1]), int(m[2])
+    if len(data) - m.end() < w * h * 3:
+        raise ValueError("short ppm")
+    return w, h, data[m.end():m.end() + w * h * 3]
+
+def grab(grim, region):
+    try:
+        r = subprocess.run([grim, "-t", "ppm", "-g", region, "-"], capture_output=True, timeout=10)
+        return read_ppm(r.stdout) if r.returncode == 0 else None
+    except (subprocess.TimeoutExpired, ValueError):
+        return None
+
+def compare(a, b, scale=1.0):
+    """Share of changed pixels and whether the change is only a text caret."""
+    if a == b:
+        return 0.0, False
+    if a[:2] != b[:2]:
+        return 1.0, False
+    import numpy as np
+    w, h = a[:2]
+    x = np.frombuffer(a[2], np.uint8).reshape(h, w, 3)
+    y = np.frombuffer(b[2], np.uint8).reshape(h, w, 3)
+    mask = ((np.maximum(x, y) - np.minimum(x, y)) > NOISE).any(axis=2)
+    count = int(np.count_nonzero(mask))
+    if not count:
+        return 0.0, False
+    cols = np.flatnonzero(mask.any(axis=0))
+    rows = np.flatnonzero(mask.any(axis=1))
+    caret = (cols[-1] - cols[0] + 1 <= round(3 * scale) + 1
+             and rows[-1] - rows[0] + 1 <= round(48 * scale))
+    return count / (w * h), bool(caret)
+
+def moved(a, b, scale):
+    share, caret = compare(a, b, scale)
+    return share >= SHARE and not caret
+
+def image(frame):
+    from PIL import Image
+    return Image.frombytes("RGB", frame[:2], frame[2])
+
+def languages(tesseract):
+    r = subprocess.run([tesseract, "--list-langs"], capture_output=True, text=True, timeout=10)
+    have = set((r.stdout + r.stderr).split())
+    return "+".join(x for x in ("eng", "rus", "ukr") if x in have) or "eng"
+
+def ocr(tesseract, langs, frame):
+    from PIL import ImageOps, ImageStat
+    img = image(frame).convert("L")
+    if ImageStat.Stat(img).mean[0] < 128:
+        img = ImageOps.invert(img)
+    if img.width * img.height < 2_000_000:
+        img = img.resize((img.width * 2, img.height * 2))
+    buf = io.BytesIO()
+    img.save(buf, "PPM")
+    try:
+        r = subprocess.run([tesseract, "stdin", "stdout", "-l", langs, "--psm", "6"],
+                           input=buf.getvalue(), capture_output=True, timeout=60,
+                           env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+    except subprocess.TimeoutExpired:
+        return ""
+    return r.stdout.decode("utf-8", "replace")
+
+def save(frame):
+    where = os.environ.get("XDG_RUNTIME_DIR") or None
+    fd, path = tempfile.mkstemp(prefix="rosa-sentinel-", suffix=".png", dir=where)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            image(frame).save(f, "PNG", compress_level=1)
+    except BaseException:
+        os.unlink(path)
+        raise
+    return path
+
+def hit(frame, share):
+    path = save(frame)
+    try:
+        emit(state="hit", share=round(share, 4), shot=path)
+    except BaseException:
+        os.unlink(path)
+        raise
+
+def need(name, package):
+    path = shutil.which(name)
+    if not path:
+        raise Fail("missing", package)
+    return path
+
+def watch(argv):
+    region, width, every, until, pattern = parse(argv)
+    grim = need(os.environ.get("ROSA_GRIM") or "grim", "grim")
+    for module, package in (("numpy", "python-numpy"), ("PIL", "python-pillow")):
+        from importlib.util import find_spec
+        if not find_spec(module):
+            raise Fail("missing", package)
+    if until == "text":
+        tesseract = need("tesseract", "tesseract")
+        os.nice(19)
+        langs = languages(tesseract)
+
+    first = grab(grim, region)
+    if first is None:
+        raise Fail("grab_failed")
+    scale = first[0] / width
+    emit(state="watching")
+
+    frame = anchor = first
+    seen = None
+    pending = False
+    quiet = fails = 0
+    calm = max(3, int(QUIET / every + 0.5))
+    while True:
+        if until == "text" and frame is not None:
+            share, caret = compare(seen, frame, scale) if seen else (1.0, False)
+            if not caret and (share * frame[0] * frame[1] >= 30):
+                seen = frame
+                if pattern.search(ocr(tesseract, langs, frame)):
+                    return hit(frame, compare(first, frame, scale)[0])
+        time.sleep(every)
+        frame = grab(grim, region)
+        if frame is None:
+            fails += 1
+            if fails >= FAILS:
+                raise Fail("grab_failed")
+            continue
+        fails = 0
+        if until == "text":
+            continue
+        differs = moved(anchor, frame, scale)
+        if until == "change":
+            if differs and pending:
+                return hit(frame, compare(first, frame, scale)[0])
+            pending = differs
+        elif differs:
+            quiet = 0
+            if pending:
+                anchor, pending = frame, False
+            else:
+                pending = True
+        else:
+            pending = False
+            quiet += 1
+            if quiet >= calm:
+                return hit(frame, compare(first, frame, scale)[0])
+
+def main():
+    os.umask(0o077)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    try:
+        watch(sys.argv[1:])
+    except Fail as e:
+        emit(error=e.code, need=e.need)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        sys.exit(1)
+    except (OSError, ValueError, subprocess.SubprocessError, MemoryError) as e:
+        print(f"rosa-sentinel: {type(e).__name__}", file=sys.stderr)
+        emit(error="failed", need="")
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()

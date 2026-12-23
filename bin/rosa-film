@@ -66,6 +66,7 @@ update)
     ;;
 stage)
     [[ -f "$STAGE" ]] && printf '%s' "${2:-done}" > "$STAGE"
+    exit 0
     ;;
 *)
     usage

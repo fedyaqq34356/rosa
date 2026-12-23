@@ -393,7 +393,12 @@ Item {
                         Pocket.dragIn = false;
                         return;
                     }
-                    if (mouse.button === Qt.RightButton || mouse.button === Qt.MiddleButton) {
+                    if (mouse.button === Qt.MiddleButton) {
+                        Pocket.shown = false;
+                        Portal.open([tile.path], -1, -1);
+                        return;
+                    }
+                    if (mouse.button === Qt.RightButton) {
                         Sfx.tapAlt();
                         Pocket.remove(tile.path);
                         return;

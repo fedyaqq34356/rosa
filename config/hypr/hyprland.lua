@@ -10,6 +10,7 @@ require("cfg.startup")
 
 if not v.serezha then
     pcall(require, "cfg.physics")
+    pcall(require, "cfg.cut")
     pcall(require, "cfg.runes")
 end
 

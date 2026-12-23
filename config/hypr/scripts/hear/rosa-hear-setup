@@ -1,0 +1,51 @@
+#!/bin/bash
+set -u
+H=${ROSA_HEAR_HOME:-$HOME/.cache/rosa-speech}
+SRC=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+COMMIT=c331e9ca30b539cb5104150cabd654b6d6cd011c
+HF=https://huggingface.co
+P=ggml-parakeet-tdt-0.6b-v3-q8_0.bin
+V=ggml-silero-v6.2.0.bin
+PS=4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e
+VS=2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987
+PZ=668757119
+die() { echo "fail $1"; exit 1; }
+sum() { [ -s "$1" ] && echo "$2  $1" | sha256sum -c --status; }
+mkdir -p "$H/models" || die disk
+exec 9>"$H/setup.lock"
+flock -n 9 || die busy
+for c in git cmake ninja g++ glslc curl; do command -v $c >/dev/null || die "need $c"; done
+
+if ! sum "$H/models/$V" $VS; then
+    curl -fsSL -o "$H/models/$V.part" "$HF/ggml-org/whisper-vad/resolve/main/$V" || die net
+    sum "$H/models/$V.part" $VS || die sum
+    mv "$H/models/$V.part" "$H/models/$V"
+fi
+if ! sum "$H/models/$P" $PS; then
+    [ "$(df --output=avail -B1 "$H" | tail -1)" -gt $((PZ * 3)) ] || die space
+    curl -fsSL -C - -o "$H/models/$P.part" "$HF/ggml-org/parakeet-GGUF/resolve/main/$P" &
+    c=$!
+    trap 'kill $c 2>/dev/null' EXIT
+    while kill -0 $c 2>/dev/null; do
+        echo "load $(( $(stat -c %s "$H/models/$P.part" 2>/dev/null || echo 0) * 100 / PZ ))"
+        sleep 1
+    done
+    wait $c || die net
+    trap - EXIT
+    sum "$H/models/$P.part" $PS || { rm -f "$H/models/$P.part"; die sum; }
+    mv "$H/models/$P.part" "$H/models/$P"
+fi
+if [ "$("$H/rosa-hear" --version 2>/dev/null)" != 2 ]; then
+    echo build
+    W=$H/whisper.cpp
+    if [ "$(git -C "$W" rev-parse HEAD 2>/dev/null)" != $COMMIT ]; then
+        mkdir -p "$W"
+        git -C "$W" init -q && git -C "$W" fetch -q --depth 1 https://github.com/ggml-org/whisper.cpp $COMMIT || die net
+        git -C "$W" checkout -q -f FETCH_HEAD || die git
+    fi
+    nice -n 19 cmake -S "$W" -B "$W/build" -G Ninja -DGGML_VULKAN=ON -DGGML_NATIVE=ON -DCMAKE_BUILD_TYPE=Release \
+        -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF -DWHISPER_BUILD_SERVER=OFF -DBUILD_SHARED_LIBS=ON >"$H/build.log" 2>&1 || die build
+    nice -n 19 ninja -C "$W/build" -j$(( ($(nproc) + 1) / 2 )) >>"$H/build.log" 2>&1 || die build
+    W=$W bash "$SRC/build.sh" "$H/rosa-hear" >>"$H/build.log" 2>&1 || die build
+fi
+echo ok

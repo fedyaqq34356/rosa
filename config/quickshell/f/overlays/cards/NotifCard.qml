@@ -27,7 +27,7 @@ Item {
         && Math.abs(avatar.implicitWidth / avatar.implicitHeight - 1) > 0.22
     readonly property real picH: card.picture ? 128 : 0
 
-    readonly property real wantH: Math.max(mark.height, words.implicitHeight)
+    readonly property real wantH: Math.max(mark.height, chatModel.count > 1 ? appName.height + sender.height + words.spacing * 2 + chat.goal : words.implicitHeight)
         + (card.picture ? card.picH + 12 : 0)
         + (card.toolsH + 10) * card.toolsShow + 4
     property int page: 0
@@ -217,8 +217,15 @@ Item {
         opacity: Math.min(1, card.enter * 1.4)
 
         TapHandler {
-            enabled: !!card.live && !card.replying
-            onTapped: card.openDefault()
+            enabled: !card.replying
+            onTapped: (point) => {
+                const p = chat.mapFromItem(top, point.position.x, point.position.y);
+                const m = mark.mapFromItem(top, point.position.x, point.position.y);
+                if (chatModel.count > 1 && (p.x >= 0 && p.y >= 0 && p.y <= chat.height + 8 || badge.contains(badge.mapFromItem(mark, m.x, m.y))))
+                    card.spilled = !card.spilled;
+                else
+                    card.openDefault();
+            }
         }
 
         Item {
@@ -347,6 +354,7 @@ Item {
             }
 
             Text {
+                id: sender
                 width: parent.width
                 text: card.notifSummary
                 color: Colors.fg
@@ -373,68 +381,101 @@ Item {
                 transform: Translate { id: bodyShift }
             }
 
-            ListView {
+            Item {
                 id: chat
                 width: parent.width
-                height: chat.contentHeight
                 visible: chatModel.count > 1
-                interactive: false
-                spacing: 4
-                topMargin: 3
-                model: chatModel
-
-                add: Transition {
-                    ParallelAnimation {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
-                        NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: 480; easing.type: Easing.OutCubic }
+                height: flow.height + 3 + (chatModel.count > 1 ? 7 * (1 - chat.k) : 0)
+                property real k: card.spilled ? 1 : 0
+                Behavior on k { NumberAnimation { duration: 620; easing.type: Easing.InOutCubic } }
+                readonly property real goal: {
+                    if (chatModel.count < 2) return chat.height;
+                    let h = 3 + (card.spilled ? 0 : 7);
+                    for (let i = 0; i < drops.count; i++) {
+                        const d = drops.itemAt(i);
+                        if (d && (d.last || card.spilled)) h += d.full;
                     }
-                }
-                remove: Transition {
-                    ParallelAnimation {
-                        NumberAnimation { property: "opacity"; to: 0; duration: 260; easing.type: Easing.InCubic }
-                        NumberAnimation { property: "scale"; to: 0.94; duration: 260 }
-                    }
-                }
-                displaced: Transition {
-                    NumberAnimation { properties: "x,y"; duration: 460; easing.type: Easing.OutCubic }
+                    return h;
                 }
 
-                delegate: Item {
-                    id: bubble
-                    required property string t
-                    required property int index
-                    readonly property bool last: bubble.index === chatModel.count - 1
-                    width: chat.width
-                    height: bubbleText.height + 10
-                    transformOrigin: Item.BottomLeft
-                    opacity: bubble.last ? 1 : 0.55 + 0.2 * bubble.index
-
-                    Plate {
-                        width: Math.min(chat.width, bubbleText.implicitWidth + 22)
-                        height: parent.height
-                        radius: Math.min(13, height / 2)
-                        color: bubble.last ? Colors.alpha(card.tint, 0.20) : Qt.rgba(1, 1, 1, 0.06)
-                        border.width: bubble.last ? 1 : 0
-                        border.color: Colors.alpha(card.tint, 0.32)
+                Repeater {
+                    model: Math.max(0, Math.min(2, chatModel.count - 1))
+                    delegate: Rectangle {
+                        required property int index
+                        readonly property Item face: drops.count > 0 ? drops.itemAt(drops.count - 1) : null
+                        z: -1 - index
+                        x: 8 + index * 8
+                        width: Math.max(12, (face ? face.wide : 40) - x * 2)
+                        height: 12
+                        radius: 6
+                        y: 3 + flow.height - 4 - height + 3.5 * (index + 1) * (1 - chat.k)
+                        color: Qt.tint("#000000", Colors.alpha(card.tint, 0.26 - 0.10 * index))
+                        opacity: 1 - chat.k
                     }
-                    Text {
-                        id: bubbleText
-                        x: 11
-                        y: 5
-                        width: chat.width - 22
-                        text: bubble.t
-                        color: Colors.alpha(Colors.fg, bubble.last ? 0.92 : 0.7)
-                        font.family: Fonts.display
-                        font.features: { "tnum": 1 }
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideRight
-                        maximumLineCount: bubble.last ? (card.expanded ? 5 : 2) : 1
+                }
+
+                Column {
+                    id: flow
+                    y: 3
+                    width: parent.width
+                    Repeater {
+                        id: drops
+                        model: chatModel
+                        delegate: Item {
+                            id: bubble
+                            required property string t
+                            required property int index
+                            readonly property bool last: bubble.index === chatModel.count - 1
+                            readonly property real full: bubbleText.height + 14
+                            readonly property real wide: Math.min(chat.width, bubbleText.implicitWidth + 22)
+                            property bool born: false
+                            property real p: bubble.born && (bubble.last || card.spilled) ? 1 : 0
+                            Component.onCompleted: bubble.born = true
+                            Behavior on p {
+                                SequentialAnimation {
+                                    PauseAnimation { duration: bubble.last ? 0 : Math.min(240, (card.spilled ? chatModel.count - 1 - bubble.index : bubble.index) * 40) }
+                                    NumberAnimation { duration: 560; easing.type: Easing.InOutCubic }
+                                }
+                            }
+                            width: chat.width
+                            height: bubble.full * bubble.p
+                            visible: bubble.p > 0.001
+
+                            Rectangle {
+                                width: bubble.wide * (0.72 + 0.28 * bubble.p)
+                                height: Math.max(0, (bubble.full - 4) * bubble.p)
+                                radius: Math.min(13, height / 2)
+                                color: Qt.tint("#000000", bubble.last ? Colors.alpha(card.tint, 0.20) : Qt.rgba(1, 1, 1, 0.09))
+                                border.width: bubble.last ? 1 : 0
+                                border.color: Colors.alpha(card.tint, 0.32)
+                                Behavior on color { ColorAnimation { duration: 420 } }
+                            }
+                            Text {
+                                id: bubbleText
+                                x: 11
+                                y: 5 * bubble.p
+                                width: chat.width - 22
+                                opacity: Math.max(0, bubble.p * 2.2 - 1.2)
+                                text: bubble.t
+                                color: Colors.alpha(Colors.fg, bubble.last ? 0.92 : 0.76)
+                                font.family: Fonts.display
+                                font.features: { "tnum": 1 }
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
+                                maximumLineCount: bubble.last ? (card.expanded ? (card.spilled && chatModel.count > 4 ? 3 : 5) : 2) : chatModel.count > 4 ? 1 : 2
+                            }
+                        }
                     }
                 }
             }
         }
     }
+
+    property bool spilled: false
+    readonly property string chatKey: card.notifApp + "\n" + card.notifSummary
+    onChatKeyChanged: card.spilled = false
+    Timer { interval: 5000; running: card.spilled && !card.near; onTriggered: card.spilled = false }
 
     ListModel { id: chatModel }
 
@@ -445,12 +486,12 @@ Item {
         const n = chatModel.count;
         if (n > 0 && m.length >= 2 && chatModel.get(n - 1).t === m[m.length - 2]) {
             chatModel.append({ t: m[m.length - 1] });
-            while (chatModel.count > 3)
+            while (chatModel.count > 8)
                 chatModel.remove(0);
             return;
         }
         chatModel.clear();
-        for (const x of m.slice(-3))
+        for (const x of m.slice(-8))
             chatModel.append({ t: x });
     }
 

@@ -1,0 +1,1068 @@
+#!/usr/bin/env python3
+"""What can be done with a dropped thing, and doing it.
+
+rosa-portal list <path|url|-text ...>
+rosa-portal run <act> <inputs...>
+Inputs are only read. Results go next to them (or to ~/Downloads) under a free name.
+"""
+import bz2
+import errno
+import gzip
+import importlib.machinery
+import importlib.util
+import json
+import lzma
+import os
+import re
+import shutil
+import signal
+import stat
+import struct
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import zipfile
+import zlib
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+THREADS = 4
+MAX_BYTES = 20 * 1000 ** 3
+MAX_FILES = 100_000
+MAX_TEXT = 100_000
+IMAGE_TARGET = 1_000_000
+VIDEO_TARGET = 50_000_000
+STAGE = ".rosa-portal-"
+shown = None
+
+PACKAGES = {
+    "magick": "imagemagick", "ffmpeg": "ffmpeg", "ffprobe": "ffmpeg", "tesseract": "tesseract",
+    "zbarimg": "zbar", "gs": "ghostscript", "pdftoppm": "poppler", "pdftotext": "poppler",
+    "libreoffice": "libreoffice-fresh", "7z": "7zip", "yt-dlp": "yt-dlp",
+}
+
+DOCS = {"doc", "docx", "odt", "rtf", "xls", "xlsx", "ods", "ppt", "pptx", "odp", "csv", "txt"}
+VIDEOS = {"mp4", "mkv", "webm", "mov", "avi", "m4v", "flv", "wmv", "mpg", "mpeg", "ts", "ogv", "3gp"}
+AUDIOS = {"mp3", "wav", "flac", "ogg", "opus", "m4a", "aac", "wma", "aiff", "mka", "amr", "ape"}
+ARCHIVES = {"zip", "tar", "tgz", "tbz2", "txz", "tzst", "gz", "bz2", "xz", "zst", "7z", "rar"}
+DEMUXERS = "mov,matroska,avi,flv,mpeg,mpegts,mp3,wav,flac,ogg,aac,asf,aiff,amr,ape"
+
+class Fail(Exception):
+    def __init__(self, code, need=""):
+        super().__init__(code)
+        self.code, self.need = code, need
+
+class Stopped(BaseException):
+    pass
+
+def say(obj):
+    print(json.dumps(obj, ensure_ascii=False), flush=True)
+
+def progress(p):
+    global shown
+    p = round(min(max(p, 0.0), 1.0), 2)
+    if p != shown:
+        shown = p
+        say({"p": p})
+
+def need_tool(name):
+    if not shutil.which(name):
+        raise Fail("missing", PACKAGES.get(name, name))
+
+def magic(path):
+    with open(path, "rb") as f:
+        h = f.read(512)
+    if h.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if h.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if h.startswith((b"GIF87a", b"GIF89a")):
+        return "gif"
+    if h[:4] == b"RIFF":
+        return {b"WEBP": "webp", b"WAVE": "wav", b"AVI ": "avi"}.get(h[8:12], "")
+    if h[:2] == b"BM" and h[6:10] == b"\0\0\0\0":
+        return "bmp"
+    if h.startswith((b"II*\0", b"MM\0*")):
+        return "tiff"
+    if h[4:8] == b"ftyp":
+        brand = h[8:12]
+        if brand in (b"heic", b"heix", b"mif1", b"msf1"):
+            return "heic"
+        if brand in (b"avif", b"avis"):
+            return "avif"
+        return "m4a" if brand.startswith(b"M4A") else "mp4"
+    for head, kind in ((b"%PDF-", "pdf"), (b"PK\x03\x04", "zip"), (b"PK\x05\x06", "zip"), (b"7z\xbc\xaf\x27\x1c", "7z"),
+                       (b"Rar!\x1a\x07", "rar"), (b"\x1f\x8b", "gz"), (b"BZh", "bz2"), (b"\xfd7zXZ\0", "xz"),
+                       (b"\x28\xb5\x2f\xfd", "zst"), (b"\x1a\x45\xdf\xa3", "mkv"), (b"OggS", "ogg"),
+                       (b"fLaC", "flac"), (b"ID3", "mp3"), (b"FLV", "flv")):
+        if h.startswith(head):
+            return kind
+    if h[257:262] == b"ustar":
+        return "tar"
+    return ""
+
+def file_kind(path):
+    """(kind, format) of one regular file."""
+    ext = path.suffix.lower().lstrip(".")
+    if path.stat().st_size == 0:
+        return "other", ext
+    found = magic(path)
+    if ext in DOCS:
+        return "doc", ext
+    if found in ("png", "jpg", "gif", "webp", "bmp", "tiff", "heic", "avif"):
+        return "image", found
+    if found == "pdf":
+        return "pdf", found
+    if ext in ("apk", "jar", "epub", "xpi"):
+        return "other", ext
+    if found in ARCHIVES:
+        return "archive", found
+    if ext in AUDIOS or found in ("wav", "m4a", "flac", "mp3") or (found == "ogg" and ext != "ogv"):
+        return "audio", ext or found
+    if found in ("mp4", "mkv", "avi", "flv", "ogg") or (ext in VIDEOS and ext != "ts"):
+        return "video", ext or found
+    if ext == "ts":
+        with open(path, "rb") as f:
+            return ("video" if f.read(189)[::188] == b"GG" else "other"), ext
+    if ext in ARCHIVES:
+        return "archive", ext
+    return "other", ext
+
+def is_url(s):
+    return bool(re.fullmatch(r"https?://[^\s/]\S*", s, re.I))
+
+def parse(args):
+    """(kind, format, values): values are Paths, or one string for url and text."""
+    if not args:
+        raise Fail("usage")
+    if args[0] == "-text":
+        text = " ".join(args[1:])
+        if not text.strip():
+            raise Fail("usage")
+        if is_url(text.strip()):
+            return "url", "", [text.strip()]
+        return "text", "", [text]
+    if len(args) == 1 and is_url(args[0]):
+        return "url", "", [args[0]]
+    paths = []
+    for a in args:
+        if a.startswith("file://"):
+            a = unquote(urlsplit(a).path)
+        p = Path(os.path.abspath(a)) if a else None
+        if p is None or not p.exists():
+            raise Fail("missing_file")
+        if not (p.is_file() or p.is_dir()):
+            raise Fail("bad_input")
+        if not os.access(p, os.R_OK):
+            raise Fail("denied")
+        paths.append(p)
+    if len(paths) > 1:
+        return "files", "", paths
+    if paths[0].is_dir():
+        return "folder", "", paths
+    return (*file_kind(paths[0]), paths)
+
+def offers(kind, fmt):
+    """[(act id, glyph hint, tools)], best first."""
+    if kind == "image":
+        targets = [t for t in ("jpg", "png", "webp") if t != fmt]
+        if len(targets) > 2:
+            targets = ["jpg", "png"]
+        return ([("smaller", "compress", ["magick"])]
+                + [(f"convert-{t}", "convert", ["magick"]) for t in targets]
+                + [("strip", "shield", ["magick"]), ("ocr", "text", ["tesseract"]),
+                   ("square", "square", ["magick"]), ("qrread", "qr", ["zbarimg"])])
+    ff = ["ffmpeg", "ffprobe"]
+    if kind == "video":
+        return [("smaller", "compress", ff), ("audio", "music", ff), ("gif", "gif", ff), ("frame", "image", ff)]
+    if kind == "audio":
+        return ([("mp3", "convert", ff)] if fmt != "mp3" else []) + [("quieter", "volume", ff)]
+    if kind == "pdf":
+        return [("smaller", "compress", ["gs"]), ("text", "text", ["pdftotext"]), ("images", "image", ["pdftoppm"])]
+    if kind == "doc":
+        return [("pdf", "pdf", ["libreoffice"])]
+    if kind == "archive":
+        return [("unpack", "unpack", ["7z"] if fmt in ("7z", "rar") else [])]
+    if kind in ("folder", "files"):
+        return [("zip", "archive", []), ("tarzst", "archive", [])]
+    if kind == "url":
+        return [("clean", "link", []), ("download", "download", ["yt-dlp"]), ("qr", "qr", [])]
+    if kind == "text":
+        return [("qr", "qr", []), ("file", "file", [])]
+    return []
+
+def listing(args):
+    kind, fmt, _ = parse(args)
+    acts = []
+    for act, glyph, tools in offers(kind, fmt)[:7]:
+        missing = next((PACKAGES[t] for t in tools if not shutil.which(t)), "")
+        acts.append({"id": act, "glyph_hint": glyph, "ready": not missing, "need": missing})
+    say({"kind": kind, "acts": acts})
+
+class Job:
+    def __init__(self, source=None):
+        self.source = source
+        self.scratch = self.stage = self.outdir = None
+        self.child = None
+
+    def open(self):
+        self.scratch = Path(tempfile.mkdtemp(prefix="rosa-portal-"))
+        downloads = Path.home() / "Downloads"
+        near = self.source.parent if self.source else None
+        if near and os.access(near, os.W_OK):
+            try:
+                self.stage = Path(tempfile.mkdtemp(prefix=STAGE, dir=near))
+                self.outdir = near
+            except OSError:
+                pass
+        if not self.stage:
+            downloads.mkdir(parents=True, exist_ok=True)
+            self.stage = Path(tempfile.mkdtemp(prefix=STAGE, dir=downloads))
+            self.outdir = downloads
+        os.symlink(self.stage, self.scratch / "o")
+
+    def link(self, path, ext):
+        name = "in." + (re.sub(r"\W", "", ext) or "bin")
+        if not (self.scratch / name).is_symlink():
+            os.symlink(path, self.scratch / name)
+        return name
+
+    def close(self):
+        self.kill()
+        for d in (self.stage, self.scratch):
+            if d:
+                shutil.rmtree(d, ignore_errors=True)
+
+    def kill(self):
+        child, self.child = self.child, None
+        if not child:
+            return
+        for sig, wait in ((signal.SIGTERM, 2), (signal.SIGKILL, 5)):
+            try:
+                os.killpg(child.pid, sig)
+                child.wait(wait)
+            except (ProcessLookupError, subprocess.TimeoutExpired):
+                pass
+
+    def run(self, cmd, ok=(0,), on_line=None, tick=None, env=None):
+        """Run a child in its own process group; returns (exit code, stdout)."""
+        need_tool(cmd[0])
+        env = {**os.environ, "TMPDIR": str(self.scratch), "OMP_THREAD_LIMIT": str(THREADS),
+               "MAGICK_THREAD_LIMIT": str(THREADS), **(env or {})}
+        out = b""
+        with holding_signals():
+            self.child = subprocess.Popen(cmd, cwd=self.scratch, env=env, stdin=subprocess.DEVNULL,
+                                          stdout=subprocess.DEVNULL if tick else subprocess.PIPE,
+                                          stderr=subprocess.DEVNULL, start_new_session=True)
+        if tick:
+            while self.child.poll() is None:
+                tick()
+                time.sleep(0.2)
+        elif on_line:
+            for line in self.child.stdout:
+                on_line(line.decode("utf-8", "replace").strip())
+        else:
+            out = self.child.communicate()[0]
+        code = self.child.wait()
+        if self.child.stdout:
+            self.child.stdout.close()
+        self.kill()
+        if ok and code not in ok:
+            print(f"{cmd[0]} exited with {code}", file=sys.stderr)
+            raise Fail("failed")
+        return code, out.decode("utf-8", "replace")
+
+    def publish(self, src, stem, ext=""):
+        """Move a staged file or folder to a free name; never replaces anything."""
+        if not src.exists():
+            raise Fail("failed")
+        stem = stem.encode("utf-8", "surrogateescape")[:200].decode("utf-8", "ignore") or "result"
+        for n in range(1, 10_000):
+            dst = self.outdir / f"{stem}{'' if n == 1 else f'-{n}'}{ext}"
+            if os.path.lexists(dst):
+                continue
+            with holding_signals():
+                try:
+                    if src.is_dir():
+                        os.mkdir(dst)
+                        os.rename(src, dst)
+                    else:
+                        try:
+                            os.link(src, dst)
+                            src.unlink()
+                        except FileExistsError:
+                            raise
+                        except OSError:
+                            open(dst, "xb").close()
+                            os.replace(src, dst)
+                except FileExistsError:
+                    continue
+            return str(dst)
+        raise Fail("failed")
+
+class holding_signals:
+    """Delays TERM over the few steps that must not be cut in half."""
+    depth = 0
+    pending = False
+
+    def __enter__(self):
+        holding_signals.depth += 1
+
+    def __exit__(self, kind, *_):
+        holding_signals.depth -= 1
+        if not holding_signals.depth and holding_signals.pending and kind is None:
+            holding_signals.pending = False
+            raise Stopped
+
+def on_signal(*_):
+    if holding_signals.depth:
+        holding_signals.pending = True
+        return
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, signal.SIG_IGN)
+    raise Stopped
+
+def result(out=(), text="", note=""):
+    return {"out": list(out), "text": text[:MAX_TEXT], "note": note}
+
+def magick(job, args):
+    job.run(["magick", "-limit", "thread", str(THREADS)] + args)
+
+def image(job, act, src, fmt):
+    name = job.link(src, fmt)
+    first = f"{fmt}:{name}[0]"
+    ext = "." + fmt
+    stage = job.stage
+
+    if act == "ocr":
+        need_tool("tesseract")
+        if fmt in ("heic", "avif"):
+            magick(job, [first, "-auto-orient", "png:ocr.png"])
+            name = "ocr.png"
+        _, langs = job.run(["tesseract", "--list-langs"])
+        use = "+".join(x for x in ("eng", "rus", "ukr") if x in langs.split()) or "eng"
+        _, text = job.run(["tesseract", name, "stdout", "-l", use])
+        return result(text=text.strip(), note="" if text.strip() else "no text found")
+
+    if act == "qrread":
+        need_tool("zbarimg")
+        if fmt in ("heic", "avif"):
+            magick(job, [first, "-auto-orient", "png:qr.png"])
+            name = "qr.png"
+        code, text = job.run(["zbarimg", "-q", "--raw", name], ok=(0, 4))
+        return result(text=text.rstrip("\n"), note="no code found" if code == 4 else "")
+
+    if act.startswith("convert-"):
+        to = act.split("-")[1]
+        args = [first, "-auto-orient"]
+        if to == "jpg":
+            args += ["-background", "white", "-flatten", "-quality", "92"]
+        magick(job, args + [f"{to}:o/out.{to}"])
+        return result([job.publish(stage / f"out.{to}", src.stem, "." + to)])
+
+    whole = f"{fmt}:{name}"
+    if act == "strip":
+        magick(job, [whole, "-auto-orient", "+profile", "!icc,*", "+set", "comment", "+set", "label",
+                     "-define", "png:exclude-chunk=EXIF,iTXt,tEXt,zTXt,date,time", f"{fmt}:o/out{ext}"])
+        return result([job.publish(stage / f"out{ext}", src.stem + "-clean", ext)])
+
+    if act == "square":
+        to = fmt if fmt in ("jpg", "png", "webp") else "png"
+        magick(job, [first, "-auto-orient", "-background", "white" if to == "jpg" else "none",
+                     "-gravity", "center", "-set", "option:side", "%[fx:max(w,h)]", "-extent", "%[side]x%[side]",
+                     f"{to}:o/out.{to}"])
+        return result([job.publish(stage / f"out.{to}", src.stem + "-square", "." + to)])
+
+    return smaller_image(job, src, first)
+
+def smaller_moving(job, src, fmt, name):
+    """An animated picture stays animated: fewer pixels, every frame and its timing kept."""
+    to = "gif" if fmt == "gif" else "webp"
+    for i, scale in enumerate((100, 75, 50)):
+        args = [f"{fmt}:{name}", "-coalesce"] + (["-resize", f"{scale}%"] if scale < 100 else [])
+        magick(job, args + (["-layers", "optimize"] if to == "gif" else ["-quality", "78"]) + [f"{to}:o/move{i}.{to}"])
+        progress((i + 1) / 4)
+        best = job.stage / f"move{i}.{to}"
+        if best.stat().st_size < src.stat().st_size * 0.8:
+            return result([job.publish(best, src.stem + "-small", "." + to)])
+    return result(note="already small")
+
+def smaller_image(job, src, first):
+    kind, name = first.split(":", 1)
+    if kind in ("gif", "webp"):
+        name = re.sub(r"\[0\]$", "", name)
+        _, frames = job.run(["magick", "identify", "-format", "%n\n", f"{kind}:{name}"])
+        if int(frames.split()[0]) > 1:
+            return smaller_moving(job, src, kind, name)
+    _, info = job.run(["magick", "identify", "-format", "%[opaque] %w %h", first])
+    opaque, w, h = info.split()
+    opaque, side = opaque.lower() == "true", max(int(w), int(h))
+    base = [first, "-auto-orient", "+profile", "!icc,*"]
+    fmt = first.split(":")[0]
+    best = None
+    if fmt in ("png", "bmp", "tiff", "gif"):
+        magick(job, base + ["-define", "png:compression-level=9", "png:o/try.png"])
+        best = job.stage / "try.png"
+    to = "jpg" if opaque and fmt != "webp" else "webp"
+    if not best or best.stat().st_size > IMAGE_TARGET:
+        steps = [(90, 0), (84, 0)] + [(84, s) for s in (3840, 3200, 2560, 2048, 1600) if s < side]
+        for i, (q, limit) in enumerate(steps):
+            resize = ["-resize", f"{limit}x{limit}>"] if limit else []
+            magick(job, base + resize + ["-quality", str(q), f"{to}:o/try.{to}"])
+            best = job.stage / f"try.{to}"
+            progress((i + 1) / (len(steps) + 1))
+            if best.stat().st_size <= IMAGE_TARGET:
+                break
+    size = best.stat().st_size
+    if size >= src.stat().st_size:
+        return result(note="already small")
+    note = "" if size <= IMAGE_TARGET else "still over 1 MB"
+    return result([job.publish(best, src.stem + "-small", best.suffix)], note=note)
+
+def probe(job, name):
+    _, out = job.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-format_whitelist", DEMUXERS,
+                      "-show_entries", "format=duration:stream=codec_type,codec_name", "-of", "json", "file:" + name])
+    data = json.loads(out)
+    try:
+        duration = float(data.get("format", {}).get("duration", 0))
+    except ValueError:
+        duration = 0.0
+    codecs = {}
+    for s in data.get("streams", []):
+        codecs.setdefault(s.get("codec_type"), s.get("codec_name"))
+    return duration, codecs
+
+def ffmpeg(job, name, args, duration, pre=(), check=True):
+    def line(text):
+        key, _, value = text.partition("=")
+        if key == "out_time_us" and value.isdigit() and duration:
+            progress(min(int(value) / 1e6 / duration, 0.99))
+
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-nostats", "-progress", "pipe:1", "-y", *pre,
+           "-protocol_whitelist", "file", "-format_whitelist", DEMUXERS, "-threads", str(THREADS),
+           "-i", "file:" + name, "-threads", str(THREADS), "-filter_threads", str(THREADS), *args]
+    code, _ = job.run(cmd, ok=(0,) if check else None, on_line=line)
+    return code == 0
+
+def video(job, act, src, fmt):
+    name = job.link(src, fmt)
+    duration, codecs = probe(job, name)
+    out = job.stage
+
+    if act == "audio":
+        if "audio" not in codecs:
+            raise Fail("no_audio")
+        ext = {"aac": ".m4a", "mp3": ".mp3", "opus": ".opus", "vorbis": ".ogg", "flac": ".flac"}.get(codecs["audio"])
+        codec = ["-c:a", "copy"] if ext else ["-c:a", "libmp3lame", "-q:a", "2"]
+        ext = ext or ".mp3"
+        ffmpeg(job, name, ["-map", "0:a:0", *codec, "o/out" + ext], duration)
+        return result([job.publish(out / ("out" + ext), src.stem, ext)])
+
+    if "video" not in codecs:
+        raise Fail("failed")
+
+    if act == "frame":
+        ffmpeg(job, name, ["-map", "0:v:0", "-frames:v", "1", "-update", "1", "o/out.png"], 0,
+               pre=["-ss", f"{duration * 0.1:.3f}"])
+        return result([job.publish(out / "out.png", src.stem + "-frame", ".png")])
+
+    if act == "gif":
+        graph = ("fps=12,scale=w='min(480,iw)':h=-2:flags=lanczos,split[a][b];"
+                 "[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer")
+        ffmpeg(job, name, ["-t", "30", "-filter_complex", graph, "-loop", "0", "o/out.gif"], min(duration, 30))
+        return result([job.publish(out / "out.gif", src.stem, ".gif")], note="first 30 s" if duration > 30 else "")
+
+    return smaller_video(job, name, src, duration, "audio" in codecs)
+
+def smaller_video(job, name, src, duration, has_audio):
+    if not duration:
+        raise Fail("failed")
+    size = src.stat().st_size
+    total = min(VIDEO_TARGET * 0.93, size * 0.7) * 8 / duration
+    sound = 96_000 if has_audio else 0
+    rate = int(min(max(total - sound, 100_000), 8_000_000))
+    target = out = job.stage / "out.mp4"
+    encoder = ""
+    for attempt in range(2):
+        height = 480 if rate < 1_000_000 else 720 if rate < 2_500_000 else 1080
+        scale = f"scale=w='trunc(iw*min(1,{height}/ih)/2)*2':h='trunc(ih*min(1,{height}/ih)/2)*2'"
+        tail = ["-map", "0:v:0", "-map", "0:a:0?", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart"]
+        limit = ["-maxrate", str(rate), "-bufsize", str(rate * 2)]
+        done = False
+        devices = sorted(Path("/dev/dri").glob("renderD*")) if os.environ.get("ROSA_VAAPI") != "0" else []
+        if devices and encoder != "x264":
+            done = ffmpeg(job, name, ["-vf", scale + ",format=nv12,hwupload", "-c:v", "h264_vaapi",
+                                      "-b:v", str(rate), *limit, *tail, "o/out.mp4"], duration,
+                          pre=["-vaapi_device", str(devices[0])], check=False)
+            encoder = "vaapi" if done else ""
+        if not done:
+            ffmpeg(job, name, ["-vf", scale + ",format=yuv420p", "-c:v", "libx264", "-preset", "medium",
+                               "-crf", "23", *limit, *tail, "o/out.mp4"], duration)
+            encoder = "x264"
+        if target.stat().st_size <= VIDEO_TARGET or attempt:
+            break
+        rate = max(int(rate * VIDEO_TARGET * 0.85 / target.stat().st_size), 80_000)
+    if out.stat().st_size >= size:
+        return result(note="already small")
+    note = encoder if out.stat().st_size <= VIDEO_TARGET else "still over 50 MB"
+    return result([job.publish(out, src.stem + "-small", ".mp4")], note=note)
+
+def audio(job, act, src, fmt):
+    name = job.link(src, fmt)
+    duration, codecs = probe(job, name)
+    if "audio" not in codecs:
+        raise Fail("no_audio")
+    mp3 = ["-c:a", "libmp3lame", "-q:a", "2"]
+    if act == "mp3":
+        ext, codec, stem = ".mp3", mp3, src.stem
+    else:
+        ext, codec = {"m4a": (".m4a", ["-c:a", "aac", "-b:a", "192k"]),
+                      "flac": (".flac", ["-c:a", "flac"]),
+                      "wav": (".wav", ["-c:a", "pcm_s16le"]),
+                      "ogg": (".ogg", ["-c:a", "libvorbis", "-q:a", "5"]),
+                      "opus": (".opus", ["-c:a", "libopus", "-b:a", "128k"])}.get(fmt, (".mp3", mp3))
+        codec = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", *codec]
+        stem = src.stem + "-quiet"
+    ffmpeg(job, name, ["-map", "0:a:0", *codec, "o/out" + ext], duration)
+    return result([job.publish(job.stage / ("out" + ext), stem, ext)])
+
+def pdf(job, act, src, fmt):
+    name = job.link(src, "pdf")
+    stage = job.stage
+    if act == "text":
+        job.run(["pdftotext", "-layout", name, "o/out.txt"])
+        with open(stage / "out.txt", encoding="utf-8", errors="replace") as f:
+            text = f.read(MAX_TEXT).strip()
+        if not text:
+            return result(note="no text in this pdf")
+        return result([job.publish(stage / "out.txt", src.stem, ".txt")], text)
+    if act == "images":
+        (stage / "pages").mkdir()
+        job.run(["pdftoppm", "-png", "-r", "150", name, "o/pages/page"])
+        if not any((stage / "pages").iterdir()):
+            raise Fail("failed")
+        return result([job.publish(stage / "pages", src.stem + "-pages")])
+    job.run(["gs", "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-sDEVICE=pdfwrite", "-dPDFSETTINGS=/ebook",
+             "-sOutputFile=o/out.pdf", name])
+    if (stage / "out.pdf").stat().st_size >= src.stat().st_size:
+        return result(note="already small")
+    return result([job.publish(stage / "out.pdf", src.stem + "-small", ".pdf")])
+
+def doc(job, act, src, fmt):
+    name = job.link(src, fmt)
+    profile = job.scratch / "profile"
+    (profile / "user").mkdir(parents=True)
+    security = "/org.openoffice.Office.Common/Security/Scripting"
+    items = "".join(f'<item oor:path="{security}"><prop oor:name="{k}" oor:op="fuse"><value>{v}</value></prop></item>'
+                    for k, v in (("BlockUntrustedRefererLinks", "true"), ("MacroSecurityLevel", "3")))
+    (profile / "user" / "registrymodifications.xcu").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?><oor:items xmlns:oor="http://openoffice.org/2001/registry">'
+        + items + "</oor:items>")
+    offline = {k: "http://127.0.0.1:9" for k in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY")}
+    job.run(["libreoffice", "-env:UserInstallation=" + profile.as_uri(), "--headless", "--norestore",
+             "--convert-to", "pdf", "--outdir", "o", name], env={**offline, "no_proxy": ""})
+    return result([job.publish(job.stage / "in.pdf", src.stem, ".pdf")])
+
+def parts_of(name):
+    """Path pieces of an archive member; anything that could leave the folder is refused."""
+    parts = [p for p in name.split("/") if p not in ("", ".")]
+    if name.startswith("/") or ".." in parts or "\0" in name:
+        raise Fail("unsafe")
+    return tuple(parts)
+
+class Unpack:
+    def __init__(self, root, total):
+        self.root, self.total = root, total
+        self.bytes = self.files = 0
+        self.links = {}
+        self.dirs = {()}
+
+    def count(self, n=1):
+        self.files += n
+        if self.files > MAX_FILES:
+            raise Fail("too_big")
+
+    def mkdir(self, parts):
+        for i in range(1, len(parts) + 1):
+            if parts[:i] not in self.dirs:
+                self.count()
+                self.root.joinpath(*parts[:i]).mkdir(exist_ok=True)
+                self.dirs.add(parts[:i])
+
+    def write(self, parts, stream, executable=False):
+        if not parts:
+            raise Fail("unsafe")
+        self.mkdir(parts[:-1])
+        self.count()
+        with open(self.root.joinpath(*parts), "wb") as f:
+            while chunk := stream.read(1 << 20):
+                self.bytes += len(chunk)
+                if self.bytes > MAX_BYTES:
+                    raise Fail("too_big")
+                f.write(chunk)
+                if self.total:
+                    progress(min(self.bytes / self.total, 0.99))
+        if executable:
+            os.chmod(self.root.joinpath(*parts), 0o755)
+
+    def symlink(self, parts, target):
+        if not parts or not target or target.startswith("/") or "\0" in target:
+            raise Fail("unsafe")
+        self.count()
+        self.links[parts] = target
+
+    def follow(self, at, target, depth=0):
+        """Walk a link target by names only: it may not climb above the folder at any step."""
+        if depth > 40 or target.startswith("/"):
+            raise Fail("unsafe")
+        for piece in target.split("/"):
+            if piece in ("", "."):
+                continue
+            if piece == "..":
+                if not at:
+                    raise Fail("unsafe")
+                at = at[:-1]
+            else:
+                at = at + (piece,)
+                if at in self.links:
+                    at = self.follow(at[:-1], self.links[at], depth + 1)
+        return at
+
+    def finish(self):
+        for parts, target in self.links.items():
+            if any(parts[:i] in self.links for i in range(1, len(parts))):
+                raise Fail("unsafe")
+            self.follow(parts[:-1], target)
+        for parts, target in self.links.items():
+            self.mkdir(parts[:-1])
+            os.symlink(target, self.root.joinpath(*parts))
+
+def unzip(src, root):
+    with zipfile.ZipFile(src) as z:
+        infos = z.infolist()
+        if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_BYTES:
+            raise Fail("too_big")
+        u = Unpack(root, sum(i.file_size for i in infos))
+        for info in infos:
+            parts = parts_of(info.filename)
+            mode = info.external_attr >> 16
+            if info.flag_bits & 1:
+                raise Fail("password")
+            if info.is_dir():
+                u.mkdir(parts)
+            elif stat.S_ISLNK(mode):
+                if info.file_size > 4096:
+                    raise Fail("unsafe")
+                u.symlink(parts, z.read(info).decode("utf-8", "surrogateescape"))
+            else:
+                with z.open(info) as f:
+                    u.write(parts, f, bool(mode & 0o111))
+        u.finish()
+
+def untar(tar, root):
+    u = Unpack(root, 0)
+    for m in tar:
+        parts = parts_of(m.name)
+        if m.isdir():
+            u.mkdir(parts)
+        elif m.isreg():
+            if u.bytes + m.size > MAX_BYTES:
+                raise Fail("too_big")
+            u.write(parts, tar.extractfile(m), bool(m.mode & 0o111))
+        elif m.issym():
+            u.symlink(parts, m.linkname)
+        elif m.islnk():
+            origin = parts_of(m.linkname)
+            path = root.joinpath(*origin)
+            if not origin or any(origin[:i] in u.links for i in range(1, len(origin) + 1)) or not path.is_file():
+                raise Fail("unsafe")
+            if origin != parts:
+                with open(path, "rb") as f:
+                    u.write(parts, f, bool(m.mode & 0o111))
+        else:
+            raise Fail("unsafe")
+    u.finish()
+
+def un7z(job, src, fmt, root):
+    name = job.link(src, fmt)
+    _, listed = job.run(["7z", "l", "-slt", "-ba", "-p", name])
+    total = files = 0
+    for block in listed.split("\n\n"):
+        item = dict(line.split(" = ", 1) for line in block.splitlines() if " = " in line)
+        if "Path" not in item:
+            continue
+        parts_of(item["Path"].replace("\\", "/"))
+        attrs = item.get("Attributes", "").split()
+        if item.get("Symbolic Link") or item.get("Hard Link") or any(a.startswith("l") for a in attrs):
+            raise Fail("unsafe")
+        files += 1
+        total += int(item.get("Size") or 0)
+    if files > MAX_FILES or total > MAX_BYTES:
+        raise Fail("too_big")
+
+    def watch():
+        size = count = 0
+        for base, dirs, names in os.walk(root):
+            count += len(dirs) + len(names)
+            for n in names:
+                try:
+                    size += os.lstat(os.path.join(base, n)).st_size
+                except OSError:
+                    pass
+        if size > MAX_BYTES or count > MAX_FILES:
+            raise Fail("too_big")
+        if total:
+            progress(min(size / total, 0.99))
+
+    job.run(["7z", "x", "-y", "-p", "-bso0", "-bsp0", f"-mmt={THREADS}", "-oo/files", name], tick=watch)
+    watch()
+    for base, dirs, names in os.walk(root):
+        if any(os.path.islink(os.path.join(base, n)) for n in dirs + names):
+            raise Fail("unsafe")
+
+def unpack(job, act, src, fmt):
+    root = job.stage / "files"
+    root.mkdir()
+    stem = re.sub(r"(\.tar)?\.[^.]+$", "", src.name) or "unpacked"
+    try:
+        if fmt == "zip":
+            unzip(src, root)
+        elif fmt in ("7z", "rar"):
+            un7z(job, src, fmt, root)
+        else:
+            try:
+                tar = tarfile.open(src, "r:*")
+            except tarfile.ReadError:
+                opener = {"gz": gzip.open, "bz2": bz2.open, "xz": lzma.open}.get(fmt)
+                if fmt == "zst":
+                    from compression import zstd
+                    opener = zstd.open
+                if not opener or re.search(r"\.(tar\.\w+|tgz|tbz2|txz|tzst)$", src.name, re.I):
+                    raise Fail("broken") from None
+                with opener(src, "rb") as f:
+                    Unpack(root, 0).write((src.stem or "unpacked",), f)
+            else:
+                with tar:
+                    untar(tar, root)
+    except (zipfile.BadZipFile, tarfile.TarError, lzma.LZMAError, zlib.error, EOFError, NotImplementedError):
+        raise Fail("broken") from None
+    except RuntimeError:
+        raise Fail("password") from None
+    return result([job.publish(root, stem)])
+
+def members(sources):
+    """(path, name inside the archive) for everything to pack, without following links."""
+    used = set()
+    for src in sources:
+        base, n = src.name or "files", 1
+        while base in used:
+            n += 1
+            base = f"{src.stem}-{n}{src.suffix}"
+        used.add(base)
+        real = src.resolve()
+        yield real, base
+        if real.is_dir():
+            for top, dirs, names in os.walk(real):
+                dirs[:] = sorted(d for d in dirs if not d.startswith(STAGE))
+                for n_ in dirs + sorted(names):
+                    path = Path(top, n_)
+                    yield path, f"{base}/{path.relative_to(real).as_posix()}"
+
+def pack(job, act, sources):
+    items = []
+    skipped = total = 0
+    for path, name in members(sources):
+        info = path.lstat()
+        if stat.S_ISLNK(info.st_mode):
+            target = os.readlink(path)
+            inside = os.path.normpath(os.path.join(os.path.dirname(name), target))
+            if target.startswith("/") or not inside.startswith(name.split("/")[0] + "/"):
+                skipped += 1
+                continue
+        elif not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+            skipped += 1
+            continue
+        elif stat.S_ISREG(info.st_mode):
+            total += info.st_size
+        items.append((path, name, info))
+    done = 0
+
+    def step(info):
+        nonlocal done
+        if stat.S_ISREG(info.st_mode) and total:
+            done += info.st_size
+            progress(min(done / total, 0.99))
+
+    if act == "zip":
+        ext = ".zip"
+        with zipfile.ZipFile(job.stage / "out.zip", "x", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
+            for path, name, info in items:
+                if stat.S_ISLNK(info.st_mode):
+                    link = zipfile.ZipInfo(name)
+                    link.create_system = 3
+                    link.external_attr = (stat.S_IFLNK | 0o777) << 16
+                    z.writestr(link, os.readlink(path))
+                else:
+                    z.write(path, name)
+                step(info)
+    else:
+        ext = ".tar.zst"
+        from compression import zstd
+        options = {zstd.CompressionParameter.nb_workers: THREADS}
+        with tarfile.open(job.stage / "out.tar.zst", "x:zst", options=options) as t:
+            for path, name, info in items:
+                t.add(path, name, recursive=False)
+                step(info)
+    first = sources[0]
+    stem = (first.name if first.is_dir() else first.stem) if len(sources) == 1 else "archive"
+    note = f"skipped {skipped} links or special files" if skipped else ""
+    return result([job.publish(job.stage / ("out" + ext), stem or "archive", ext)], note=note)
+
+QR_BLOCKS = {1: (10, [16]), 2: (16, [28]), 3: (26, [44]), 4: (18, [32] * 2), 5: (24, [43] * 2),
+             6: (16, [27] * 4), 7: (18, [31] * 4), 8: (22, [38] * 2 + [39] * 2), 9: (22, [36] * 3 + [37] * 2),
+             10: (26, [43] * 4 + [44])}
+QR_ALIGN = {1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34], 7: [6, 22, 38],
+            8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50]}
+QR_MASKS = [lambda r, c: (r + c) % 2, lambda r, c: r % 2, lambda r, c: c % 3, lambda r, c: (r + c) % 3,
+            lambda r, c: (r // 2 + c // 3) % 2, lambda r, c: r * c % 2 + r * c % 3,
+            lambda r, c: (r * c % 2 + r * c % 3) % 2, lambda r, c: ((r + c) % 2 + r * c % 3) % 2]
+
+def gf_mul(a, b):
+    out = 0
+    while b:
+        if b & 1:
+            out ^= a
+        a, b = (a << 1) ^ (0x11D if a & 0x80 else 0), b >> 1
+    return out
+
+def reed_solomon(data, n):
+    gen, root = [1], 1
+    for _ in range(n):
+        gen = [a ^ gf_mul(b, root) for a, b in zip(gen + [0], [0] + gen)]
+        root = gf_mul(root, 2)
+    rest = [0] * n
+    for byte in data:
+        factor = byte ^ rest.pop(0)
+        rest.append(0)
+        rest = [r ^ gf_mul(g, factor) for r, g in zip(rest, gen[1:])]
+    return rest
+
+def qr_codewords(data):
+    for version, (ecc, sizes) in QR_BLOCKS.items():
+        count_bits = 8 if version < 10 else 16
+        room = sum(sizes) * 8
+        if 4 + count_bits + len(data) * 8 <= room:
+            break
+    else:
+        raise Fail("too_long")
+    bits = "0100" + format(len(data), f"0{count_bits}b") + "".join(f"{b:08b}" for b in data)
+    bits += "0" * min(4, room - len(bits))
+    bits += "0" * (-len(bits) % 8)
+    words = [int(bits[i:i + 8], 2) for i in range(0, len(bits), 8)]
+    words += [(0xEC, 0x11)[i % 2] for i in range(sum(sizes) - len(words))]
+    blocks, at = [], 0
+    for size in sizes:
+        blocks.append(words[at:at + size])
+        at += size
+    checks = [reed_solomon(b, ecc) for b in blocks]
+    out = [b[i] for i in range(max(sizes)) for b in blocks if i < len(b)]
+    return version, out + [c[i] for i in range(ecc) for c in checks]
+
+def bch(value, poly, extra):
+    rest = value << extra
+    while rest.bit_length() > extra:
+        rest ^= poly << (rest.bit_length() - poly.bit_length())
+    return (value << extra) | rest
+
+def qr_penalty(g):
+    n = len(g)
+    score = 0
+    lines = ["".join("1" if v else "0" for v in row) for row in g]
+    lines += ["".join(col) for col in zip(*lines)]
+    for line in lines:
+        score += sum(len(m.group()) - 2 for m in re.finditer(r"0{5,}|1{5,}", line))
+        score += 40 * len(re.findall(r"(?=10111010000|00001011101)", line))
+    for r in range(n - 1):
+        for c in range(n - 1):
+            if g[r][c] == g[r][c + 1] == g[r + 1][c] == g[r + 1][c + 1]:
+                score += 3
+    dark = sum(map(sum, g)) * 100 / (n * n)
+    return score + int(abs(dark - 50) / 5) * 10
+
+def qr_matrix(data):
+    version, words = qr_codewords(data)
+    n = 17 + 4 * version
+    grid = [[False] * n for _ in range(n)]
+    fixed = [[False] * n for _ in range(n)]
+
+    def put(r, c, v):
+        grid[r][c], fixed[r][c] = bool(v), True
+
+    for i in range(n):
+        put(6, i, i % 2 == 0)
+        put(i, 6, i % 2 == 0)
+    for cr, cc in ((3, 3), (3, n - 4), (n - 4, 3)):
+        for dr in range(-4, 5):
+            for dc in range(-4, 5):
+                if 0 <= cr + dr < n and 0 <= cc + dc < n:
+                    put(cr + dr, cc + dc, max(abs(dr), abs(dc)) not in (2, 4))
+    pos = QR_ALIGN[version]
+    for r in pos:
+        for c in pos:
+            if (r, c) not in ((6, 6), (6, pos[-1]), (pos[-1], 6)):
+                for dr in range(-2, 3):
+                    for dc in range(-2, 3):
+                        put(r + dr, c + dc, max(abs(dr), abs(dc)) != 1)
+
+    def format_bits(mask):
+        bits = bch(mask, 0x537, 10) ^ 0x5412
+        for i in range(15):
+            v = bits >> i & 1
+            put(i if i < 6 else i + 1 if i < 8 else n - 15 + i, 8, v)
+            put(8, n - 1 - i if i < 8 else 7 if i == 8 else 14 - i, v)
+        put(n - 8, 8, 1)
+
+    format_bits(0)
+    if version >= 7:
+        bits = bch(version, 0x1F25, 12)
+        for i in range(18):
+            put(i // 3, n - 11 + i % 3, bits >> i & 1)
+            put(n - 11 + i % 3, i // 3, bits >> i & 1)
+
+    stream = (w >> (7 - i) & 1 for w in words for i in range(8))
+    upward = True
+    for right in range(n - 1, 0, -2):
+        if right <= 6:
+            right -= 1
+        for r in (range(n - 1, -1, -1) if upward else range(n)):
+            for c in (right, right - 1):
+                if not fixed[r][c]:
+                    grid[r][c] = bool(next(stream, 0))
+        upward = not upward
+
+    best = None
+    for mask, rule in enumerate(QR_MASKS):
+        format_bits(mask)
+        trial = [[v != (not fixed[r][c] and rule(r, c) == 0) for c, v in enumerate(row)] for r, row in enumerate(grid)]
+        score = qr_penalty(trial)
+        if best is None or score < best[0]:
+            best = score, trial
+    return best[1]
+
+def qr_png(data, path, scale=8, quiet=4):
+    grid = qr_matrix(data)
+    side = (len(grid) + 2 * quiet) * scale
+    blank = b"\0" + b"\xff" * side
+    rows = [blank] * (quiet * scale)
+    for row in grid:
+        line = [False] * quiet + row + [False] * quiet
+        rows += [b"\0" + b"".join((b"\0" if v else b"\xff") * scale for v in line)] * scale
+    rows += [blank] * (quiet * scale)
+
+    def chunk(tag, body):
+        return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
+
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 0, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+def clean_url(url):
+    path = str(Path(__file__).resolve().parent / "rosa-link")
+    loader = importlib.machinery.SourceFileLoader("rosa_link", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("rosa_link", loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    return module.clean(url)
+
+def download(job, url):
+    (job.stage / "got").mkdir()
+
+    def line(text):
+        m = re.match(r"rosa\s+([\d.]+)%", text)
+        if m:
+            progress(min(float(m.group(1)) / 100, 0.99))
+
+    code, _ = job.run(["yt-dlp", "--ignore-config", "--no-playlist", "--newline", "--no-mtime", "--progress",
+                       "--progress-template", "download:rosa %(progress._percent_str)s",
+                       "-N", str(THREADS), "-o", "o/got/%(title).150B [%(id).40B].%(ext)s", "--", url],
+                      ok=None, on_line=line)
+    got = [p for p in sorted((job.stage / "got").iterdir()) if p.suffix not in (".part", ".ytdl")]
+    if code or not got:
+        raise Fail("failed")
+    return result([job.publish(p, p.stem, p.suffix) for p in got])
+
+def words(job, kind, act, value):
+    if act == "clean":
+        cleaned = clean_url(value)
+        return result(text=cleaned, note="" if cleaned != value else "nothing to remove")
+    if act == "download":
+        return download(job, value)
+    if act == "file":
+        (job.stage / "note.txt").write_text(value, encoding="utf-8", errors="surrogateescape")
+        return result([job.publish(job.stage / "note.txt", "note", ".txt")])
+    qr_png(value.encode("utf-8", "surrogateescape"), job.stage / "qr.png")
+    return result([job.publish(job.stage / "qr.png", "qr", ".png")])
+
+def run(args):
+    if len(args) < 2:
+        raise Fail("usage")
+    act = args[0]
+    kind, fmt, values = parse(args[1:])
+    if kind == "other" and values[0].stat().st_size == 0:
+        raise Fail("empty_file")
+    offer = next((o for o in offers(kind, fmt) if o[0] == act), None)
+    if not offer:
+        raise Fail("bad_act")
+    for tool in offer[2]:
+        need_tool(tool)
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, on_signal)
+    os.nice(max(0, 19 - os.nice(0)))
+    source = None if kind in ("url", "text") else values[0]
+    job = Job(source)
+    try:
+        with holding_signals():
+            job.open()
+        progress(0)
+        if kind in ("url", "text"):
+            done = words(job, kind, act, values[0])
+        elif kind in ("folder", "files"):
+            done = pack(job, act, values)
+        else:
+            handler = {"image": image, "video": video, "audio": audio, "pdf": pdf, "doc": doc, "archive": unpack}[kind]
+            done = handler(job, act, source, fmt)
+        progress(1)
+        say(done)
+    finally:
+        with holding_signals():
+            job.close()
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    args = sys.argv[1:]
+    try:
+        if args[:1] == ["list"]:
+            listing(args[1:])
+        elif args[:1] == ["run"]:
+            run(args[1:])
+        else:
+            raise Fail("usage")
+        return 0
+    except Fail as e:
+        say({"error": e.code, "need": e.need})
+    except Stopped:
+        pass
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except OSError as e:
+        print(f"{type(e).__name__} {errno.errorcode.get(e.errno, '')}", file=sys.stderr)
+        code = {errno.ENOSPC: "no_space", errno.EACCES: "denied", errno.EPERM: "denied", errno.EROFS: "denied"}
+        say({"error": code.get(e.errno, "failed"), "need": ""})
+    except Exception as e:
+        print(type(e).__name__, file=sys.stderr)
+        say({"error": "failed", "need": ""})
+    return 1
+
+if __name__ == "__main__":
+    sys.exit(main())

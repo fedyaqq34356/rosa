@@ -12,29 +12,31 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     vec4 tint;
     vec4 tint2;
+    vec4 sun;
+    vec4 sunTint;
 };
 layout(binding = 1) uniform sampler2D src;
 
 vec3 studio(vec3 r, vec3 tint) {
-    float top = smoothstep(0.55, 0.95, dot(r, normalize(vec3(-0.35, -0.86, 0.38))));
+    float top = smoothstep(0.55, 0.95, dot(r, normalize(sun.xyz + vec3(0.0, -0.06, -0.10))));
     float strip = smoothstep(0.10, 0.0, abs(r.x - 0.74 + r.y * 0.18)) * smoothstep(-0.75, 0.1, r.y) * smoothstep(0.85, 0.2, r.y);
     float sky = smoothstep(0.4, -1.0, r.y);
     float floorL = smoothstep(0.15, 1.0, r.y);
-    return vec3(1.0, 0.985, 0.97) * (top * 1.25 + strip * 0.55) + mix(vec3(0.5), tint, 0.7) * sky * 0.22 + tint * floorL * 0.35;
+    return sunTint.rgb * sun.w * (top * 1.25 + strip * 0.55) + mix(vec3(0.5), tint, 0.7) * sky * 0.22 + tint * floorL * 0.35;
 }
 
 vec3 glass(vec3 n, vec3 tint, vec3 tint2, float lit) {
     float nz = clamp(n.z, 0.0, 1.0);
     float fres = 0.05 + 0.95 * pow(1.0 - nz, 3.2);
     vec3 r = vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0);
-    vec3 key = normalize(vec3(-0.35, -0.80, 0.48));
-    float pool = pow(clamp(dot(n, normalize(vec3(0.30, 0.78, 0.42))), 0.0, 1.0), 2.6);
+    vec3 key = sun.xyz;
+    float pool = pow(clamp(dot(n, normalize(vec3(-sun.x * 0.86, 0.78, 0.42))), 0.0, 1.0), 2.6);
     float body = 0.10 + 0.20 * nz;
     vec3 hue = mix(tint, tint2, clamp(0.5 + 0.5 * n.y + 0.25 * n.x, 0.0, 1.0));
     vec3 col = hue * body * (0.35 + 0.65 * lit) + mix(hue, vec3(1.0), 0.22) * pool * (0.20 + 0.75 * lit);
     col += studio(r, hue) * (0.10 + 0.90 * fres) * (0.45 + 0.55 * lit);
     float spec = pow(clamp(dot(r, key), 0.0, 1.0), 90.0);
-    col += vec3(spec) * (0.5 + 0.6 * lit);
+    col += sunTint.rgb * spec * (0.5 + 0.6 * lit);
     return col;
 }
 vec2 warp(vec2 uv, float k) {

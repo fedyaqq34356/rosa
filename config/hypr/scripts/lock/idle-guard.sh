@@ -58,7 +58,7 @@ fi
 
 case "$ACTION" in
     lock)
-        pidof hyprlock >/dev/null || "$CONF/scripts/lock.sh"
+        "$CONF/scripts/lock/lock.sh"
         ;;
     dpms-off)
         hyprdo dispatch dpms off

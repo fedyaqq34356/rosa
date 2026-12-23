@@ -3,7 +3,8 @@
 var SHOWS = [
     { id: "fall", from: "2026-12-22", when: "power", mode: "torch" },
     { id: "seat", from: "2026-12-24", when: "back", mode: "plain", was: "chair", again: "2026-12-25", soft: 45 },
-    { id: "spot", from: "2026-12-26", when: "late", mode: "plain", was: "blind", soft: 45 }
+    { id: "spot", from: "2026-12-26", when: "late", mode: "plain", was: "blind", soft: 45 },
+    { id: "eye", from: "2026-12-27", when: "update", mode: "plain", tail: 6000 }
 ];
 var AWAY = 600000, STAY = 300000;
 
@@ -15,7 +16,7 @@ function pick(when, s) {
     if (!s.loaded || s.stopped)
         return null;
     const today = day(s.now);
-    for (const k in s.seen)
+    if (when !== "update") for (const k in s.seen)
         if (day(s.seen[k]) === today)
             return null;
     for (const e of SHOWS)

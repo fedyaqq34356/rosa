@@ -39,6 +39,31 @@ Singleton {
     readonly property bool phoneCalls: adapter.phoneCalls === undefined ? true : adapter.phoneCalls
     readonly property bool phoneCodes: adapter.phoneCodes === undefined ? true : adapter.phoneCodes
     readonly property bool phoneLock: adapter.phoneLock === undefined ? true : adapter.phoneLock
+    readonly property string mascot: adapter.mascot === undefined ? "turns" : adapter.mascot
+    readonly property bool sunLight: adapter.sunLight === undefined ? true : adapter.sunLight
+    readonly property bool warmEvening: adapter.warmEvening === undefined ? true : adapter.warmEvening
+    readonly property bool cursorLight: adapter.cursorLight === undefined ? true : adapter.cursorLight
+    readonly property bool shareVeil: adapter.shareVeil === undefined ? true : adapter.shareVeil
+    readonly property bool rescue: adapter.rescue === undefined ? true : adapter.rescue
+    readonly property bool teasers: adapter.teasers === undefined ? true : adapter.teasers
+    readonly property bool callHush: adapter.callHush === undefined ? true : adapter.callHush
+    readonly property bool earsPause: adapter.earsPause === undefined ? true : adapter.earsPause
+    readonly property bool cleanLinks: adapter.cleanLinks === undefined ? true : adapter.cleanLinks
+    readonly property bool beads: adapter.beads === undefined ? true : adapter.beads
+    readonly property bool fileFlow: adapter.fileFlow === undefined ? true : adapter.fileFlow
+    readonly property string glow: adapter.glow === undefined ? "auto" : adapter.glow
+    readonly property bool quietLight: adapter.quietLight === undefined ? true : adapter.quietLight
+    readonly property var quietApps: adapter.quietApps || []
+    readonly property bool timeThread: adapter.timeThread === undefined ? true : adapter.timeThread
+    readonly property bool beacon: adapter.beacon === undefined ? true : adapter.beacon
+    readonly property bool windowLight: adapter.windowLight === undefined ? true : adapter.windowLight
+    readonly property bool workLight: adapter.workLight === undefined ? true : adapter.workLight
+    readonly property bool dawn: adapter.dawn === undefined ? true : adapter.dawn
+    readonly property bool glassWeather: adapter.glassWeather === undefined ? true : adapter.glassWeather
+    readonly property bool prism: adapter.prism === undefined ? true : adapter.prism
+    readonly property bool caustic: adapter.caustic === undefined ? true : adapter.caustic
+    readonly property bool seen: adapter.seen === undefined ? false : adapter.seen
+    readonly property string dawnDay: adapter.dawnDay || ""
     readonly property bool undoClose: adapter.undoClose === undefined ? true : adapter.undoClose
     onRunesChanged: root.syncRunes()
     function syncRunes() {
@@ -124,6 +149,31 @@ Singleton {
             property bool windowPhysics: true
             property bool runes: true
             property bool undoClose: true
+            property bool callHush: true
+            property bool rescue: true
+            property bool teasers: true
+            property bool shareVeil: true
+            property bool earsPause: true
+            property bool cleanLinks: true
+            property bool beads: true
+            property bool fileFlow: true
+            property string glow: "auto"
+            property bool quietLight: true
+            property var quietApps: []
+            property bool timeThread: true
+            property bool beacon: true
+            property bool windowLight: true
+            property bool workLight: true
+            property bool dawn: true
+            property bool glassWeather: true
+            property bool prism: true
+            property bool caustic: true
+            property bool seen: false
+            property string dawnDay: ""
+            property string mascot: "turns"
+            property bool sunLight: true
+            property bool cursorLight: true
+            property bool warmEvening: true
             property bool phoneCalls: true
             property bool phoneCodes: true
             property bool phoneLock: true

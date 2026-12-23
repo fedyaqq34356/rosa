@@ -43,5 +43,7 @@ ShaderEffect {
         visible: false
     }
 
+    property vector4d sun: Sun.key
+    property color sunTint: Sun.tint
     fragmentShader: "root:/design/shaders/sesliquid.frag.qsb"
 }

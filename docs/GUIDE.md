@@ -1241,6 +1241,27 @@ back on the way out. Brightness, volume, refresh rate and idle timeouts are deli
 | `Super` + `Shift` + `I` | dynamic island settings |
 | `Super` + `Shift` + `L` | lock screen |
 
+**Light, hearing and sight (5.0)**
+
+| Key | Action |
+| --- | --- |
+| `Super` + `Space` | hold: dictate into the window; tap: hands free |
+| `Super` + `Alt` + `Space` | hold: say a reminder |
+| `Super` + `Shift` + `Space` | typed in the wrong layout: fix the word or selection |
+| `Super` + `Ctrl` + `C` | live captions for any sound |
+| `Super` + `Ctrl` + `X` | the last 2 minutes of captions |
+| `Super` + `Ctrl` + `Space` | ask where a button is: hold to speak, tap to type |
+| `Super` + `Ctrl` + `V` | paste everything copied in a row |
+| `Super` + `Ctrl` + `E` | circle a spot, the island reads the date, price or address |
+| `Super` + `Ctrl` + `T` | translate a circled spot in place |
+| `Super` + `Ctrl` + `O` | portal: what to do with a file |
+| `Super` + `Ctrl` + `W` | constellation: keep a set of windows and bring it back |
+| `Super` + `Ctrl` + `L` | put the window on the shelf |
+| `Super` + `Ctrl` + `H` | hide this window from viewers while sharing |
+| `Super` + `Ctrl` + `Y` | search the words seen on the screen (off by default) |
+| `Super` + `Ctrl` + `K` | ray to the cursor, again: to the window |
+| `Super` + `Ctrl` + `J` | spotlight: around the mouse, the window, off |
+
 **Added recently**
 
 | Key | Action |

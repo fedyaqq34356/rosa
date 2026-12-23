@@ -501,6 +501,7 @@ pub fn run() {
     let mut life = crate::jarvis::life::Watcher::new();
     dl.check();
     cam.check();
+    std::thread::spawn(crate::flow::run);
 
     loop {
         let now = Instant::now();

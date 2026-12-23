@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""Remembers the text seen in the active window for the last 24 hours and searches it; all local, one JSON line per object."""
+import argparse
+import fcntl
+import io
+import json
+import os
+import re
+import signal
+import sqlite3
+import subprocess
+import sys
+import time
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+
+KEEP = 24 * 3600
+MAX_ROWS = 4000
+MAX_FOUND = 12
+MAX_SNIPPET = 160
+HIDDEN = "[скрыто]"
+PRIVATE = re.compile(
+    r"keepass|bitwarden|1password|enpass|proton.?pass|seahorse|polkit|private browsing|incognito|inprivate|"
+    r"приватн|инкогнито|інкогніто|анонімн|(?<![a-z])(?:e-?)?bank(?:ing)?(?![a-z])|банк|приват24|monobank|wallet|гаманец|кошел|"
+    r"telegram|ayugram|64gram|whatsapp|(?<![a-z])viber(?![a-z])|^element \||thunderbird|geary|password|парол", re.I)
+PRIVATE_CLASS = re.compile(r"(?<![a-z])(?:signal|element|riot|session|zapzap|discord|vesktop|evolution|betterbird)(?![a-z])", re.I)
+
+class Fail(Exception):
+    def __init__(self, code, need=""):
+        super().__init__(code)
+        self.code, self.need = code, need
+
+SECRET_LINE = re.compile(r"^.*(?:password|token|api[_-]?key)[ \t]*=.*$", re.I | re.M)
+DIGIT_RUN = re.compile(r"\d+(?:[ \t\u00a0-]{1,3}\d+)*")
+CODE = re.compile(r"(?<!\w)(?:\d{3}[- ]\d{3}|\d{4,8})(?!\w)")
+CODE_WORD = re.compile(r"code|код|otp|парол|password", re.I)
+TOKEN = re.compile(r"[\w+=-]{24,}")
+
+SLASHED = re.compile(r"(?<![\w/])[\w+=-][\w+/=-]{31,}")
+
+def key_like(m):
+    s = m.group()
+    dense = len(s) / (s.count("/") + 1) >= 11
+    return HIDDEN if dense and re.search(r"[a-z]", s) and re.search(r"[A-Z]", s) and len(re.findall(r"\d", s)) >= 3 else s
+
+def luhn(digits):
+    total = 0
+    for i, d in enumerate(reversed(digits)):
+        n = int(d) * (2 if i % 2 else 1)
+        total += n - 9 if n > 9 else n
+    return total % 10 == 0
+
+def hide_cards(match):
+    run = match.group()
+    groups = [m.span() for m in re.finditer(r"\d+", run)]
+    out, done, i = [], 0, 0
+    while i < len(groups):
+        digits, end = "", None
+        for j in range(i, len(groups)):
+            digits += run[slice(*groups[j])]
+            if len(digits) > 19:
+                break
+            if len(digits) >= 13 and luhn(digits):
+                end = j
+        if end is None:
+            i += 1
+            continue
+        out += [run[done:groups[i][0]], HIDDEN]
+        done, i = groups[end][1], end + 1
+    return "".join(out) + run[done:]
+
+def redact(text):
+    text = SECRET_LINE.sub(HIDDEN, text)
+    text = DIGIT_RUN.sub(hide_cards, text)
+    src = text
+    text = CODE.sub(lambda m: HIDDEN if CODE_WORD.search(src[max(0, m.start() - 48):m.end() + 48]) else m.group(), src)
+    text = SLASHED.sub(key_like, text)
+    return TOKEN.sub(lambda m: HIDDEN if re.search(r"\d", m.group()) and re.search(r"[^\W\d_]", m.group())
+                     else m.group(), text)
+
+def db_path():
+    return Path(os.environ.get("ROSA_SEEN_DB") or Path.home() / ".local/share/rosa/seen.db")
+
+def connect():
+    path = db_path()
+    if not path.parent.is_dir() or not os.environ.get("ROSA_SEEN_DB"):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.parent.chmod(0o700)
+    os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
+    path.chmod(0o600)
+    db = sqlite3.connect(path, timeout=10)
+    db.execute("PRAGMA secure_delete=ON")
+    db.execute("PRAGMA journal_mode=WAL")
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS seen(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, class TEXT, title TEXT, text TEXT);
+        CREATE INDEX IF NOT EXISTS seen_at ON seen(at);
+        CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(title, text, content='seen', content_rowid='id',
+            tokenize='unicode61 remove_diacritics 2');
+        CREATE TRIGGER IF NOT EXISTS seen_add AFTER INSERT ON seen BEGIN
+            INSERT INTO fts(rowid, title, text) VALUES (new.id, new.title, new.text);
+        END;
+        CREATE TRIGGER IF NOT EXISTS seen_del AFTER DELETE ON seen BEGIN
+            INSERT INTO fts(fts, rowid, title, text) VALUES ('delete', old.id, old.title, old.text);
+        END;
+    """)
+    try:
+        with db:
+            db.execute("INSERT INTO fts(fts, rank) VALUES ('secure-delete', 1)")
+    except sqlite3.DatabaseError:
+        pass
+    purge(db)
+    return db
+
+def purge(db):
+    with db:
+        gone = db.execute("DELETE FROM seen WHERE at < ?", (int(time.time()) - KEEP,)).rowcount
+        gone += db.execute("DELETE FROM seen WHERE id IN (SELECT id FROM seen ORDER BY at DESC, id DESC "
+                           "LIMIT -1 OFFSET ?)", (MAX_ROWS,)).rowcount
+    if gone:
+        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+def store(db, cls, title, text):
+    now = int(time.time())
+    last = db.execute("SELECT id, text FROM seen ORDER BY at DESC, id DESC LIMIT 1").fetchone()
+    with db:
+        if last and last[1] == text:
+            db.execute("UPDATE seen SET at = ? WHERE id = ?", (now, last[0]))
+            return last[0]
+        return db.execute("INSERT INTO seen(at, class, title, text) VALUES (?, ?, ?, ?)",
+                          (now, cls, title, text)).lastrowid
+
+def runtime():
+    return Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+
+def locked():
+    if (runtime() / "rosa-seen.pause").exists():
+        return True
+    for p in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            if p.read_text().strip() == "hyprlock":
+                return True
+        except OSError:
+            pass
+    return False
+
+def command(args, need):
+    try:
+        res = subprocess.run(args, capture_output=True, timeout=30)
+    except FileNotFoundError:
+        raise Fail("missing", need)
+    except subprocess.TimeoutExpired:
+        raise Fail(f"{need}-failed")
+    if res.returncode:
+        raise Fail(f"{need}-failed")
+    return res.stdout
+
+def hypr(what):
+    try:
+        return json.loads(command([os.environ.get("ROSA_HYPRCTL") or "hyprctl", "-j", what], "hyprctl"))
+    except ValueError:
+        raise Fail("hyprctl-failed")
+
+def look(skip):
+    if locked():
+        return None, "locked"
+    win = hypr("activewindow")
+    if not win or not win.get("address") or win.get("hidden") or win.get("mapped") is False:
+        return None, "no-window"
+    names = [str(win.get("class") or ""), str(win.get("title") or "")]
+    if PRIVATE_CLASS.search(names[0]) or any(PRIVATE.search(n) or any(s in n.casefold() for s in skip) for n in names):
+        return None, "private"
+    full = win.get("fullscreen")
+    if full is True or (full is not False and int(full or 0) & 2):
+        return None, "fullscreen"
+    return win, ""
+
+def fingerprint(ppm):
+    try:
+        from PIL import Image
+    except ImportError:
+        raise Fail("missing", "python-pillow")
+    try:
+        im = Image.open(io.BytesIO(ppm))
+        return im.size, im.convert("L").resize((160, 90), Image.BOX).tobytes()
+    except Exception:
+        raise Fail("bad-image")
+
+def same(a, b):
+    return a[0] == b[0] and sum(abs(x - y) > 12 for x, y in zip(a[1], b[1])) <= len(a[1]) // 500
+
+def glance():
+    sys.dont_write_bytecode = True
+    loader = SourceFileLoader("rosa_glance", str(Path(__file__).resolve().parent / "rosa-glance"))
+    mod = module_from_spec(spec_from_loader(loader.name, loader))
+    loader.exec_module(mod)
+    mod.ThreadPoolExecutor = lambda _: ThreadPoolExecutor(1)
+    return mod
+
+def read(ppm):
+    g = glance()
+    try:
+        return "\n".join(l["text"] for l in g.join_lines(g.ocr(io.BytesIO(ppm))))
+    except g.Fail as e:
+        raise Fail(e.code, e.need)
+
+class Watcher:
+    def __init__(self, skip=()):
+        self.skip = [s.strip().casefold() for s in skip if s.strip()]
+        self.last = None
+
+    def step(self):
+        connect().close()
+        win, why = look(self.skip)
+        if not win:
+            return why
+        if not re.fullmatch(r"[0-9a-f]+", str(win.get("stableId") or "")):
+            raise Fail("no-window-id")
+        ppm = command([os.environ.get("ROSA_GRIM") or "grim", "-T", win["stableId"], "-t", "ppm", "-"], "grim")
+        after, _ = look(self.skip)
+        if not after or any(after.get(k) != win.get(k) for k in ("address", "title")):
+            return "changed"
+        key, fp = (win["address"], win.get("title")), fingerprint(ppm)
+        if self.last and self.last[0] == key and same(self.last[1], fp):
+            if self.last[2]:
+                db = connect()
+                with db:
+                    db.execute("UPDATE seen SET at = ? WHERE id = ?", (int(time.time()), self.last[2]))
+                db.close()
+            return "unchanged"
+        text = redact(read(ppm)).strip()
+        row = None
+        if text:
+            db = connect()
+            row = store(db, str(win.get("class") or ""), redact(str(win.get("title") or "")), text)
+            purge(db)
+            db.close()
+        self.last = key, fp, row
+        return "saved" if row else "empty"
+
+def watch(every, skip, once):
+    runtime().mkdir(mode=0o700, parents=True, exist_ok=True)
+    lock = open(runtime() / "rosa-seen.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise Fail("running")
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: sys.exit(0))
+    os.nice(19)
+    watcher = Watcher(skip.split(","))
+    if once:
+        return [{"step": watcher.step()}]
+    connect().close()
+    while True:
+        try:
+            watcher.step()
+        except Fail as e:
+            if e.code == "missing":
+                raise
+            print(json.dumps({"error": e.code, "need": e.need}), flush=True)
+        except Exception as e:
+            print(f"rosa-seen: {type(e).__name__}", file=sys.stderr, flush=True)
+        time.sleep(max(1, every))
+
+def fold(s):
+    out = []
+    for c in s:
+        base = unicodedata.normalize("NFD", c)[0]
+        c = base if base.isascii() else c
+        low = c.lower()
+        out.append(low if len(low) == 1 else c)
+    return "".join(out)
+
+def pattern(terms, phrase):
+    parts = [r"(?<![^\W_])" + re.escape(fold(w)) + (r"[^\W_]*" if prefix else r"(?![^\W_])") for w, prefix in terms]
+    return re.compile((r"[\W_]+" if phrase else "|").join(parts))
+
+def snippet(title, text, terms):
+    flat = text.replace("\n", " ")
+    for phrase in (True, False):
+        rx = pattern(terms, phrase)
+        m = rx.search(fold(flat))
+        if m:
+            start = max(0, min(m.start() - 60, len(flat) - MAX_SNIPPET))
+            return flat[start:start + MAX_SNIPPET].strip(), flat[m.start():m.end()][:MAX_SNIPPET]
+    m = rx.search(fold(title))
+    return flat[:MAX_SNIPPET].strip(), title[m.start():m.end()][:MAX_SNIPPET] if m else ""
+
+def find(words):
+    words = re.findall(r"[^\W_]+", " ".join(words))
+    if not words or not db_path().exists():
+        return []
+    db = connect()
+    found = {}
+
+    def search(query, terms):
+        rows = db.execute("SELECT s.id, s.at, s.class, s.title, s.text FROM fts JOIN seen s ON s.id = fts.rowid "
+                          "WHERE fts MATCH ? ORDER BY s.at DESC, s.id DESC LIMIT ?", (query, MAX_FOUND))
+        for i, at, cls, title, text in rows:
+            if i not in found and len(found) < MAX_FOUND:
+                cut, hit = snippet(title, text, terms)
+                found[i] = {"id": i, "at": at, "app": cls, "title": title, "snippet": cut, "hit": hit}
+
+    terms = [(w, i == len(words) - 1) for i, w in enumerate(words)]
+    search('"' + " ".join(words) + '"*', terms)
+    search(" ".join(f'"{w}"' + ("*" if p else "") for w, p in terms), terms)
+    for cut in (1, 2, 3):
+        if found:
+            break
+        stems = [(w[:max(3, len(w) - cut)], True) if re.search(r"[а-яёіїєґ]", w, re.I) else (w, p) for w, p in terms]
+        search(" ".join(f'"{w}"' + ("*" if p else "") for w, p in stems), stems)
+    db.close()
+    return list(found.values())
+
+def show(row_id):
+    row = None
+    if db_path().exists():
+        db = connect()
+        row = db.execute("SELECT id, at, class, title, text FROM seen WHERE id = ?", (row_id,)).fetchone()
+        db.close()
+    if not row:
+        raise Fail("not-found")
+    return [dict(zip(("id", "at", "app", "title", "text"), row))]
+
+def wipe():
+    for tail in ("", "-wal", "-shm"):
+        Path(f"{db_path()}{tail}").unlink(missing_ok=True)
+    return [{"ok": True}]
+
+def stat():
+    count, first, last, size = 0, None, None, 0
+    if db_path().exists():
+        db = connect()
+        count, first, last = db.execute("SELECT count(*), min(at), max(at) FROM seen").fetchone()
+        db.close()
+        size = sum(p.stat().st_size for p in (Path(f"{db_path()}{t}") for t in ("", "-wal", "-shm")) if p.exists())
+    return [{"count": count, "first": first, "last": last, "size": size}]
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise Fail("usage", message)
+
+def run(argv):
+    p = Parser(prog="rosa-seen")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    w = sub.add_parser("watch")
+    w.add_argument("--every", type=float, default=60)
+    w.add_argument("--skip", default="")
+    w.add_argument("--once", action="store_true", help=argparse.SUPPRESS)
+    sub.add_parser("find")
+    sub.add_parser("text").add_argument("id", type=int)
+    sub.add_parser("wipe")
+    sub.add_parser("stat")
+    if argv[:1] == ["find"]:
+        return find(argv[1:])
+    a = p.parse_args(argv)
+    if a.cmd == "watch":
+        return watch(a.every, a.skip, a.once)
+    if a.cmd == "text":
+        return show(a.id)
+    return wipe() if a.cmd == "wipe" else stat()
+
+def main():
+    os.umask(0o077)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    code = 0
+    try:
+        out = run(sys.argv[1:])
+    except Fail as e:
+        out, code = [{"error": e.code, "need": e.need}], 1
+    except Exception as e:
+        print(f"rosa-seen: {type(e).__name__}", file=sys.stderr)
+        out, code = [{"error": "internal", "need": ""}], 1
+    for line in out:
+        print(json.dumps(line, ensure_ascii=False), flush=True)
+    sys.exit(code)
+
+if __name__ == "__main__":
+    main()

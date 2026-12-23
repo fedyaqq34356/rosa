@@ -373,6 +373,31 @@ Scope {
                         Component.onCompleted: requestPaint()
                     }
 
+                    Repeater {
+                        model: ScriptModel { values: root.dayItems; objectProp: "id" }
+                        delegate: Item {
+                            id: ev
+                            required property var modelData
+                            readonly property real at: {
+                                const w = new Date(ev.modelData.at);
+                                if (!sunArc.has) return 0;
+                                const m = w.getHours() * 60 + w.getMinutes();
+                                return Math.max(-0.05, Math.min(1.05, (m - root.sky.rise) / (root.sky.set - root.sky.rise)));
+                            }
+                            property real spot: ev.at
+                            Behavior on spot { NumberAnimation { duration: 600; easing.type: Easing.InOutCubic } }
+                            readonly property real near: Math.exp(-Math.pow((sunArc.t - ev.spot) * 14, 2))
+                            readonly property bool gone: ev.modelData.done || ev.modelData.fired
+                            x: sunArc.px(ev.spot); y: sunArc.py(ev.spot)
+                            property real k: 0
+                            Component.onCompleted: k = 1
+                            Behavior on k { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
+                            opacity: ev.k * (ev.gone ? 0.45 : 1)
+                            RectangularShadow { x: -9; y: -9; width: 18; height: 18; radius: 9; blur: 14; color: Colors.alpha(Colors.accent, 0.5 + 0.5 * ev.near) }
+                            Rectangle { readonly property real r: 3.5 + 1.5 * ev.near; x: -r; y: -r; width: r * 2; height: r * 2; radius: r; antialiasing: true; color: Qt.tint("#ffffff", Colors.alpha(Colors.accent, 0.35)) }
+                        }
+                    }
+
                     RectangularShadow {
                         x: sunArc.px(sunArc.t) - 15
                         y: sunArc.py(sunArc.t) - 15

@@ -34,5 +34,13 @@ ShaderEffect {
 
     anchors.fill: blobs
     visible: blobs !== null && count > 0
+    property vector4d sun: Sun.key
+    property color sunTint: Sun.tint
+    property vector4d torch: Qt.vector4d(0, 0, 0, 0)
+    readonly property Item home: Window.contentItem
     fragmentShader: "root:/design/shaders/liquid.frag.qsb"
+
+    Window.onContentItemChanged: Dents.watch(Window.contentItem)
+    Component.onCompleted: { Torch.join(this); Dents.watch(Window.contentItem); }
+    Component.onDestruction: Torch.leave(this)
 }

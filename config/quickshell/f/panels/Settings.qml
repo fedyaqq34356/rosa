@@ -386,6 +386,18 @@ Scope {
 
                 SettingsChoice {
                     width: parent.width
+                    label: I18n.t("set.mascot")
+                    current: Prefs.mascot
+                    options: [
+                        { value: "turns", label: I18n.t("set.mascotTurns") },
+                        { value: "thea", label: I18n.t("set.mascotThea") },
+                        { value: "crab", label: I18n.t("set.mascotCrab") }
+                    ]
+                    onPicked: (value) => Prefs.set("mascot", value)
+                }
+
+                SettingsChoice {
+                    width: parent.width
                     label: I18n.t("set.language")
                     current: Prefs.language
                     options: [
@@ -608,7 +620,18 @@ Scope {
                         { key: "greetingEnabled",     title: I18n.t("set.greeting"), hint: I18n.t("set.greetingHint") },
                         { key: "windowPhysics",       title: I18n.t("set.physics"),  hint: I18n.t("set.physicsHint") },
                         { key: "runes",               title: I18n.t("set.runes"),    hint: I18n.t("set.runesHint") },
+                        { key: "sunLight",            title: I18n.t("set.sunLight"), hint: I18n.t("set.sunLightHint") },
+                        { key: "cursorLight",         title: I18n.t("set.cursorLight"), hint: I18n.t("set.cursorLightHint") },
+                        { key: "warmEvening",         title: I18n.t("set.warmEvening"), hint: I18n.t("set.warmEveningHint") },
                         { key: "undoClose",           title: I18n.t("set.undoClose"), hint: I18n.t("set.undoCloseHint") },
+                        { key: "shareVeil", title: I18n.t("set.shareVeil"), hint: I18n.t("set.shareVeilHint") },
+                        { key: "rescue", title: I18n.t("set.rescue"), hint: I18n.t("set.rescueHint") },
+                        { key: "teasers", title: I18n.t("set.teasers"), hint: I18n.t("set.teasersHint") },
+                        { key: "callHush", title: I18n.t("set.callHush"), hint: I18n.t("set.callHushHint") },
+                        { key: "earsPause", title: I18n.t("set.earsPause"), hint: I18n.t("set.earsPauseHint") },
+                        { key: "cleanLinks", title: I18n.t("set.cleanLinks"), hint: I18n.t("set.cleanLinksHint") },
+                        { key: "beads", title: I18n.t("set.beads"), hint: I18n.t("set.beadsHint") },
+                        { key: "fileFlow", title: I18n.t("set.fileFlow"), hint: I18n.t("set.fileFlowHint") },
                         { key: "phoneCalls", title: I18n.t("set.phoneCalls"), hint: I18n.t("set.phoneCallsHint") },
                         { key: "phoneCodes", title: I18n.t("set.phoneCodes"), hint: I18n.t("set.phoneCodesHint") },
                         { key: "phoneLock", title: I18n.t("set.phoneLock"), hint: I18n.t("set.phoneLockHint") },
@@ -628,6 +651,32 @@ Scope {
 
             SettingsSection {
                 order: 1
+                width: parent.width
+                glyph: "󰛨"
+                title: I18n.t("light.title")
+
+                SettingsChoice {
+                    width: parent.width
+                    label: I18n.t("light.budget")
+                    options: [{ value: "auto", label: I18n.t("light.auto") }, { value: "full", label: I18n.t("light.full") }, { value: "calm", label: I18n.t("light.calm") }]
+                    current: Prefs.glow
+                    onPicked: (value) => Prefs.set("glow", value)
+                }
+                Repeater {
+                    model: ["quietLight", "timeThread", "beacon", "windowLight", "workLight", "dawn", "prism", "caustic", "glassWeather"]
+                    SettingsToggle {
+                        required property string modelData
+                        width: parent.width
+                        title: I18n.t("light." + modelData)
+                        hint: I18n.t("light." + modelData + "Hint")
+                        checked: Prefs[modelData]
+                        onToggled: (value) => Prefs.set(modelData, value)
+                    }
+                }
+            }
+
+            SettingsSection {
+                order: 2
                 width: parent.width
                 glyph: "󰐕"
                 title: I18n.t("set.secArrange")
@@ -1339,6 +1388,38 @@ Scope {
             SettingsSection {
                 order: 0
                 width: parent.width
+                glyph: "󰓙"
+                title: I18n.t("doc.title")
+
+                SettingsLink {
+                    width: parent.width
+                    glyph: Doctor.busy ? "󰔟" : Doctor.done && !Doctor.broken && Doctor.sick.length === 0 ? "󰄬" : "󰓙"
+                    title: Doctor.busy ? I18n.t("doc.busy") : I18n.t("doc.check")
+                    hint: Doctor.busy ? (Doctor.found.length > 0 ? Doctor.found[Doctor.found.length - 1][I18n.lang === "ru" ? "ru" : "en"] : "")
+                        : Doctor.broken ? I18n.t("doc.broken")
+                        : !Doctor.done ? I18n.t("doc.hint")
+                        : Doctor.sick.length === 0 ? I18n.t("doc.fine").replace("%1", Doctor.seen)
+                        : I18n.t("doc.some").replace("%1", Doctor.sick.length).replace("%2", Doctor.seen)
+                    tint: Doctor.done && !Doctor.broken && Doctor.sick.length === 0 ? Colors.good : Colors.accent
+                    onActivated: Doctor.check()
+                }
+                Repeater {
+                    model: ScriptModel { values: Doctor.sick; objectProp: "id" }
+                    SettingsLink {
+                        required property var modelData
+                        width: parent.width
+                        glyph: modelData.level === "bad" ? "󰅙" : "󰀦"
+                        title: modelData[I18n.lang === "ru" ? "ru" : "en"]
+                        hint: modelData.fix
+                        tint: modelData.level === "bad" ? Colors.bad : Colors.warn
+                        onActivated: Doctor.mend(modelData)
+                    }
+                }
+            }
+
+            SettingsSection {
+                order: 0
+                width: parent.width
                 glyph: "󰍛"
                 title: I18n.t("set.secSystem")
 
@@ -1423,6 +1504,20 @@ Scope {
                     checked: Blackbox.on
                     onToggled: (value) => Blackbox.set(value)
                     Component.onCompleted: Blackbox.refresh()
+                }
+                SettingsToggle {
+                    width: parent.width
+                    title: I18n.t("seen.title")
+                    hint: I18n.t(Prefs.seen ? "seen.onHint" : "seen.offHint")
+                    checked: Prefs.seen
+                    onToggled: (value) => Prefs.set("seen", value)
+                }
+                SettingsLink {
+                    width: parent.width
+                    glyph: "󰧧"
+                    title: I18n.t("seen.wipe")
+                    hint: I18n.t("seen.wipeHint")
+                    onActivated: Seen.forget()
                 }
             }
 
@@ -1559,10 +1654,10 @@ Scope {
                     width: parent.width
                     glyph: "󰂺"
                     title: I18n.t("set.chapter")
-                    hint: "Tethys 4.0"
+                    hint: "Theia 5.0"
                     onActivated: {
                         root.close();
-                        WhatsNew.chapterPlay("4.0");
+                        WhatsNew.chapterPlay("5.0");
                     }
                 }
 

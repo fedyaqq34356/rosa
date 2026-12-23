@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""Local en/ru/uk translation server: JSON lines in, JSON lines out. Models come from rosa-tongue-setup."""
+import json
+import os
+import re
+import sys
+import time
+
+HOME = os.environ.get("ROSA_TONGUE_HOME") or os.path.expanduser("~/.cache/rosa-tongue")
+LANGS = ("en", "ru", "uk")
+PAIRS = [a + "-" + b for a in LANGS for b in LANGS if a != b]
+MODEL_FILES = ("model.bin", "config.json", "shared_vocabulary.json", "source.spm", "target.spm")
+
+KEEP = re.compile(r"""
+    `[^`\n]+`
+  | (?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>"«»]*[^\s<>"«».,;:!?)\]}']
+  | [\w.+-]+@[\w-]+(?:\.[\w-]+)+
+  | (?<![\w/])(?:~|\.{1,2})?/[\w.@~+-]+(?:/[\w.@~+-]*)*(?<![.])
+  | (?<![\w-])--?[A-Za-z][\w-]*(?:=[^\s,;]*[^\s,;.])?
+  | (?<!\w)(?:Ctrl|Alt|Shift|Super|Win|Cmd)(?:\+[A-Za-z0-9]+)+
+  | \$\{?[A-Za-z_]\w*\}? | %[A-Za-z_]+%
+  | (?<![\w.])(?!\d+(?:st|nd|rd|th|s)\b)(?=[A-Za-z0-9_.:-]*[A-Za-z_])
+    (?:
+        [A-Za-z0-9]*_[A-Za-z0-9_]*(?:\.\w+)*
+      | [A-Za-z_]\w*(?:(?:\.|::)[A-Za-z_]\w*)*\(\)
+      | [A-Za-z_]\w*(?:::[A-Za-z_]\w*)+
+      | [\w-]+(?:\.[\w-]+)*\.(?:py|js|ts|rs|c|h|cpp|go|sh|lua|qml|json|toml|yaml|yml|txt|md|log|conf|png|jpg|pdf|zip|so|com|org|net|io|ua)\b
+      | [a-z]+[A-Z]\w*
+      | 0x[0-9a-fA-F]+ | (?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}\b
+      | (?=[A-Za-z0-9.-]*\d)[A-Za-z][A-Za-z0-9]*(?:[.-][A-Za-z0-9]+)*
+    )(?:\(\))?
+""", re.X)
+NUMBER = re.compile(r"\d+(?:[.,:/]\d+)*")
+BULLET = re.compile(r"^\s*(?:(?:[-•*–—·]|\d{1,3}[.)])\s+)?")
+END = re.compile(r"""[.!?…:;]["'»”)\]]*$""")
+SENTENCE = re.compile(r"""(?<=[.!?…])\s+(?=["'«“(]?(?:[A-ZА-ЯЁІЇЄҐ]|XQ\d))""")
+JOINERS = set("a an the of to and or in on at for with by from that is are be your our their "
+              "в во на и или а но с со к ко по за из от для что не у о об при без до "
+              "і й та або але з із зі як що щоб від про над під".split())
+
+def letters(text):
+    cyr = len(re.findall(r"[Ѐ-ӿ]", text))
+    return cyr, len(re.findall(r"[A-Za-z]", text))
+
+def guess(text):
+    """Language of a text, "cyr" when ru and uk cannot be told apart, None without letters."""
+    cyr, lat = letters(KEEP.sub(" ", text))
+    if not cyr and not lat:
+        return None
+    if cyr < 0.3 * (cyr + lat):
+        return "en"
+    uk = len(re.findall("[іїєґІЇЄҐ]", text))
+    ru = len(re.findall("[ыэъёЫЭЪЁ]", text))
+    return "uk" if uk > ru else "ru" if ru > uk else "cyr"
+
+def paragraphs(lines):
+    """Groups indexes of lines that carry one broken sentence."""
+    groups = []
+    prev = ""
+    for i, line in enumerate(lines):
+        text = line.strip()
+        first = BULLET.match(line).group().strip()
+        if prev and text and not first and not END.search(prev) and (
+                text[0].islower() or prev.endswith((",", "-")) or prev.split()[-1].lower() in JOINERS):
+            groups[-1].append(i)
+        else:
+            groups.append([i])
+        prev = text
+    return groups
+
+def join(parts):
+    out = parts[0]
+    for part in parts[1:]:
+        if re.search(r"[^\W\d]-$", out) and part[:1].islower():
+            out = out[:-1] + part
+        else:
+            out += " " + part
+    return out
+
+def wrap(text, sizes):
+    """Splits text into len(sizes) lines, proportional to the original lengths."""
+    words = text.split()
+    n, total, length = len(sizes), sum(sizes) or 1, len(" ".join(words))
+    out, taken, done, pos = [], 0, 0, 0
+    for k, size in enumerate(sizes):
+        done += size
+        line = []
+        while taken < len(words):
+            left = n - k - 1
+            if left and line and (len(words) - taken <= left or pos + len(words[taken]) / 2 > length * done / total):
+                break
+            line.append(words[taken])
+            pos += len(words[taken]) + 1
+            taken += 1
+        out.append(" ".join(line))
+    return out
+
+def mask(text, numbers=False):
+    found = []
+
+    def put(match):
+        found.append(match.group())
+        return "XQ%d" % (len(found) - 1)
+
+    text = KEEP.sub(put, text)
+    if numbers:
+        text = re.sub(r"(?<!XQ)(?<![\d.,:/])" + NUMBER.pattern, put, text)
+    return text, found
+
+def unmask(out, found, source):
+    """The translation with tokens put back, or None when the model lost or changed one."""
+    if sorted(re.findall(r"XQ\d+", out)) != sorted("XQ%d" % i for i in range(len(found))):
+        return None
+    out = re.sub(r"XQ(\d+)", lambda m: found[int(m.group(1))], out)
+    if sorted(NUMBER.findall(out)) != sorted(NUMBER.findall(source)):
+        return None
+    return out
+
+def pieces(text, limit=400):
+    """Sentences, with overlong ones cut so the model does not truncate them."""
+    out = []
+    for sentence in SENTENCE.split(text):
+        while len(sentence) > limit:
+            cut = max(sentence.rfind(", ", 0, limit), sentence.rfind("; ", 0, limit)) + 1
+            if cut < limit // 3:
+                cut = sentence.rfind(" ", 0, limit)
+            if cut <= 0:
+                cut = limit
+            out.append(sentence[:cut].strip())
+            sentence = sentence[cut:].strip()
+        if sentence:
+            out.append(sentence)
+    return out
+
+def apart(source, engine):
+    """Last resort: translate only the text between kept tokens."""
+    spans = [m.span() for m in re.finditer("%s|%s" % (KEEP.pattern, NUMBER.pattern), source, re.X)]
+    edges = [0] + [x for span in spans for x in span] + [len(source)]
+    parts = [source[a:b] for a, b in zip(edges, edges[1:])]
+    todo = [i for i in range(0, len(parts), 2) if any(c.isalpha() for c in parts[i])]
+    for i, new in zip(todo, engine([parts[i].strip() for i in todo]) if todo else []):
+        old = parts[i]
+        parts[i] = old[:len(old) - len(old.lstrip())] + new + old[len(old.rstrip()):]
+    return "".join(parts)
+
+def sentences(sources, engine):
+    masked = [mask(s) for s in sources]
+    result = [unmask(o, f, s) for o, (_, f), s in zip(engine([m for m, _ in masked]), masked, sources)]
+    for i, source in enumerate(sources):
+        if result[i] is None:
+            text, found = mask(source, numbers=True)
+            result[i] = unmask(engine([text])[0], found, source)
+        if result[i] is None:
+            result[i] = apart(source, engine)
+    return result
+
+def translate(lines, to, source, run):
+    """run(pair, [sentence]) -> [translation]. Returns as many lines as it got."""
+    groups = paragraphs(lines)
+    vote = guess(" ".join(lines))
+    out = list(lines)
+    jobs = {}
+    for group in groups:
+        prefix = BULLET.match(lines[group[0]]).group()
+        texts = [lines[group[0]][len(prefix):].strip()] + [lines[i].strip() for i in group[1:]]
+        text = join(texts)
+        lang = source
+        if lang is None:
+            lang = guess(text)
+            if lang == "cyr":
+                lang = vote if vote in ("ru", "uk") else "ru"
+        if lang is None or lang == to:
+            continue
+        cyr, lat = letters(KEEP.sub(" ", text))
+        if (lat <= cyr) if lang == "en" else not cyr:
+            continue
+        parts = pieces(text)
+        jobs.setdefault(lang + "-" + to, []).append((group, prefix, texts, parts))
+    for pair, items in jobs.items():
+        done = iter(sentences([p for item in items for p in item[3]], lambda s: run(pair, s)))
+        for group, prefix, texts, parts in items:
+            text = " ".join(next(done) for _ in parts)
+            new = [text] if len(group) == 1 else wrap(text, [len(t) for t in texts])
+            new[0] = prefix + new[0]
+            for i, line in zip(group, new):
+                out[i] = line
+    return out
+
+class Engine:
+    def __init__(self):
+        self.loaded = {}
+
+    def __call__(self, pair, texts):
+        import ctranslate2
+        import sentencepiece
+
+        if pair not in self.loaded:
+            path = os.path.join(HOME, "models", pair)
+            self.loaded[pair] = (
+                ctranslate2.Translator(path, device="cpu", compute_type="int8", intra_threads=min(4, os.cpu_count() or 1)),
+                sentencepiece.SentencePieceProcessor(model_file=os.path.join(path, "source.spm")),
+                sentencepiece.SentencePieceProcessor(model_file=os.path.join(path, "target.spm")),
+            )
+        model, encode, decode = self.loaded[pair]
+        tokens = [encode.encode(t, out_type=str) + ["</s>"] for t in texts]
+        results = model.translate_batch(tokens, beam_size=4, max_batch_size=16, max_decoding_length=400,
+                                        no_repeat_ngram_size=5)
+        return [decode.decode(r.hypotheses[0]).strip() for r in results]
+
+def emit(obj):
+    sys.stdout.buffer.write((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8", "replace"))
+    sys.stdout.flush()
+
+def serve(run):
+    emit({"ready": True})
+    for raw in sys.stdin.buffer:
+        if not raw.strip():
+            continue
+        start = time.monotonic()
+        rid = None
+        try:
+            req = json.loads(raw.decode("utf-8", "replace"))
+            rid = req.get("id")
+            lines, to, source = req["lines"], req["to"], req.get("from") or None
+            if to not in LANGS or source not in (None,) + LANGS or not isinstance(lines, list) \
+                    or not all(isinstance(x, str) for x in lines):
+                raise ValueError
+        except (ValueError, KeyError, TypeError, AttributeError):
+            emit({"id": rid, "error": "bad_request", "need": ""})
+            continue
+        try:
+            out = translate(lines, to, source, run)
+        except Exception as e:
+            print(type(e).__name__, file=sys.stderr)
+            emit({"id": rid, "error": "engine", "need": ""})
+            continue
+        emit({"id": rid, "lines": out, "ms": round((time.monotonic() - start) * 1000)})
+
+def missing():
+    emit({"error": "not_installed", "need": "rosa-tongue-setup"})
+    sys.exit(1)
+
+def main():
+    if not all(os.path.isfile(os.path.join(HOME, "models", p, f)) for p in PAIRS for f in MODEL_FILES):
+        missing()
+    try:
+        import ctranslate2  # noqa: F401
+        import sentencepiece  # noqa: F401
+    except ImportError:
+        venv = os.path.join(HOME, "venv")
+        python = os.path.join(venv, "bin", "python")
+        if sys.prefix == venv or not os.access(python, os.X_OK):
+            missing()
+        try:
+            os.execv(python, [python, "-I", os.path.abspath(__file__)])
+        except OSError:
+            missing()
+    serve(Engine())
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, BrokenPipeError):
+        os._exit(0)

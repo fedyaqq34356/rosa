@@ -82,6 +82,8 @@ Item {
         property real wide: soft.wide
         property color tint: gt.tint
         property color tint2: gt.tint2
+        property vector4d sun: Sun.key
+        property color sunTint: Sun.tint
         fragmentShader: "root:/design/shaders/glyphglass.frag.qsb"
     }
 }

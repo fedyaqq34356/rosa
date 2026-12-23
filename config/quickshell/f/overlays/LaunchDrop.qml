@@ -231,6 +231,8 @@ Scope {
             property real t: 0
             property real fuse: 30
             property real wob: 0.045
+            property vector4d sun: Sun.key
+            property color sunTint: Sun.tint
             fragmentShader: "root:/design/shaders/leaddrop.frag.qsb"
         }
     }

@@ -136,6 +136,7 @@ hl.config({
     },
 
     misc = {
+        allow_session_lock_restore = true,
         disable_hyprland_logo    = true,
         disable_splash_rendering = true,
         background_color         = "rgb(000000)",

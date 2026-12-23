@@ -93,6 +93,8 @@ Item {
         property real t: ld.t
         property real fuse: 16
         property real wob: 0.030 + 0.07 * Math.sin(Math.PI * Math.min(1, ld.flow))
+        property vector4d sun: Sun.key
+        property color sunTint: Sun.tint
         fragmentShader: "root:/design/shaders/leaddrop.frag.qsb"
     }
 }

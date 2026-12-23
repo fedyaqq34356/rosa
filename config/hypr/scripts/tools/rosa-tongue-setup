@@ -1,0 +1,106 @@
+#!/bin/bash
+set -u
+H=${ROSA_TONGUE_HOME:-$HOME/.cache/rosa-tongue}
+HF=${ROSA_TONGUE_HF:-https://huggingface.co}
+
+REVS='en-ru 8693481face72247976d2a7da8610ed4c75d9e83
+ru-en 9f66440658d009510d9e670ae813c7452fd38234
+en-uk 5a09b42cd82473da42b8001467c975445961a25c
+uk-en 4dc4e3a1b54db8766bfe53e1acf7444c60ffe38d
+ru-uk 12b9f0d4e0503876f9c889c49edb25226bd01a10
+uk-ru 3e10457c7cb4f22f57f3a23ebfeeda02c9254eb2'
+
+FILES='en-ru config.json 223 8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af
+en-ru shared_vocabulary.json 2300269 bf1812383ed402163a2ed1b553e175e7db96a54ed68b6c15566018fdf945ed99
+en-ru source.spm 802781 16bebef1389a0b8ab452772c4e35b9e605e5713f8ac7baa71ca701394eaa086d
+en-ru target.spm 1080169 745998e51ba5b058e38b7ac7765c25c43ed5c1c39cc92b27163b9b2e323c9d7c
+en-ru model.bin 78276475 f5ae1da30bcb61e877c549be8fb5a434193893eb97509ccd0b954465f9a8f80c
+ru-en config.json 223 8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af
+ru-en shared_vocabulary.json 2300269 bf1812383ed402163a2ed1b553e175e7db96a54ed68b6c15566018fdf945ed99
+ru-en source.spm 1080169 745998e51ba5b058e38b7ac7765c25c43ed5c1c39cc92b27163b9b2e323c9d7c
+ru-en target.spm 802781 16bebef1389a0b8ab452772c4e35b9e605e5713f8ac7baa71ca701394eaa086d
+ru-en model.bin 78276475 0efde44155f1d73b07d81bae640d9cca79657c6ade8e338d0862e34c30ffeee9
+en-uk config.json 223 8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af
+en-uk shared_vocabulary.json 2070876 d584fec9ad0a0cc9ab1def128215f314fe6681620885e6fb3a99a812c3ba2cd4
+en-uk source.spm 808645 4dc9157e60a15b157c2f3d5f892379b03aed111c9fe8ac7cecba5f2aa56379ef
+en-uk target.spm 1007605 7abd810b2df512e6fe177f8732f6a0b3107614c84cc52aba20d805b4cb0d7b6b
+en-uk model.bin 77792355 48294770fc750ac5ef9f998d46c99e30eddda60e8267a23ed7c3420ce7976e00
+uk-en config.json 223 8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af
+uk-en shared_vocabulary.json 2070876 d584fec9ad0a0cc9ab1def128215f314fe6681620885e6fb3a99a812c3ba2cd4
+uk-en source.spm 1007605 7abd810b2df512e6fe177f8732f6a0b3107614c84cc52aba20d805b4cb0d7b6b
+uk-en target.spm 808645 4dc9157e60a15b157c2f3d5f892379b03aed111c9fe8ac7cecba5f2aa56379ef
+uk-en model.bin 77792355 583424b61594e04c63de3f0db830cd8cde70c7481d8eac663650e363bd7fc712
+ru-uk config.json 223 8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af
+ru-uk shared_vocabulary.json 3081635 75df911e38c42735f17cc96cde81e286839587cdcb9b9666c0556a175039e4b9
+ru-uk source.spm 1049819 d989ee1653a22aa05280110ca2abaccb8a77b397a64f14576984f0a9f9a8d2ec
+ru-uk target.spm 1031670 1d8d0a245c07efca75da76f0c68e9d61bc9667af1ee81d230faf14869653b234
+ru-uk model.bin 75811155 44d2313df876e6f967e1ee8e235d3a54e4fb5255029b0f58859fad10d9e26c3f
+uk-ru config.json 223 8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af
+uk-ru shared_vocabulary.json 3081635 75df911e38c42735f17cc96cde81e286839587cdcb9b9666c0556a175039e4b9
+uk-ru source.spm 1031670 1d8d0a245c07efca75da76f0c68e9d61bc9667af1ee81d230faf14869653b234
+uk-ru target.spm 1049819 d989ee1653a22aa05280110ca2abaccb8a77b397a64f14576984f0a9f9a8d2ec
+uk-ru model.bin 75811155 8022ddd95d63ed04d8ba97164a47880e836b445bc82e55d2a1a520b8448eb2fc'
+
+REQS='ctranslate2==4.9.4 --hash=sha256:8274c9c6dc09c34db335873416e0a747c0298c6669ceba415a7232168ef39b6f
+sentencepiece==0.2.3 --hash=sha256:22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2
+numpy==2.5.5 --hash=sha256:c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe
+pyyaml==6.0.5 --hash=sha256:33a42822785818bfb7622680a044ac602ff6552c4fd42b126d6ffeee0829e041'
+
+die() { echo "fail $1"; exit 1; }
+good() { [ -s "$1" ] && echo "$2  $1" | sha256sum -c --status; }
+size() { stat -c %s "$1" 2>/dev/null || echo 0; }
+
+for c in curl uv flock sha256sum df tail stat uname nice mkdir mv rm sleep; do command -v $c >/dev/null || die "need $c"; done
+[ "$(uname -m)" = x86_64 ] || die arch
+mkdir -p "$H/models" 2>/dev/null || die disk
+exec 9>"$H/setup.lock" || die disk
+flock -n 9 || die busy
+child=
+trap '[ -n "$child" ] && kill $child 2>/dev/null' EXIT
+trap 'exit 1' INT TERM HUP
+
+total=0 have=0
+while read -r pair file bytes sha; do
+    total=$((total + bytes))
+    f=$H/models/$pair/$file
+    [ "$(size "$f")" = "$bytes" ] && have=$((have + bytes))
+done <<<"$FILES"
+[ "$(df --output=avail -B1 "$H" | tail -1)" -gt $((total - have + 500000000)) ] || die space
+
+done_bytes=0 last=-1
+load() { [ "$1" = "$last" ] || { echo "load $1"; last=$1; }; }
+while read -r pair file bytes sha <&3; do
+    d=$H/models/$pair f=$H/models/$pair/$file
+    mkdir -p "$d" || die disk
+    if ! good "$f" "$sha"; then
+        rev=
+        while read -r p r; do [ "$p" = "$pair" ] && rev=$r; done <<<"$REVS"
+        [ "$(size "$f.part")" -lt "$bytes" ] || good "$f.part" "$sha" || rm -f "$f.part"
+        if ! good "$f.part" "$sha"; then
+            curl -fsL --retry 3 --connect-timeout 20 --speed-limit 1000 --speed-time 60 -C - -o "$f.part" \
+                "$HF/manancode/opus-mt-$pair-ctranslate2-android/resolve/$rev/$file" 9>&- &
+            child=$!
+            while kill -0 $child 2>/dev/null; do
+                load $(( (done_bytes + $(size "$f.part")) * 90 / total ))
+                sleep 1
+            done
+            wait $child || die net
+            child=
+            good "$f.part" "$sha" || { rm -f "$f.part"; die sum; }
+        fi
+        mv "$f.part" "$f" || die disk
+    fi
+    done_bytes=$((done_bytes + bytes))
+    load $((done_bytes * 90 / total))
+done 3<<<"$FILES"
+
+py=$H/venv/bin/python
+if ! "$py" -c 'import ctranslate2, sentencepiece' >/dev/null 2>&1; then
+    load 91
+    nice -n 19 uv venv -q --allow-existing --python 3.14 "$H/venv" >"$H/venv.log" 2>&1 || die venv
+    load 93
+    nice -n 19 uv pip install -q --python "$py" --require-hashes --only-binary :all: -r <(echo "$REQS") >>"$H/venv.log" 2>&1 || die venv
+    "$py" -c 'import ctranslate2, sentencepiece' >>"$H/venv.log" 2>&1 || die venv
+fi
+load 100
+echo ok

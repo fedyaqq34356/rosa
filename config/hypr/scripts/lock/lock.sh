@@ -4,6 +4,45 @@ set -u
 CONFIG_DIR="$HOME/.config/hypr"
 COLORS="$CONFIG_DIR/config/lock-colors.conf"
 CURRENT="$CONFIG_DIR/current-wallpaper"
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+FLAG="$RUN/session-locked"
+MISSED="$RUN/missed-notifications"
+
+choice=qs
+case "${1:-}" in
+    qs|hyprlock) choice="$1"; shift ;;
+esac
+
+pidof hyprlock >/dev/null && exit 0
+
+lock_begin() {
+    echo 0 > "$MISSED"
+    echo 1 > "$FLAG"
+}
+
+lock_end() {
+    echo 0 > "$FLAG"
+    echo 0 > "$MISSED"
+}
+
+shell_ipc() { timeout 3 qs ipc -c f call lock "$1" 2>/dev/null; }
+
+shell_pid() { pgrep -o -u "$UID" -f '^(quickshell|qs) .*-c f$'; }
+
+if [[ "$choice" == qs ]] && command -v qs >/dev/null 2>&1; then
+    [[ "$(shell_ipc state)" == locked ]] && exit 0
+    pid=$(shell_pid)
+    if [[ -n "$pid" && "$(shell_ipc lock)" == locked ]]; then
+        lock_begin
+        while kill -0 "$pid" 2>/dev/null; do
+            if [[ "$(shell_ipc state)" == unlocked ]]; then
+                lock_end
+                exit 0
+            fi
+            sleep 1
+        done
+    fi
+fi
 
 wallpaper=""
 [[ -f "$CURRENT" ]] && wallpaper=$(<"$CURRENT")
@@ -35,46 +74,10 @@ if [[ ! -f "$COLORS" ]]; then
 EOF
 fi
 
-CHOICE_FILE="$HOME/.local/state/hypr/lock-choice"
-choice=$(cat "$CHOICE_FILE" 2>/dev/null || echo hyprlock)
-
-case "${1:-}" in
-    qs|hyprlock) choice="$1"; shift ;;
-esac
-
-RUN="${XDG_RUNTIME_DIR:-/tmp}"
-FLAG="$RUN/session-locked"
-MISSED="$RUN/missed-notifications"
-
-lock_begin() {
-    echo 0 > "$MISSED"
-    echo 1 > "$FLAG"
-}
-
-lock_end() {
-    echo 0 > "$FLAG"
-    echo 0 > "$MISSED"
-    command -v qs >/dev/null 2>&1 && qs ipc -c f call curtain up >/dev/null 2>&1
-}
-
-if [[ "$choice" == "qs" ]]; then
-    "$CONFIG_DIR/scripts/lock-prepare.sh" 2>/dev/null
-
-    if command -v qs >/dev/null 2>&1; then
-        lock_begin
-        if qs ipc -c f call lock lock >/dev/null 2>&1; then
-            exit 0
-        fi
-        echo 0 > "$FLAG"
-    fi
-
-    notify-send -u critical "Lock screen" \
-        "Quickshell did not answer, locking with hyprlock" 2>/dev/null
-fi
-
-"$CONFIG_DIR/scripts/lock-prepare.sh" 2>/dev/null
+"$CONFIG_DIR/scripts/lock/lock-prepare.sh" 2>/dev/null
 lock_begin
 hyprlock "$@"
 status=$?
 lock_end
+command -v qs >/dev/null 2>&1 && qs ipc -c f call curtain up >/dev/null 2>&1
 exit "$status"

@@ -197,6 +197,12 @@ Item {
             }
 
             IslandKey {
+                glyph: "󰈉"
+                size: sc.keySize
+                onActivated: sc.act("hide")
+            }
+
+            IslandKey {
                 glyph: "󰁨"
                 size: sc.keySize
                 onActivated: sc.act("pretty")

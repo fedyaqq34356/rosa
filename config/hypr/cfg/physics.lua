@@ -33,6 +33,7 @@ end
 local samples = {}
 local tick = 0
 local timer = nil
+local held = nil
 
 local function sample()
     tick = tick + 1
@@ -117,18 +118,46 @@ end
 local function press()
     samples = {}
     tick = 0
-    if not pour() then return end
+    pour()
+    local w = hl.get_active_window()
+    local x, y
+    if w then x, y = vec(w.at) end
+    held = w and x and { address = w.address, x = x, y = y } or nil
     if not timer then
         timer = hl.timer(sample, { timeout = TICK, type = "repeat" })
     end
     timer:set_enabled(true)
 end
 
+local function dragged()
+    local w = hl.get_active_window()
+    if not w then return false end
+    if not held or held.address ~= w.address then return true end
+    local x, y = vec(w.at)
+    return x ~= nil and (math.abs(x - held.x) > 1 or math.abs(y - held.y) > 1)
+end
+
+local function shelve()
+    if not dragged() then return false end
+    local c, m = hl.get_cursor_pos(), hl.get_monitor_at_cursor()
+    if not c or not m or math.abs(samples[1].x - c.x) < 2 and #samples < KEEP then return false end
+    local mx = vec(m.position)
+    local mw = vec(m.size)
+    if not mx or not mw or c.x < mx + mw / (m.scale or 1) - 3 then return false end
+    hl.dispatch(hl.dsp.global("quickshell:shelveDrop"))
+    return true
+end
+
 local function release()
     if timer then timer:set_enabled(false) end
     if #samples == 0 then return end
     sample()
-    pcall(land)
+    local ok, put = pcall(shelve)
+    if ok and put then
+        samples = {}
+        return
+    end
+    if enabled() then pcall(land) end
     samples = {}
 end
 

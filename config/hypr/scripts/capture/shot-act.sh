@@ -66,6 +66,20 @@ case "$ACT" in
         PAGE=$("$HOME/.config/hypr/scripts/capture/lens-page.sh" "$FILE") || exit 1
         setsid -f chromium --app="file://$PAGE" >/dev/null 2>&1
         ;;
+    hide)
+        have tesseract || { say fail "pacman -S tesseract"; exit 1; }
+        RU=0; case "${LANG:-}" in ru*) RU=1 ;; esac
+        OUT="${FILE%.png}-clean.png"
+        N=$(python3 "$HOME/.config/hypr/scripts/capture/redact.py" "$FILE" "$OUT" 2>/dev/null) \
+            || { ((RU)) && say fail "Не получилось прочитать снимок" || say fail "Could not read the shot"; exit 1; }
+        if [ "$N" = 0 ]; then
+            ((RU)) && say done "Личного не нашёл, глянь сам" || say done "Nothing personal found, look yourself"
+            exit 0
+        fi
+        wl-copy --type image/png < "$OUT"
+        [ "$(qs -c f ipc call island shot "$OUT" 2>/dev/null)" = ok ] \
+            || { ((RU)) && say done "Закрыто мест: $N, снимок в буфере" || say done "Hidden: $N, the shot is copied"; }
+        ;;
     crop|blur)
         have satty || { say fail "pacman -S satty"; exit 1; }
         TOOL=$ACT; [ "$ACT" = blur ] && TOOL=blur
@@ -75,7 +89,7 @@ case "$ACT" in
         [ -s "$FILE" ] && qs -c f ipc call island shot "$FILE" >/dev/null 2>&1
         ;;
     *)
-        echo "usage: shot-act.sh <ocr|pretty|lens|crop|blur> <png>" >&2
+        echo "usage: shot-act.sh <ocr|pretty|lens|crop|blur|hide> <png>" >&2
         exit 2
         ;;
 esac

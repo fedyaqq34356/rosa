@@ -76,13 +76,14 @@ PanelWindow {
                                            win.bodyColor.b * (1 - win.holdC), 1)
     implicitHeight: win.holding
         ? Math.max(320, Math.ceil((IslandBus.holdMax + stage.gap + 140) / 100) * 100)
-        : win.dripStyle ? 400 : 320
+        : 400
 
     exclusiveZone: -1
     color: "transparent"
     mask: Region {
         item: win.holding ? holdMask : win.dripping ? surface : stage
         Region { item: win.dripping && !win.holding ? crownZone : null }
+        Region { item: privacy.on && !win.holding ? privacyHit : null }
     }
 
     readonly property bool dripStyle:
@@ -219,7 +220,7 @@ PanelWindow {
 
     readonly property bool bigEvent:
         win.hub.kind === "notif" || win.hub.kind === "alarm"
-        || win.hub.kind === "remind"
+        || win.hub.kind === "remind" || win.hub.kind === "rescue" || win.hub.kind === "teaser"
         || win.hub.kind === "bt" || win.hub.kind === "peri"
         || win.hub.kind === "power"
         || win.hub.kind === "net" || win.hub.kind === "vpn"
@@ -386,6 +387,7 @@ PanelWindow {
             win.hushed = false;
         win.hub.gtaHover = win.hovering;
         win.hub.hold(win.modelData.name, win.hovering);
+        if (win.hovering && !win.seeking && !win.holding && win.hub.kindle) win.hub.kindle();
     }
 
     readonly property color mediaTint:
@@ -417,6 +419,8 @@ PanelWindow {
         switch (k) {
         case "alarm":  return Colors.bad;
         case "remind": return Colors.warn;
+        case "rescue": return Rescue.phase === "frozen" ? "#8fd0ff" : Colors.warn;
+        case "teaser": return Colors.accentAlt;
         case "record": return Colors.bad;
         case "notif":  return iconTint.found ? iconTint.color : win.hub.notifTint;
         case "jarvis": return Jarvis.state === "askpass" ? Colors.warn
@@ -472,7 +476,7 @@ PanelWindow {
             return;
         }
         if (win.wide) {
-            if (win.wideKind === "notif" || win.wideKind === "shot") {
+            if (win.wideKind === "notif" || win.wideKind === "shot" || win.wideKind === "teaser") {
                 win.sounded = false;
                 return;
             }
@@ -952,7 +956,7 @@ PanelWindow {
         IslandConfig.s("sleep") && win.hub.kind === "clock"
         && !win.hub.miniMedia && win.hub.leftKind === ""
         && !win.hovering && !win.wide && !win.hub.pinned
-        && !(IslandConfig.s("privacy") && (Privacy.mic || Privacy.camera))
+        && !(IslandConfig.s("privacy") && Privacy.any)
 
     property bool asleep: false
     onRestfulChanged: if (!win.restful) win.asleep = false
@@ -1581,6 +1585,20 @@ PanelWindow {
         }
 
         ArtTint {
+            id: winTint
+            readonly property var front: Prefs.windowLight && win.visible ? ToplevelManager.activeToplevel : null
+            readonly property string app: front && front.activated ? front.appId : ""
+            x: stage.head + 4
+            y: 4
+            source: {
+                if (winTint.app === "") return "";
+                const de = DesktopEntries.heuristicLookup(winTint.app);
+                return Quickshell.iconPath(de && de.icon ? de.icon : winTint.app, true);
+            }
+            fallback: "#000000"
+        }
+
+        ArtTint {
             id: iconTint
             x: stage.head + 4
             y: 4
@@ -1957,6 +1975,25 @@ PanelWindow {
                 strength: 0.6
             }
 
+            GlassWeather {
+                anchors.fill: parent
+                visible: on && win.mine && !win.bare
+                radius: surface.corner
+                k: Math.max(0, 1 - surface.dot) * (1 - win.holdC) * (1 - Math.max(0, Math.min(1, seek.value))) * Math.min(1, birth.value)
+            }
+
+            RimLight {
+                anchors.fill: parent
+                visible: win.mine
+                radius: surface.corner
+                k: Math.max(0, 1 - surface.dot) * (1 - win.holdC) * Math.min(1, birth.value)
+                hue: winTint.found ? winTint.color : "#000000"
+                open: win.wide && win.mine
+                guard: IslandConfig.s("privacy") && Privacy.any && Glow.lit ? (privacyOver.hovered ? 0.75 : 0.34) : 0
+                guardHue: privacy.hue
+                amb: Prefs.windowLight && Glow.lit && winTint.found && !win.seeking ? (win.wide ? 0.55 : 0.9) : 0
+            }
+
             IslandRim {
                 anchors.fill: parent
                 visible: !win.bare
@@ -2010,6 +2047,16 @@ PanelWindow {
                     }
                     swipe.ready = false;
                 }
+            }
+
+            DragHandler {
+                id: tear
+                target: null
+                enabled: tear.active || (!win.canFling && win.atTop && !win.seeking && !win.holding && !win.big && !win.replying && !win.ringing)
+                xAxis.enabled: false
+                dragThreshold: 14
+                onActiveChanged: if (tear.active) Droplet.grab(); else Droplet.release()
+                onActiveTranslationChanged: if (tear.active) Droplet.move(tear.activeTranslation.y)
             }
 
             WheelHandler {
@@ -2067,6 +2114,12 @@ PanelWindow {
                     }
                     win.bump();
                 }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.MiddleButton
+                enabled: win.wide && win.wideKind === "notif"
+                onTapped: win.hub.hushNotif()
             }
 
             TapHandler {
@@ -2375,14 +2428,15 @@ PanelWindow {
                     readonly property bool gta: win.hub.flashKind === "" && win.hub.kind === "gta"
                     readonly property bool talk: win.hub.flashKind === "" && win.hub.kind === "call"
                     readonly property bool dl: win.hub.flashKind === "" && win.hub.kind === "dl"
-                    flashKind: gta ? "gta" : talk ? "call" : dl ? "dl" : win.dripMask ? "" : win.hub.flashKind
-                    flashGlyph: gta ? "󰔛" : talk ? "󰏲" : dl ? "󰇚" : win.hub.flashGlyph
-                    flashText: gta ? win.hub.gtaShort
+                    readonly property bool tease: win.hub.flashKind === "" && win.hub.kind === "teaser"
+                    flashKind: tease ? "teaser" : gta ? "gta" : talk ? "call" : dl ? "dl" : win.dripMask ? "" : win.hub.flashKind
+                    flashGlyph: tease ? "\u{f040a}" : gta ? "󰔛" : talk ? "󰏲" : dl ? "󰇚" : win.hub.flashGlyph
+                    flashText: tease ? I18n.t("teaser.new") : gta ? win.hub.gtaShort
                              : dl ? IslandBus.dlText
                              : talk ? (win.hub.callState === "live" ? win.hub.callClock
                                                                     : (win.hub.call ? win.hub.call.name : ""))
                              : win.hub.flashText
-                    flashFraction: gta || talk ? -1 : win.hub.flashFraction
+                    flashFraction: tease || gta || talk ? -1 : win.hub.flashFraction
                     kind: win.hub.kind
                     stacked: win.hub.stacked
                     miniMedia: win.hub.miniMedia && !stage.minimalOn
@@ -3258,7 +3312,7 @@ PanelWindow {
 
             readonly property bool cam: Privacy.camera
             readonly property bool on:
-                IslandConfig.s("privacy") && (Privacy.mic || Privacy.camera)
+                IslandConfig.s("privacy") && Privacy.any
 
             width: 7
             height: 7
@@ -3268,11 +3322,19 @@ PanelWindow {
             visible: scale > 0.01
             Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
-            readonly property color hue: privacy.cam ? Qt.rgba(0.19, 0.82, 0.35, 1)
-                                                     : Qt.rgba(1.0, 0.62, 0.04, 1)
+            property color hue: "#ff9f0a"
+            Binding { target: privacy; property: "hue"; value: Privacy.hue; when: Privacy.any; restoreMode: Binding.RestoreNone }
+
+            Item {
+                id: privacyHit
+                anchors.centerIn: parent
+                width: 28; height: 34
+                HoverHandler { id: privacyOver; enabled: privacy.on; cursorShape: Qt.PointingHandCursor }
+                TapHandler { enabled: privacy.on; onTapped: Privacy.cut() }
+            }
 
             readonly property bool siri:
-                privacy.on && Privacy.mic && !privacy.cam && IslandConfig.s("siriRing")
+                privacy.on && Privacy.mic && !privacy.cam && !Privacy.screen && IslandConfig.s("siriRing")
             readonly property bool siriLive: privacy.siri && win.visible
             onSiriLiveChanged: privacy.siriLive ? MicLevel.hold() : MicLevel.release()
             Component.onDestruction: if (privacy.siriLive) MicLevel.release()

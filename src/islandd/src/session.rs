@@ -190,25 +190,96 @@ fn take_lock(p: &Path) -> Option<fs::File> {
     (unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0).then_some(f)
 }
 
+const STEADY: Duration = Duration::from_secs(60);
+const PROVEN: Duration = Duration::from_secs(600);
+const FRESH: Duration = Duration::from_secs(48 * 3600);
+
+fn snapshots() -> PathBuf {
+    std::env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home().join(".local/state"))
+        .join("rosa/snapshots")
+}
+
+fn last_snapshot(dir: &Path) -> Option<(PathBuf, Duration)> {
+    let mut all: Vec<PathBuf> = fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    all.sort();
+    let last = all.pop()?;
+    let made = fs::metadata(last.join("rev")).ok()?.modified().ok()?;
+    Some((last, made.elapsed().unwrap_or_default()))
+}
+
+fn suspect_snapshot(dir: &Path) -> Option<PathBuf> {
+    last_snapshot(dir).filter(|(p, age)| *age < FRESH && !p.join("proven").exists()).map(|(p, _)| p)
+}
+
+fn prove_later(pid: i32) {
+    std::thread::spawn(move || {
+        std::thread::sleep(PROVEN);
+        if !shell_pids().contains(&pid) {
+            return;
+        }
+        if let Some((p, _)) = last_snapshot(&snapshots()).filter(|(_, age)| *age >= PROVEN) {
+            let _ = fs::write(p.join("proven"), "");
+        }
+    });
+}
+
+#[derive(PartialEq)]
+enum Undo {
+    No,
+    Busy,
+    Done,
+}
+
+fn undo_update() -> Undo {
+    let quiet = |c: &mut Command| c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    if suspect_snapshot(&snapshots()).is_none() {
+        return Undo::No;
+    }
+    let bin = home().join(".local/bin");
+    if quiet(Command::new(bin.join("rosa-shell-doctor")).arg("check")).is_ok_and(|s| !s.success()) {
+        return Undo::No;
+    }
+    match quiet(Command::new(bin.join("rosa-update")).arg("rollback").env("ROSA_AUTO", "1")) {
+        Ok(s) if s.success() => Undo::Done,
+        Ok(s) if s.code() == Some(3) => Undo::Busy,
+        _ => Undo::No,
+    }
+}
+
+fn say(urgent: bool, ru: &str, en: &str) {
+    let text = if std::env::var("LANG").is_ok_and(|l| l.starts_with("ru")) { ru } else { en };
+    notify(&["-a", "shell", "-u", if urgent { "critical" } else { "normal" }, "Shell", text]);
+}
+
 pub fn watchdog() {
     let Some(_lock) = take_lock(&home().join(".cache/shell-watchdog.lock")) else { return };
     raise_nofile();
     const CHECK: Duration = Duration::from_secs(5);
     const FAIL_LIMIT: u32 = 3;
     const FAIL_WINDOW: Duration = Duration::from_secs(120);
-    let (mut fails, mut misses, mut gave_up) = (0u32, 0u32, false);
+    let (mut fails, mut misses, mut gave_up, mut undone) = (0u32, 0u32, false, false);
     let mut last_fail: Option<Instant> = None;
+    let mut seen = 0;
     loop {
         std::thread::sleep(CHECK);
         let pids = shell_pids();
         if !pids.is_empty() {
-            fails = 0;
             misses = 0;
             gave_up = false;
+            if !pids.contains(&seen) {
+                seen = pids[0];
+                prove_later(seen);
+            }
+            let since = Instant::now();
             for pid in pids {
                 if wait_pid(pid) {
                     break;
                 }
+            }
+            if since.elapsed() >= STEADY {
+                fails = 0;
             }
             continue;
         }
@@ -227,19 +298,61 @@ pub fn watchdog() {
         last_fail = Some(now);
         fails += 1;
         if fails >= FAIL_LIMIT {
-            gave_up = true;
-            notify(&[
-                "-a",
-                "shell",
-                "-u",
-                "critical",
-                "Shell",
-                &format!("quickshell упал {fails} раза подряд, перезапуск остановлен. Руками: shell-switch qs"),
-            ]);
-            fails = 0;
+            let undo = if undone { Undo::No } else { undo_update() };
+            match undo {
+                Undo::Busy => fails = FAIL_LIMIT - 1,
+                Undo::Done => {
+                    undone = true;
+                    fails = 0;
+                    say(
+                        true,
+                        "Обновление не прижилось: оболочка падала. Вернул прошлую версию.",
+                        "The update kept crashing the shell. The previous version is back.",
+                    );
+                }
+                Undo::No => {
+                    gave_up = true;
+                    say(
+                        true,
+                        &format!("quickshell упал {fails} раза подряд, перезапуск остановлен. Руками: shell-switch qs"),
+                        &format!("quickshell crashed {fails} times in a row, restarts are off. By hand: shell-switch qs"),
+                    );
+                    fails = 0;
+                }
+            }
             continue;
         }
-        notify(&["-a", "shell", "Shell", &format!("quickshell упал, перезапускаю (попытка {fails})")]);
+        say(
+            false,
+            &format!("quickshell упал, перезапускаю (попытка {fails})"),
+            &format!("quickshell crashed, restarting (attempt {fails})"),
+        );
         start_qs();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_fresh_unproven_snapshot_is_suspect() {
+        let d = std::env::temp_dir().join(format!("islandd-snap-{}", std::process::id()));
+        let (old, new) = (d.join("20261201-1"), d.join("20261227-2"));
+        assert!(suspect_snapshot(&d).is_none());
+        fs::create_dir_all(&old).unwrap();
+        fs::create_dir_all(&new).unwrap();
+        fs::write(old.join("rev"), "a").unwrap();
+        assert!(suspect_snapshot(&d).is_none());
+        fs::write(new.join("rev"), "b").unwrap();
+        assert_eq!(suspect_snapshot(&d), Some(new.clone()));
+        let past = std::time::SystemTime::now() - FRESH - Duration::from_secs(5);
+        let f = OpenOptions::new().write(true).open(new.join("rev")).unwrap();
+        f.set_modified(past).unwrap();
+        assert!(suspect_snapshot(&d).is_none());
+        f.set_modified(std::time::SystemTime::now()).unwrap();
+        fs::write(new.join("proven"), "").unwrap();
+        assert!(suspect_snapshot(&d).is_none());
+        fs::remove_dir_all(&d).unwrap();
     }
 }

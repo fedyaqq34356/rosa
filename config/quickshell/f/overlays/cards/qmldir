@@ -23,3 +23,5 @@ RemindCard RemindCard.qml
 PlayGlyph PlayGlyph.qml
 JarvisCard JarvisCard.qml
 JarvisPickKey JarvisPickKey.qml
+RescueCard RescueCard.qml
+TeaserCard TeaserCard.qml

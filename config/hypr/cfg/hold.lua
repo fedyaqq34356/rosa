@@ -14,6 +14,7 @@ for _, r in ipairs(rows) do
 end
 codes.GRAVE = 49
 codes.F24 = 202
+codes.SPACE = 65
 
 local M = {}
 local timer = nil

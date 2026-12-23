@@ -211,6 +211,8 @@ Item {
         property real fuse: 48
         property real wob: 0.035
         property real t: 0
+        property vector4d sun: Sun.key
+        property color sunTint: Sun.tint
         fragmentShader: "root:/design/shaders/netliquid.frag.qsb"
     }
 

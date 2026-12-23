@@ -18,6 +18,9 @@ Singleton {
 
     readonly property bool alive: proc.running
 
+    property var flow: null
+    property bool flowShown: false
+
     signal downloadDone(string path)
     signal clip(string line)
 
@@ -33,6 +36,9 @@ Singleton {
                     root.downloading = ev.n || 0;
                     if (ev.done !== undefined)
                         root.downloadDone(ev.done);
+                } else if (ev.t === "flow") {
+                    root.flow = ev;
+                    if (ev.end) flowRest.restart(); else flowRest.stop();
                 } else if (ev.t === "vpn") {
                     root.vpnIface = ev.iface || "";
                 } else if (ev.t === "cam") {
@@ -48,9 +54,12 @@ Singleton {
         }
         onExited: {
             root.cameraReady = false;
+            root.flow = null;
             restart.start();
         }
     }
+
+    Timer { id: flowRest; interval: 2200; onTriggered: root.flow = null }
 
     Timer {
         id: restart

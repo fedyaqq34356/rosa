@@ -22,6 +22,13 @@ Singleton {
                 enabled: watch.Window.visibility !== Window.Hidden
                 onActiveChanged: if (hand.active) root.press(watch.parent, hand)
             }
+            HoverHandler {
+                id: over
+                parent: watch.parent
+                function tell() { Torch.move(watch.parent, over.point.position.x, over.point.position.y, over.hovered); }
+                onPointChanged: over.tell()
+                onHoveredChanged: over.tell()
+            }
         }
     }
 

@@ -99,6 +99,13 @@ Scope {
     }
 
     Connections {
+        target: Veil
+        function onOnChanged() {
+            src.hub.flash("focus", Veil.on ? "\u{f0209}" : "\u{f0208}", I18n.t(Veil.on ? "veil.on" : "veil.off"), -1, true);
+        }
+    }
+
+    Connections {
         target: Dnd
         function onActiveChanged() {
             src.hub.flash("focus", Dnd.active ? "󰂛" : "󰂚",
@@ -147,6 +154,12 @@ Scope {
                 critical: entry && entry.critical === true,
                 live: live
             };
+            if (Veil.on && !src.isCall(e, live)) {
+                e.summary = e.app !== "" ? e.app : I18n.t("notif.system");
+                e.body = I18n.t("veil.message");
+                e.image = "";
+                e.live = null;
+            }
             if (src.isCall(e, live)) {
                 src.hub.startCall({ name: e.summary, app: e.app, image: e.image,
                                     icon: e.icon, live: live });
@@ -371,10 +384,18 @@ Scope {
             return;
         src.clipSig = sig;
         src.clipAt = now;
+        if (Dictate.hushed() || Handy.hushed())
+            return;
+        if (Beads.deaf())
+            return;
+        if (f[0] === "txt") {
+            Handy.link(f.slice(2).join(" "));
+            Beads.copied();
+        }
         switch (f[0]) {
         case "txt":
             src.hub.clipImage = "";
-            src.hub.flash("clip", "󰅌",
+            src.hub.flash("clip", "󰅌", Veil.on ? I18n.t("isle.clip.secret") :
                           f.slice(2).join(" ").replace(/\uFFFD+$/, "").trim(), -1);
             break;
         case "img":

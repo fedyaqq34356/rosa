@@ -133,7 +133,68 @@ ShellRoot {
     }
 
     Binding { target: IslandBus; property: "locked"; value: lock.locked }
+    Binding { target: Warmth; property: "armed"; value: true }
+    Binding { target: Handy; property: "armed"; value: true }
+    Binding { target: Veil; property: "armed"; value: true }
+    Binding { target: Rescue; property: "armed"; value: true }
+    Binding { target: Teaser; property: "armed"; value: true }
+    GlobalShortcut { name: "veilMark"; onPressed: Veil.mark() }
     WallPour {}
+    LazyLoader { id: captionsL; active: Hear.on || Hear.shown; Captions {} }
+    LazyLoader { id: dictationL; active: Dictate.mode !== "ask" && (Dictate.busy || Dictate.note !== "") || Dictate.shown; Dictation {} }
+    GlobalShortcut { name: "dictateOn"; onPressed: Dictate.begin() }
+    GlobalShortcut { name: "dictateOff"; onPressed: Dictate.finish() }
+    GlobalShortcut { name: "dictateCancel"; onPressed: Dictate.cancel() }
+    GlobalShortcut { name: "dictate"; onPressed: Dictate.toggle() }
+    IpcHandler {
+        target: "dictate"
+        function toggle(): void { Dictate.toggle(); }
+        function cancel(): void { Dictate.cancel(); }
+        function state(): string { return Dictate.phase; }
+    }
+    GlobalShortcut { name: "captions"; onPressed: Hear.toggle() }
+    GlobalShortcut { name: "relayout"; onPressed: Handy.relayout() }
+    LazyLoader { id: recallL; active: Hear.recall || Hear.recallShown; Recall {} }
+    GlobalShortcut { name: "recall"; onPressed: if (!IslandBus.locked) Hear.recall = !Hear.recall }
+    LazyLoader { id: timerDropL; active: Droplet.pulling || Droplet.hanging || Droplet.falling || Droplet.shown; TimerDrop {} }
+    LazyLoader { id: beadsL; active: Beads.items.count > 0 || Beads.shown; BeadString {} }
+    GlobalShortcut { name: "beads"; onPressed: Beads.paste() }
+    LazyLoader { id: vesselsL; active: Prefs.fileFlow && !Stage.gaming && (Islandd.flow !== null || Islandd.flowShown); Vessels {} }
+    LazyLoader { active: Glow.call !== null || Glow.shown; Beacon {} }
+    LazyLoader { active: Glow.works.length > 0; WorkGlow {} }
+    LazyLoader { active: Beam.mode === "find" || Beam.mode === "stage" || (Beam.shown && Beam.last === "light"); SpotLight {} }
+    LazyLoader { id: dropL; active: Beam.mode === "pick" || (Beam.shown && Beam.last === "pick"); InkDrop {} }
+    LazyLoader { active: Seen.open || Seen.shown; SeenDrum {} }
+    GlobalShortcut { name: "seen"; onPressed: Seen.toggle() }
+    GlobalShortcut { name: "beam"; onPressed: Beam.find() }
+    GlobalShortcut { name: "stage"; onPressed: Beam.stage() }
+    GlobalShortcut { name: "inkpick"; onPressed: Beam.pick() }
+    LazyLoader { id: leadL; active: Lead.phase !== "idle" || Lead.shown; LeadRay {} }
+    LazyLoader { id: gazeL; active: Gaze.phase !== "idle" || Gaze.shown; GazeLens {} }
+    GlobalShortcut { name: "gaze"; onPressed: Gaze.begin("look") }
+    GlobalShortcut { name: "tongue"; onPressed: Gaze.begin("tongue") }
+    LazyLoader { id: cutL; active: Slice.phase !== "idle" || Slice.shown; CutSeam {} }
+    LazyLoader { id: shelfL; active: Shelf.books.length > 0; ShelfEdge {} }
+    GlobalShortcut { name: "shelve"; onPressed: Shelf.put() }
+    GlobalShortcut { name: "shelveDrop"; onPressed: Shelf.dropped(); onReleased: Shelf.dropped() }
+    LazyLoader { id: starsL; active: Stars.phase !== "idle" || Stars.shown; StarSky {} }
+    GlobalShortcut { name: "stars"; onPressed: Stars.toggle() }
+    LazyLoader { id: portalL; active: Portal.phase !== "idle" || Portal.shown; PortalRing {} }
+    GlobalShortcut { name: "portal"; onPressed: Portal.toggle() }
+    GlobalShortcut { name: "leadOn"; onPressed: Lead.begin(false) }
+    GlobalShortcut { name: "leadOff"; onPressed: Lead.release() }
+    GlobalShortcut { name: "leadCancel"; onPressed: Lead.cancel() }
+    GlobalShortcut { name: "lead"; onPressed: Lead.begin(true) }
+    Connections { target: Lead; function onWantSettings(page) { panelDo(settingsL, p => p.open(page)); } }
+    GlobalShortcut { name: "remindOn"; onPressed: Dictate.begin("remind") }
+    GlobalShortcut { name: "remindVoice"; onPressed: Dictate.remind() }
+    IpcHandler {
+        target: "captions"
+        function toggle(): void { Hear.toggle(); }
+        function on(): void { Hear.on = true; }
+        function off(): void { Hear.on = false; }
+        function state(): string { return Hear.on ? (Hear.ready ? "live" : "starting") : "off"; }
+    }
     LazyLoader { id: sportL; active: Modes.active === "sport" || (sportL.item && sportL.item.reveal > 0); SportPlayer {} }
 
     IpcHandler {
@@ -231,7 +292,7 @@ ShellRoot {
         function onCornerRadiusChanged() { root.pushWindowRounding(); }
     }
 
-    Component.onCompleted: { root.pushWindowRounding(); Mouse.found; Quickshell.execDetached(["sh", "-c", 'rm -f "$XDG_RUNTIME_DIR"/rosa-card-*.png "$XDG_RUNTIME_DIR"/rosa-eye-*.ppm "$XDG_RUNTIME_DIR"/rosa-livetext-*.ppm']); }
+    Component.onCompleted: { root.pushWindowRounding(); Seen.armed = true; Mouse.found; Quickshell.execDetached(["sh", "-c", 'rm -f "$XDG_RUNTIME_DIR"/rosa-card-*.png "$XDG_RUNTIME_DIR"/rosa-eye-*.ppm "$XDG_RUNTIME_DIR"/rosa-livetext-*.ppm']); }
 
     LaunchDrop {}
     Greeting {}

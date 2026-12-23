@@ -141,6 +141,22 @@ Scope {
             return;
         }
         root.box = root.bounds();
+        const cut = Prefs.runes && root.strokes.length === 1 ? Slice.line(root.strokes[0]) : null;
+        if (cut) {
+            Slice.begin(cut, root.scr, ok => {
+                if (ok) {
+                    root.clear();
+                    dimIn.stop();
+                    dimOut.restart();
+                } else
+                    root.judge();
+            });
+            return;
+        }
+        root.judge();
+    }
+
+    function judge() {
         const r = Prefs.runes ? Lib.recognize(root.strokes, root.learned) : { rune: "" };
         if (!r.rune || !root.acts[r.rune]) {
             root.mode = "fail";

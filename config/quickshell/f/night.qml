@@ -18,6 +18,12 @@ ShellRoot {
     readonly property var spot: (Quickshell.env("NIGHT_SPOT") || "").split(",").filter(v => v !== "").map(Number)
     readonly property real from: Number(Quickshell.env("NIGHT_FROM") || 0)
 
+    readonly property real tail: Number(Quickshell.env("NIGHT_TAIL") || 0)
+    property bool tailing: false
+    property bool ended: false
+    onEndedChanged: if (root.ended && root.tailing && root.veil === 0) quit.start()
+    Timer { interval: root.tail + 4000; running: root.tailing; onTriggered: Qt.quit() }
+
     property real t: root.from
     property bool ready: root.test
     property string sink: ""
@@ -106,7 +112,7 @@ ShellRoot {
         NumberAnimation { target: root; property: "open"; to: 0.16; duration: 700; easing.type: Easing.OutCubic }
         NumberAnimation { target: root; property: "open"; to: 0.07; duration: 420; easing.type: Easing.InOutSine }
         NumberAnimation { target: root; property: "open"; to: 1; duration: 2600; easing.type: Easing.InOutCubic }
-        ScriptAction { script: { root.veil = 0; quit.start(); } }
+        ScriptAction { script: { root.veil = 0; if (!root.tailing || root.ended) quit.start(); } }
     }
     NumberAnimation {
         id: away
@@ -232,6 +238,8 @@ ShellRoot {
             WlrLayershell.keyboardFocus: win.main && !root.test && !root.leaving ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             anchors { top: true; bottom: true; left: true; right: true }
             exclusiveZone: -1
+            mask: root.leaving && root.tailing ? empty : null
+            Region { id: empty }
             color: "transparent"
 
             IdleInhibitor { window: win; enabled: !root.leaving }
@@ -316,7 +324,7 @@ ShellRoot {
                             id: player
                             source: "file://" + root.video
                             videoOutput: out
-                            audioOutput: AudioOutput { device: root.device; volume: root.ending ? 0 : root.veil; muted: root.test }
+                            audioOutput: AudioOutput { device: root.device; volume: root.ending ? 0 : root.tailing ? 1 : root.veil; muted: root.test }
                             function tune() {
                                 const n = root.ears ? 1 : 0;
                                 if (audioTracks.length > 1 && activeAudioTrack !== n)
@@ -326,13 +334,21 @@ ShellRoot {
                             onMediaStatusChanged: {
                                 if (mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia)
                                     tune();
-                                if (mediaStatus === MediaPlayer.EndOfMedia)
+                                if (mediaStatus === MediaPlayer.EndOfMedia) {
+                                    root.ended = true;
                                     root.wake();
+                                }
                                 else if (mediaStatus === MediaPlayer.InvalidMedia)
                                     root.leave();
                             }
                             onErrorOccurred: root.leave()
-                            onPositionChanged: root.reel = position
+                            onPositionChanged: {
+                                root.reel = position;
+                                if (root.tail > 0 && !root.leaving && duration > root.tail && position >= duration - root.tail) {
+                                    root.tailing = true;
+                                    root.wake();
+                                }
+                            }
                             Component.onCompleted: if (root.rolling) { tune(); play(); }
                         }
                         Connections {

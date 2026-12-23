@@ -146,7 +146,8 @@ Scope {
 
     GlobalShortcut { appid: "quickshell"; name: "sip"; onPressed: root.sip() }
     GlobalShortcut { appid: "quickshell"; name: "unsip"; onPressed: root.undo() }
-    GlobalShortcut { appid: "quickshell"; name: "peep"; onPressed: root.picking = !root.picking }
+    GlobalShortcut { appid: "quickshell"; name: "peep"; onPressed: Gaze.begin("watch") }
+    Connections { target: Gaze; function onWatchAt(area) { root.peepAt(area); } }
 
     IpcHandler {
         target: "drops"

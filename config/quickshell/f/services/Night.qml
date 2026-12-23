@@ -26,6 +26,37 @@ Singleton {
     readonly property var back: Plan.pick("back", root.facts)
     readonly property var late: Plan.pick("late", root.facts)
 
+    readonly property var first: Plan.pick("update", root.facts)
+    property bool over: false
+    readonly property bool ahead: WhatsNew.pending && WhatsNew.chapter === "5.0" && !root.over && (!root.loaded || root.first !== null)
+    function open() {
+        if (!root.ahead || !root.loaded || root.busy || ask5.running)
+            return;
+        root.now = Date.now();
+        ask5.said = "";
+        ask5.running = true;
+    }
+    Process {
+        id: ask5
+        property string said: ""
+        command: ["timeout", "10", "python3", Quickshell.shellPath("night/guard.py"), "check", "free"]
+        stdout: SplitParser { onRead: line => ask5.said = line.trim() }
+        onExited: {
+            if (ask5.said !== "ok" || !root.first || root.busy) {
+                root.over = true;
+                return;
+            }
+            root.entry = root.first;
+            root.after = null;
+            root.fallback = null;
+            root.dark = false;
+            root.busy = true;
+            root.launch();
+        }
+    }
+    Timer { interval: 90000; running: root.ahead && root.loaded && root.busy; onTriggered: root.over = true }
+    Timer { interval: 15000; running: root.ahead && !root.loaded; onTriggered: root.over = true }
+
     readonly property bool full: {
         const mon = Focus.screen ? Hyprland.monitorFor(Focus.screen) : null;
         const ws = mon ? mon.activeWorkspace : null;
@@ -305,6 +336,7 @@ Singleton {
             NIGHT_LEAD: e.mode === "torch" ? Quickshell.shellPath("assets/night/hook.wav") : "",
             NIGHT_MODE: e.mode,
             NIGHT_SOFT: String(e.soft || 80),
+            NIGHT_TAIL: String(e.tail || 0),
             NIGHT_SPOT: e.when === "power" ? "0.5,0.44" : "",
             NIGHT_DONE: root.marks + "/" + e.id,
             NIGHT_STOP: root.marks + "/stop",
@@ -316,6 +348,6 @@ Singleton {
         id: show
         command: ["setsid", "-w", "quickshell", "-p", Quickshell.shellPath("night.qml")]
         stdout: SplitParser { onRead: line => { if (line.indexOf("NIGHT dark") !== -1) root.dark = true; } }
-        onExited: { root.giveUp(); root.load(); }
+        onExited: { if (root.entry && root.entry.when === "update") root.over = true; root.giveUp(); root.load(); }
     }
 }

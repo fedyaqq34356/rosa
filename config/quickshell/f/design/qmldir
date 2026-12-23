@@ -34,3 +34,6 @@ LiquidCard LiquidCard.qml
 InkVeil InkVeil.qml
 InkDrops InkDrops.qml
 singleton Dents Dents.qml
+singleton Sun Sun.qml
+singleton Torch Torch.qml
+Being Being.qml

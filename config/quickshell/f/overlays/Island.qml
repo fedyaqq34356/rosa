@@ -60,6 +60,8 @@ Scope {
             return "alarm";
         if (Reminders.ringing !== null && root.remindLanded)
             return "remind";
+        if (Rescue.shown)
+            return "rescue";
         if (root.callState === "ring")
             return "call";
         if (Jarvis.active)
@@ -76,9 +78,11 @@ Scope {
             return "call";
         if (root.gtaOn)
             return "gta";
-        if (IslandConfig.on("timer") && Timers.anyRunning
+        if (IslandConfig.on("timer") && Timers.anyRunning && !Droplet.alone
             && root.leftKind !== "timer")
             return "timer";
+        if (Teaser.shown)
+            return "teaser";
         if (root.restingClock)
             return "clock";
         if (IslandConfig.on("media") && Media.has && Media.playing)
@@ -103,7 +107,7 @@ Scope {
             return "print";
         if (IslandConfig.on("task") && (root.taskShown || root.taskResult !== ""))
             return "task";
-        if (IslandConfig.on("timer") && Timers.anyRunning)
+        if (IslandConfig.on("timer") && Timers.anyRunning && !Droplet.alone)
             return "timer";
         if (Reminders.soon !== null && Reminders.ringing === null)
             return "remind";
@@ -272,6 +276,7 @@ Scope {
         const next = Object.assign({}, root.tasks);
         next[id] = { line: line, win: win, at: Date.now() };
         root.tasks = next;
+        Glow.workOn(id, win);
         root.taskGlyph = root.taskGlyphFor(line);
         root.taskWin = win;
         root.taskLine = line;
@@ -282,6 +287,7 @@ Scope {
     }
 
     function taskEnd(id, code, secs) {
+        Glow.workOff(id, code);
         if (!(id in root.tasks))
             return;
         const next = Object.assign({}, root.tasks);
@@ -690,12 +696,12 @@ Scope {
         if (at >= 0) {
             const old = next.splice(at, 1)[0];
             count = old.count + 1;
-            msgs = (old.msgs || [old.body]).concat([e.body]).slice(-3);
+            msgs = (old.msgs || [old.body]).concat([e.body]).slice(-8);
             if (old.live && old.live !== e.live && old.live.tracked)
                 old.live.expire();
         } else if (key === root.lastNotifKey && now - root.lastNotifAt < 15000) {
             count = root.lastNotifCount + 1;
-            msgs = root.lastNotifMsgs.concat([e.body]).slice(-3);
+            msgs = root.lastNotifMsgs.concat([e.body]).slice(-8);
         }
         e.key = key;
         e.count = count;
@@ -726,6 +732,10 @@ Scope {
     property bool demoAfterComet: false
 
     function arrive(e) {
+        if (Glow.isQuiet(e) && !root.demoAfterComet) {
+            Glow.ember(e);
+            return;
+        }
         if (!IslandConfig.s("comet") || !IslandConfig.s("enabled") || !IslandConfig.on("notif")) {
             root.pushNotif(e);
             root.flash("notif", "󰂚", root.notifSummary, -1);
@@ -773,6 +783,28 @@ Scope {
         root.notifCritical = e.critical === true;
         root.notifLive = e.live || null;
         root.replyOn = "";
+    }
+
+    function kindle() {
+        const all = Glow.pour();
+        if (all.length === 0)
+            return false;
+        for (const e of all)
+            root.pushNotif(e);
+        root.flash("notif", "󰂚", root.notifSummary, -1);
+        return true;
+    }
+
+    function hushNotif() {
+        const e = root.notifStack[root.notifIndex];
+        if (!e || e.app === "")
+            return;
+        const quiet = Glow.hushApp(e.app);
+        if (quiet) {
+            root.doneNotif();
+            Glow.ember(e);
+        }
+        root.flash("focus", quiet ? "󰂛" : "󰂚", e.app + "  " + I18n.t(quiet ? "glow.quiet" : "glow.loud"), -1, true);
     }
 
     function scrollNotif(step) {

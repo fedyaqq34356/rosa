@@ -11,6 +11,7 @@ ShellRoot {
     readonly property string stageFile: Quickshell.env("FILM_STAGE") || ""
     readonly property string credit: Quickshell.env("FILM_CREDIT") || ""
     readonly property string screenName: Quickshell.env("FILM_SCREEN") || ""
+    readonly property bool teaser: Quickshell.env("FILM_KIND") === "teaser"
     readonly property bool ru: (Quickshell.env("FILM_LANG") || "").indexOf("ru") === 0
     readonly property var words: ({
         load:    root.ru ? "скачиваю обновление" : "downloading the update",
@@ -68,7 +69,7 @@ ShellRoot {
             anchors.fill: parent
             focus: true
             opacity: 0
-            Keys.onPressed: (ev) => { ev.accepted = true; }
+            Keys.onPressed: (ev) => { ev.accepted = true; if (root.teaser && ev.key === Qt.Key_Escape) root.leave(); }
 
             states: State {
                 name: "on"; when: root.shown
@@ -84,7 +85,7 @@ ShellRoot {
                 id: player
                 source: root.video !== "" ? "file://" + root.video : ""
                 videoOutput: out
-                audioOutput: AudioOutput { volume: 1.0 }
+                audioOutput: AudioOutput { volume: root.teaser ? stageItem.opacity : 1.0 }
                 onMediaStatusChanged: {
                     if (mediaStatus === MediaPlayer.LoadedMedia)
                         startDelay.start();
@@ -128,7 +129,21 @@ ShellRoot {
                     font.pixelSize: 12
                 }
 
+                Text {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 28
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.teaser && opacity > 0
+                    text: root.ru ? "Esc закрыть" : "Esc to close"
+                    color: "white"
+                    opacity: player.position < 6000 ? 0.5 : 0
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 12
+                    Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutSine } }
+                }
+
                 Row {
+                    visible: !root.teaser
                     anchors.right: parent.right
                     anchors.rightMargin: 28
                     anchors.verticalCenter: parent.verticalCenter

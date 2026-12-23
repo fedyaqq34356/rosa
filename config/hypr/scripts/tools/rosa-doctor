@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Health check of the rosa desktop: one JSON line per check. Fixes are printed, never run."""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zlib
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HOME = Path(os.environ.get("HOME") or "/")
+
+def xdg(var, default):
+    return Path(os.environ.get(var) or HOME / default)
+
+PROGRAMS = {
+    "hyprctl": "hyprland", "hyprlock": "hyprlock", "hypridle": "hypridle", "qs": "quickshell",
+    "wl-copy": "wl-clipboard", "wl-paste": "wl-clipboard", "cliphist": "cliphist",
+    "xdg-open": "xdg-utils", "gio": "glib2", "notify-send": "libnotify",
+    "nmcli": "networkmanager", "bluetoothctl": "bluez-utils",
+    "wpctl": "wireplumber", "pactl": "libpulse", "pw-play": "pipewire",
+    "playerctl": "playerctl", "brightnessctl": "brightnessctl", "cava": "cava",
+    "kitty": "kitty", "python3": "python", "curl": "curl", "jq": "jq",
+    "pgrep": "procps-ng", "setsid": "util-linux", "setpriv": "util-linux", "findmnt": "util-linux",
+    "grim": "grim", "slurp": "slurp", "satty": "satty", "hyprpicker": "hyprpicker",
+    "ffmpeg": "ffmpeg", "magick": "imagemagick", "tesseract": "tesseract", "fc-list": "fontconfig",
+    "yt-dlp": "yt-dlp", "matugen": "matugen", "wf-recorder": "wf-recorder",
+    "checkupdates": "pacman-contrib",
+}
+AUR = {"matugen", "wf-recorder"}
+FONTS = {
+    "JetBrainsMono Nerd Font": ("main", "sudo pacman -S ttf-jetbrains-mono-nerd"),
+    "Adwaita Sans": ("main", "sudo pacman -S adwaita-fonts"),
+    "SF Pro Display": ("main", ""),
+    "Barlow Condensed": ("theme", ""),
+    "Lexend": ("theme", ""),
+}
+
+def result(cid, level, ru, en, fix=""):
+    return {"id": cid, "ok": level == "ok", "level": level, "ru": ru, "en": en, "fix": fix}
+
+def run(*cmd, timeout=4):
+    """(code, stdout); code is None when the program is absent or hangs."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace",
+                           timeout=timeout, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None, ""
+    return r.returncode, r.stdout
+
+def processes():
+    out = []
+    for path in glob.glob("/proc/[0-9]*/cmdline"):
+        try:
+            args = Path(path).read_bytes().decode("utf-8", "replace").split("\0")
+        except OSError:
+            continue
+        if args[0]:
+            out.append([os.path.basename(args[0]), *args[1:]])
+    return out
+
+def shell_dir():
+    if os.environ.get("ROSA_SHELL"):
+        return Path(os.environ["ROSA_SHELL"])
+    base = xdg("XDG_CONFIG_HOME", ".config") / "quickshell"
+    for args in processes():
+        if args[0] in ("qs", "quickshell") and "-c" in args[:-1]:
+            path = base / args[args.index("-c") + 1]
+            if path.is_dir():
+                return path
+    return next((base / n for n in ("f", "rosa") if (base / n).is_dir()), base / "f")
+
+def check_shell():
+    if any(a[0] in ("qs", "quickshell") for a in processes()):
+        return result("qs", "ok", "Оболочка запущена", "The shell is running")
+    return result("qs", "bad", "Оболочка не запущена", "The shell is not running",
+                  f"qs -c {shell_dir().name} -d")
+
+def check_hyprland():
+    code, out = run(os.environ.get("ROSA_HYPRCTL") or "hyprctl", "configerrors")
+    if code != 0:
+        return result("hyprland", "warn", "Hyprland не отвечает", "Hyprland does not answer")
+    errors = [x for x in out.splitlines() if x.strip() and x.strip().lower() not in ("ok", "no errors")]
+    if not errors:
+        return result("hyprland", "ok", "Конфиг Hyprland без ошибок", "Hyprland config has no errors")
+    return result("hyprland", "bad", f"Ошибки в конфиге Hyprland: {len(errors)}",
+                  f"Hyprland config errors: {len(errors)}", "hyprctl configerrors")
+
+def check_programs():
+    gone = [p for p in PROGRAMS if not shutil.which(p)]
+    if not gone:
+        return result("programs", "ok", "Все программы на месте", "All programs are installed")
+    repo = sorted({PROGRAMS[p] for p in gone if p not in AUR})
+    aur = sorted({PROGRAMS[p] for p in gone if p in AUR})
+    fix = []
+    if repo:
+        fix.append("sudo pacman -S --needed " + " ".join(repo))
+    if aur:
+        fix.append("paru -S --needed " + " ".join(aur))
+    names = ", ".join(gone)
+    return result("programs", "warn", f"Не хватает программ: {names}",
+                  f"Missing programs: {names}", " && ".join(fix))
+
+def check_portal():
+    names = {a[0] for a in processes()}
+    gone = [n for n in ("xdg-desktop-portal", "xdg-desktop-portal-hyprland") if n not in names]
+    if not gone:
+        return result("portal", "ok", "Портал запущен", "The portal is running")
+    return result("portal", "bad", f"Не запущен: {', '.join(gone)}", f"Not running: {', '.join(gone)}",
+                  " ; ".join(f"setsid -f /usr/lib/{n}" for n in gone))
+
+def audio(cid, target, ru, en):
+    code, out = run("wpctl", "inspect", target)
+    if code is None:
+        return result(cid, "warn", f"{ru}: wpctl не работает", f"{en}: wpctl does not work",
+                      "sudo pacman -S --needed wireplumber")
+    if code != 0 or "node.name" not in out:
+        return result(cid, "bad", f"{ru} не найден", f"No {en.lower()}", "wpctl status")
+    return result(cid, "ok", f"{ru} есть", f"{en} is set")
+
+def check_sink():
+    return audio("sink", "@DEFAULT_AUDIO_SINK@", "Выход звука", "Default output")
+
+def check_source():
+    return audio("source", "@DEFAULT_AUDIO_SOURCE@", "Микрофон", "Default microphone")
+
+def check_mute():
+    code, out = run("wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@")
+    if code != 0:
+        return result("mic_mute", "warn", "Состояние микрофона неизвестно", "Microphone state is unknown")
+    if "[MUTED]" in out:
+        return result("mic_mute", "warn", "Микрофон выключен", "The microphone is muted",
+                      "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0")
+    return result("mic_mute", "ok", "Микрофон включён", "The microphone is on")
+
+def check_fonts():
+    code, out = run("fc-list", ":", "family")
+    if code != 0:
+        return [result("fonts", "warn", "Не удалось проверить шрифты", "Could not check fonts",
+                       "sudo pacman -S --needed fontconfig")]
+    have = {name.strip().lower() for line in out.splitlines() for name in line.split(",")}
+    out = []
+    for group, cid, ru, en in (("main", "fonts", "Шрифты оболочки", "Shell fonts"),
+                               ("theme", "fonts_theme", "Шрифты темы GTA", "GTA theme fonts")):
+        if group == "theme" and not (Path.home() / ".config/quickshell/f/gtavi").is_dir():
+            continue
+        gone = [f for f, (g, _) in FONTS.items() if g == group and f.lower() not in have]
+        if not gone:
+            out.append(result(cid, "ok", f"{ru} на месте", f"{en} are installed"))
+            continue
+        fix = " && ".join(FONTS[f][1] for f in gone if FONTS[f][1])
+        out.append(result(cid, "warn", f"{ru}, не хватает: {', '.join(gone)}",
+                          f"{en} missing: {', '.join(gone)}", fix))
+    return out
+
+def check_disk():
+    worst = None
+    for path in ("/", str(HOME)):
+        try:
+            u = shutil.disk_usage(path)
+        except OSError:
+            continue
+        free = u.free / u.total if u.total else 1
+        if worst is None or free < worst[0]:
+            worst = (free, path, u.free / 2**30)
+    if worst is None:
+        return result("disk", "warn", "Не удалось проверить диск", "Could not check the disk")
+    free, path, gib = worst
+    text = f"{free:.0%} ({gib:.0f} GB)"
+    if free >= 0.10:
+        return result("disk", "ok", f"Свободно на диске: {text}", f"Free disk space: {text}")
+    return result("disk", "bad" if free < 0.03 else "warn", f"Мало места на {path}: {text}",
+                  f"Low space on {path}: {text}", "sudo pacman -Sc")
+
+def check_update():
+    state = xdg("XDG_STATE_HOME", ".local/state") / "rosa"
+    logs = sorted(glob.glob(str(state / "logs" / "*.log")), key=os.path.getmtime)
+    if logs:
+        with open(logs[-1], "rb") as f:
+            f.seek(max(0, os.path.getsize(logs[-1]) - 4000))
+            tail = f.read().decode("utf-8", "replace").splitlines()
+        if any(x.startswith(("ошибка:", "error:")) for x in tail[-15:]):
+            return result("update", "bad", "Последнее обновление не удалось", "The last update failed",
+                          "rosa-update")
+    if (state / "skip").is_file():
+        return result("update", "warn", "Версия после отката пропускается",
+                      "A rolled back version is being skipped", "rosa-update --force")
+    if logs and time.time() - os.path.getmtime(logs[-1]) > 90 * 86400:
+        return result("update", "warn", "Давно не обновлялось", "Not updated for a long time", "rosa-update")
+    return result("update", "ok", "С обновлениями всё в порядке", "Updates are fine")
+
+def check_gpu():
+    drivers = set()
+    for card in glob.glob("/sys/class/drm/card[0-9]*/device/driver"):
+        drivers.add(os.path.basename(os.path.realpath(card)))
+    if not drivers:
+        return result("gpu", "bad", "Нет драйвера видеокарты", "No GPU driver")
+    name = ", ".join(sorted(drivers))
+    if drivers == {"nouveau"}:
+        return result("gpu", "warn", "Видеокарта на nouveau", "The GPU runs on nouveau",
+                      "sudo pacman -S --needed nvidia-utils")
+    return result("gpu", "ok", f"Драйвер видеокарты: {name}", f"GPU driver: {name}")
+
+def check_vulkan():
+    if not shutil.which("vulkaninfo"):
+        return result("vulkan", "warn", "Vulkan не проверить: нет vulkaninfo",
+                      "Cannot check Vulkan: no vulkaninfo", "sudo pacman -S --needed vulkan-tools")
+    code, out = run("vulkaninfo", "--summary")
+    names = [n.strip() for n in re.findall(r"deviceName\s*=\s*(.+)", out)]
+    real = [n for n in names if "llvmpipe" not in n.lower()]
+    if code == 0 and real:
+        return result("vulkan", "ok", f"Vulkan: {real[0]}", f"Vulkan: {real[0]}")
+    return result("vulkan", "bad", "Vulkan не видит видеокарту", "Vulkan finds no GPU", "vulkaninfo --summary")
+
+def check_warmth():
+    if shutil.which("hyprsunset"):
+        return result("hyprsunset", "ok", "hyprsunset установлен", "hyprsunset is installed")
+    if any(shutil.which(x) for x in ("wlsunset", "gammastep", "redshift")):
+        return result("hyprsunset", "ok", "Ночной свет есть (замена hyprsunset)",
+                      "Night light available (hyprsunset replacement)")
+    return result("hyprsunset", "warn", "Нет hyprsunset: ночной свет не работает",
+                  "No hyprsunset: night light does not work", "sudo pacman -S --needed hyprsunset")
+
+def check_cache():
+    total, deadline = 0, time.monotonic() + 2
+    for root, _, files in os.walk(xdg("XDG_CACHE_HOME", ".cache") / "quickshell"):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(root, name)).st_size
+            except OSError:
+                pass
+        if time.monotonic() > deadline:
+            break
+    mb = total / 2**20
+    if mb < 1024:
+        return result("cache", "ok", f"Кэш оболочки: {mb:.0f} МБ", f"Shell cache: {mb:.0f} MB")
+    base = '"${XDG_CACHE_HOME:-$HOME/.cache}"/quickshell'
+    return result("cache", "warn", f"Кэш оболочки разросся: {mb:.0f} МБ", f"Shell cache is large: {mb:.0f} MB",
+                  f"rm -rf {base}/qmlcache {base}/crashes")
+
+def synced():
+    code, out = run("timedatectl", "show", "-p", "NTPSynchronized", "--value", timeout=3)
+    if code == 0 and out.strip() in ("yes", "no"):
+        return out.strip() == "yes"
+    code, out = run("chronyc", "-n", "tracking", timeout=3)
+    if code == 0 and "Leap status" in out:
+        return "Not synchronised" not in out
+    code, out = run("ntpq", "-pn", timeout=3)
+    if code == 0 and out.strip():
+        return any(x.startswith(("*", "o")) for x in out.splitlines())
+    return None
+
+def check_clock():
+    state = synced()
+    if state:
+        return result("clock", "ok", "Часы синхронизированы", "The clock is synchronised")
+    if os.path.exists("/etc/init.d/ntpd"):
+        fix = "sudo rc-update add ntpd default && sudo rc-service ntpd restart"
+    else:
+        fix = "sudo timedatectl set-ntp true"
+    if state is None:
+        return result("clock", "warn", "Синхронизацию часов не проверить", "Cannot check clock sync", fix)
+    return result("clock", "warn", "Часы не синхронизированы", "The clock is not synchronised", fix)
+
+def valid_qsb(path):
+    """A qsb file is a 4 byte big endian size followed by a zlib stream."""
+    try:
+        data = Path(path).read_bytes()
+        return len(data) > 4 and len(zlib.decompress(data[4:])) == int.from_bytes(data[:4], "big")
+    except (OSError, zlib.error):
+        return False
+
+def check_qsb():
+    root = shell_dir()
+    if not root.is_dir():
+        return result("qsb", "warn", "Папка оболочки не найдена", "Shell folder not found", "rosa-update")
+    broken = {str(p.relative_to(root)) for p in root.rglob("*.qsb") if not valid_qsb(p)}
+    for qml in root.rglob("*.qml"):
+        if qml.name.startswith("_"):
+            continue
+        try:
+            text = qml.read_text("utf-8", "replace")
+        except OSError:
+            continue
+        for ref in re.findall(r'"((?:root:/)?[\w./-]*\w\.qsb)"', text):
+            tail = ref.removeprefix("root:/").lstrip("/")
+            if (qml.parent / tail).is_file() or (root / tail).is_file():
+                continue
+            if "/" not in tail and any(root.rglob(tail)):
+                continue
+            broken.add(tail)
+    if not broken:
+        return result("qsb", "ok", "Шейдеры целы", "Shaders are fine")
+    names = ", ".join(sorted(broken)[:3])
+    return result("qsb", "bad", f"Битые или пропавшие шейдеры ({len(broken)}): {names}",
+                  f"Broken or missing shaders ({len(broken)}): {names}", "rosa-update --force")
+
+CHECKS = (check_shell, check_hyprland, check_programs, check_portal, check_sink, check_source,
+          check_mute, check_fonts, check_disk, check_update, check_gpu, check_vulkan,
+          check_warmth, check_cache, check_clock, check_qsb)
+
+def safe(check):
+    try:
+        return check()
+    except Exception as e:
+        print(f"rosa-doctor: {check.__name__}: {type(e).__name__}", file=sys.stderr)
+        cid = check.__name__[6:]
+        return result(cid, "warn", f"Проверка {cid} не удалась", f"Check {cid} failed")
+
+def main():
+    try:
+        with ThreadPoolExecutor(len(CHECKS)) as pool:
+            for found in pool.map(safe, CHECKS):
+                for line in found if isinstance(found, list) else [found]:
+                    print(json.dumps(line, ensure_ascii=False), flush=True)
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)
+
+if __name__ == "__main__":
+    main()

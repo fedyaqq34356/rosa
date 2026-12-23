@@ -1,24 +1,84 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-27",
   "title": {
-    "ru": "rosa 4.1",
-    "en": "rosa 4.1"
+    "ru": "rosa 5.0 · Тейя",
+    "en": "rosa 5.0 · Theia"
+  },
+  "film": {
+    "url": "https://github.com/fedyaqq34356/rosa/releases/download/rosa-5.0/rosa-5.0.mp4",
+    "credit": "Theia, rosa original score"
   },
   "items": [
     {
-      "g": "󰢮",
-      "ru": "NVIDIA: семь стеклянных шейдеров не собирались на драйверах NVIDIA, поэтому остров, кольца громкости, визуализатор и игра с каплями могли рисоваться неправильно или не рисоваться совсем. Шейдеры переписаны.",
-      "en": "NVIDIA: seven glass shaders failed to compile on NVIDIA drivers, so the island, the sound rings, the visualizer and the drops game could be drawn wrong or not at all. The shaders are rewritten."
+      "g": "󰖨",
+      "chapter": "5.0",
+      "ru": "Свет теперь один на всю оболочку. Солнце идёт по часам, курсор тоже светит, а вечером экран теплеет.",
+      "en": "One light for the whole shell. The sun follows the clock, the cursor glows too, and the screen warms up in the evening."
     },
     {
-      "g": "󰮟",
-      "ru": "Чёрный ящик: Super+Shift+P, «записывать зависания». По умолчанию выключен. Если включить, он каждые пять секунд пишет состояние компьютера на диск, и после зависания видно, что было последним. Записи остаются на твоём компьютере. После зависания выполни rosa-blackbox report.",
-      "en": "Black box: Super+Shift+P, \"record freezes\". It's off by default. When on, it writes the state of the machine to disk every five seconds, so after a freeze you can see what happened last. The records stay on your computer. After a freeze, run rosa-blackbox report."
+      "g": "󰌾",
+      "ru": "Экран блокировки стал затмением. Каждая буква пароля зажигает бусину на его кромке.",
+      "en": "The lock screen is an eclipse. Each letter of the password lights a bead on its rim."
     },
     {
-      "g": "󰏫",
-      "ru": "Свои строки для Hyprland можно держать в ~/.config/hypr-local.lua. Обновления этот файл не трогают.",
-      "en": "You can put your own Hyprland lines in ~/.config/hypr-local.lua. Updates don't touch this file."
+      "g": "󰨖",
+      "ru": "Super+Ctrl+C. Субтитры к любому звуку. Всё считается на твоём компьютере и никуда не уходит.",
+      "en": "Super+Ctrl+C. Subtitles for any sound, worked out on your computer and never sent anywhere."
+    },
+    {
+      "g": "󰍬",
+      "ru": "Super+Space. Удерживай и говори, текст появится там, где курсор.",
+      "en": "Super+Space. Hold and speak, and the text appears at your cursor."
+    },
+    {
+      "g": "󰍉",
+      "ru": "Super+Ctrl+Space. Спроси, где нужная кнопка, и луч приведёт к ней.",
+      "en": "Super+Ctrl+Space. Ask where a button is and a ray of light leads you to it."
+    },
+    {
+      "g": "󰖌",
+      "ru": "На острове живут Тея и краб. Выходят, когда ты отдыхаешь.",
+      "en": "Theia and a crab live on the island. They come out when you take a break."
+    },
+    {
+      "g": "󰈔",
+      "ru": "Super+Ctrl+O. Портал: брось файл в кольцо и выбери, что с ним сделать.",
+      "en": "Super+Ctrl+O. The portal: drop a file into the ring and pick what to do with it."
+    },
+    {
+      "g": "󰔛",
+      "ru": "Таймер тянется каплей из острова. Скопированное собирается в бусины, Super+Ctrl+V вставит всё сразу.",
+      "en": "Pull a timer out of the island as a drop. Copied text gathers as beads, and Super+Ctrl+V pastes them all."
+    },
+    {
+      "g": "󰈈",
+      "ru": "Super+Ctrl+E. Обведи дату, адрес или ошибку на экране, и rosa предложит, что сделать.",
+      "en": "Super+Ctrl+E. Circle a date, an address or an error on the screen and rosa offers what to do."
+    },
+    {
+      "g": "󰗊",
+      "ru": "Super+Ctrl+T. Перевод прямо поверх текста, без интернета после первой загрузки словарей.",
+      "en": "Super+Ctrl+T. Translation right over the text, offline once the dictionaries are downloaded."
+    },
+    {
+      "g": "󱂬",
+      "ru": "Super+Ctrl+L. Окно встаёт на полку корешком. Super и средняя кнопка мыши разрезают экран.",
+      "en": "Super+Ctrl+L. A window goes on the shelf as a spine. Super and the middle mouse button cut the screen."
+    },
+    {
+      "g": "󰒃",
+      "ru": "Когда показываешь экран, другие видят личные окна чёрными. Super+Ctrl+H прячет любое окно.",
+      "en": "When you share your screen, private windows are black for others. Super+Ctrl+H hides any window."
+    },
+    {
+      "g": "󰓎",
+      "ru": "Super+Ctrl+W. Сохрани набор окон созвездием и верни его потом целиком.",
+      "en": "Super+Ctrl+W. Save a set of windows as a constellation and bring it back later."
+    },
+    {
+      "g": "󰁯",
+      "ru": "Если после обновления rosa не запустилась, она предложит вернуть прошлую версию.",
+      "en": "If rosa fails to start after an update, it offers to bring back the previous version."
     }
   ]
 }

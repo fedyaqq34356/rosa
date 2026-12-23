@@ -1,5 +1,6 @@
 mod aula;
 mod clip;
+mod flow;
 #[cfg(feature = "jarvis")]
 mod jarvis;
 mod miclock;
@@ -16,7 +17,7 @@ mod watch;
 
 fn usage() -> ! {
     eprintln!(
-        "usage: islandd <sys | mouse [status|watch [-i SECS]] | sort | watch | net | aula ARGS | clip | notif-missed | wallpaper-rotate | watchdog | mic-lock | mount | print [status|capt NAME]>"
+        "usage: islandd <sys | mouse [status|watch [-i SECS]] | sort | watch | flow | net | aula ARGS | clip | notif-missed | wallpaper-rotate | watchdog | mic-lock | mount | print [status|capt NAME]>"
     );
     std::process::exit(2);
 }
@@ -36,7 +37,7 @@ fn main() {
     }
     let args = &argv[1..];
     let mode = args.first().map(String::as_str);
-    if matches!(mode, Some("sys" | "mouse" | "watch" | "net" | "print")) {
+    if matches!(mode, Some("sys" | "mouse" | "watch" | "flow" | "net" | "print")) {
         unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) };
     }
     match mode {
@@ -45,6 +46,7 @@ fn main() {
         Some("sort") => sort::run(),
         Some("watch") => watch::run(),
         Some("net") => net::run(),
+        Some("flow") => flow::run(),
         Some("aula") => std::process::exit(aula::main(&args[1..])),
         Some("clip") => clip::run(&args[1..]),
         Some("notif-missed") => session::notif_missed(),

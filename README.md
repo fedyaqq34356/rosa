@@ -366,6 +366,14 @@ back.
 
 </details>
 
+## New in 5.0 "Theia"
+
+rosa has light now. One sun moves across the shell with the time of day, the cursor glows near glass, and the lock screen is an eclipse.
+
+It can also hear and read the screen. `Super` + `Ctrl` + `C` puts subtitles under any sound, `Super` + `Space` types what you say, `Super` + `Ctrl` + `Space` shows you where a button is, and `Super` + `Ctrl` + `E` lets you circle something and act on it. The recognition runs on your own computer. Subtitles and dictation download a model of about 640 MB the first time.
+
+All the new keys are in the [guide](docs/GUIDE.md#keybindings).
+
 ## Performance
 
 Measured on 2026-11-04 over 30 seconds with music playing, so the island, its spectrum and the

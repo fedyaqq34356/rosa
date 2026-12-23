@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "spoken.js" as Spoken
 
 Singleton {
     id: root
@@ -73,6 +74,15 @@ Singleton {
             m[k] = (m[k] || 0) + 1;
         }
         return m;
+    }
+
+    function hear(text) { return root.add(Spoken.normalize(text), null); }
+
+    function put(title, at) {
+        const r = { id: root.seq++, title: title, at: at, done: false, fired: at <= Date.now() };
+        root.items = root.items.concat([r]).sort((a, b) => a.at - b.at);
+        root.persist();
+        return r;
     }
 
     function add(text, baseDay) {

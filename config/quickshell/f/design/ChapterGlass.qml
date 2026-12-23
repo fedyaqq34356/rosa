@@ -86,7 +86,7 @@ Item {
         layer.enabled: Math.abs(glass.k - Screen.devicePixelRatio) > 0.01
         layer.smooth: true
         layer.textureSize: Qt.size(Math.round(width * glass.k), Math.round(height * glass.k))
-        fragmentShader: "root:/design/shaders/chapter.frag.qsb"
+        fragmentShader: glass.form > 18 ? "root:/design/shaders/chapter5.frag.qsb" : "root:/design/shaders/chapter.frag.qsb"
 
         property vector2d size: Qt.vector2d(width, height)
         property vector2d at: Qt.vector2d(glass.cx, glass.cy)

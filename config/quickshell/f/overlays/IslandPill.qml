@@ -439,18 +439,28 @@ Item {
                 height: parent.height
                 clip: true
 
-            IslandCrab {
+            Mascot {
                 id: crab
                 anchors.horizontalCenter: parent.horizontalCenter
-                p: Math.max(2, Math.floor(pill.inner / 9))
+                side: Math.round(pill.inner * (isCrab ? 1.7 : 1.45))
+                sleepy: tick.date.getHours() < 7 && pill.userIdle
                 y: pill.crabOn ? Math.round((parent.height - height) / 2) : parent.height + 2
-                body: Colors.accent
-                eye: Colors.bg
                 opacity: pill.crabOn ? 1 : 0
                 visible: opacity > 0.01
+                property bool visited: false
+                onRunningChanged: if (running) visited = true
+                onVisibleChanged: {
+                    if (visible || !visited)
+                        return;
+                    if (pill.userIdle)
+                        return;
+                    visited = false;
+                    Mascots.turn();
+                }
                 running: pill.crabOn && opacity > 0.99
                 greeting: pill.crabGreet
                 dancing: pill.miniMedia
+                water: Rescue.water
 
                 Behavior on opacity {
                     SequentialAnimation {

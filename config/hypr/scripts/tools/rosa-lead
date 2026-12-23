@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Finds the button a question is about.
+rosa-lead ask OUTPUT SHELL_DIR LANG   takes the picture at once, then waits for {"q": ...} on stdin
+rosa-lead find OUTPUT TEXT [X Y W H]            looks for this text on the screen
+Prints one JSON line: spot, set, keys or none. The picture never touches the disk."""
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
+
+from PIL import Image, ImageChops, ImageFilter
+
+SCALE = 2
+BANDS = 10
+LAP = 26
+
+SAME = [r.split() for r in """
+сохран зберег збереж save
+отправ послат надісл відправ send submit
+удал стереть видал delete remove trash
+настро параметр опци налашт settings preferences options configure
+отмен скасув cancel undo discard
+закр закри close
+откр відкр open
+созд создат новый новую нова новий створ new create
+добав дода add
+измен редакт правк зміни редаг edit modify
+копир скопир копію copy
+встав paste insert
+скача загруз заванта download
+поиск найти искать пошук знайти search find
+помощ справк допом help support
+назад back previous
+вперед дальше далее следующ далі вперед next continue forward
+войти вход увійти вхід login signin sign log
+выйти выход вийти вихід logout exit quit signout out
+регистр зарегистр реєстр зареєстр register signup
+купить оплат купити сплат buy pay checkout purchase
+корзин кошик cart basket
+поделит подели поширит share
+печат распечат друк роздрук print
+вид отображ вигляд view display
+файл проводник file files explorer
+музык песн трек плеер music media player
+ярк brightness
+окно окна вікно window
+вкладк tab
+звук громк гучн sound volume audio
+экран монитор екран screen display monitor
+язык мова language
+чернов чернет draft
+чат бесед chat
+сообщен повідом message messages
+тем оформлен внешн тема вигляд theme appearance
+уведомл сповіщ notifications
+подпис підпис subscribe follow
+лайк нравит подоба like
+комментар ответит комент відпов comment reply
+пароль password
+профил аккаунт учетн профіль обліков profile account
+экспорт експорт export
+импорт імпорт import
+обнов онов update refresh reload
+запуст запусти run start launch
+останов зупин stop
+клавиш горяч клавіш shortcuts keys hotkeys keyboard
+скрин снимок знімок screenshot shot capture region область
+запис record recording
+сеть вайфай интернет мереж wi-fi wifi network internet
+блютуз bluetooth
+обои шпалер wallpapers wallpaper
+заблок блокир lock
+выключ перезагр вимкн power shutdown restart
+калькул calculator
+буфер clipboard
+напомин нагад reminder
+субтитр subtitles captions
+календар calendar
+батар заряд battery
+""".strip().split("\n")]
+EMPTY = set("""как где что это мне тут здесь надо нужно можно хочу сделать сделай покажи показать находится найди кнопка кнопку кнопки нажать нажми
+открыть открой открыта поставить поставь запустить запусти находятся компьютер комп компьютера
+чтобы и в во на с со у к по за из для от до не ли бы а о об этот эту эта мой моя мои свой его ее их есть быть куда какой какая какую включить поменять изменить
+відкрити відкрий запустити комп'ютер як де що це мені треба потрібно можна хочу зробити покажи знаходиться кнопку кнопка натиснути щоб і й в у на з до для від не чи як увімкнути змінити
+how where what is the a an do i to can my me show button click press of in on for it this that change make turn enable""".split())
+
+def clean(s):
+    return s.lower().replace("ё", "е").replace("ʼ", "'")
+
+def tokens(s):
+    return [t.strip("-'") for t in re.findall(r"[\w'-]+", clean(s)) if len(t.strip("-'")) > 1]
+
+def near(a, b):
+    """The same word in another form, or with one letter misread."""
+    if a == b:
+        return 1.0
+    same = len(os.path.commonprefix([a, b]))
+    short, long = sorted((len(a), len(b)))
+    if short >= 4 and same >= max(4, short - 2) and long - same <= 5:
+        return 0.92
+    if short >= 5 and abs(len(a) - len(b)) <= 1 and SequenceMatcher(None, a, b).ratio() >= 0.84:
+        return 0.85
+    return 0.0
+
+def senses(word):
+    return {i for i, row in enumerate(SAME) for s in row if (word == s or (len(s) >= 4 and word.startswith(s)))}
+
+def match(word, other):
+    direct = near(word, other)
+    if direct:
+        return direct
+    return 0.8 if senses(word) & senses(other) else 0.0
+
+def score(ask, text):
+    """How well the text answers the question, 0..1."""
+    have = tokens(text)
+    if not ask or not have:
+        return 0.0
+    hit = [max(match(a, h) for h in have) for a in ask]
+    back = [max(match(a, h) for a in ask) for h in have if h not in EMPTY] or [0]
+    return 0.68 * sum(hit) / len(ask) + 0.32 * sum(back) / len(back)
+
+def flat(im, small):
+    """Text without its background; "small" also frees the words inside filled buttons."""
+    g = im.convert("L")
+    cut, wide = (4, 7) if small else (8, 15)
+    back = g.resize((max(1, g.width // cut), max(1, g.height // cut)), Image.BILINEAR)
+    back = back.filter(ImageFilter.MedianFilter(wide)).resize(g.size, Image.BILINEAR)
+    d = ImageChops.difference(g, back).point([min(255, int(v * 2.6)) for v in range(256)])
+    return ImageChops.invert(unframe(d) if small else d)
+
+def unframe(ink):
+    """Drops button outlines: anything joined to a straight line of 48 pixels."""
+    mask = ink.point([0] * 24 + [255] * 232)
+    line = mask
+    for n in (1, 2, 4, 8, 16, 16):
+        line = ImageChops.darker(line, ImageChops.offset(line, -n, 0))
+    if not line.getbbox():
+        return ink
+    for n in (1, 2, 4, 8, 16, 16):
+        line = ImageChops.lighter(line, ImageChops.offset(line, n, 0))
+    for _ in range(26):
+        line = ImageChops.darker(line.filter(ImageFilter.MaxFilter(3)), mask)
+    return ImageChops.subtract(ink, line.filter(ImageFilter.MaxFilter(3)))
+
+def read(im, top, lo, hi, last, lang, small):
+    pic = flat(im, small)
+    pic = pic.resize((pic.width * SCALE, pic.height * SCALE), Image.LANCZOS)
+    head = f"P5 {pic.width} {pic.height} 255\n".encode()
+    out = subprocess.run(["tesseract", "-", "-", "-l", lang, "--psm", "11", "--dpi", "192", "tsv"], input=head + pic.tobytes(),
+                         capture_output=True, env=dict(os.environ, OMP_THREAD_LIMIT="1")).stdout.decode("utf-8", "replace")
+    words = []
+    for row in out.split("\n")[1:]:
+        c = row.split("\t")
+        if len(c) < 12 or c[0] != "5":
+            continue
+        x, y, w, h = (int(v) / SCALE for v in c[6:10])
+        y += top
+        mid = y + h / 2
+        if mid < lo or (mid >= hi and not last) or float(c[10]) < 38 or not 5 <= h <= 160:
+            continue
+        if any(ch.isalnum() for ch in c[11]):
+            words.append((x, y, w, h, c[11].strip()))
+    return words
+
+def over(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+def shoot(output):
+    raw = subprocess.run(["grim", "-t", "ppm", "-o", output, "-"], capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(raw)).convert("RGB")
+
+def screen(output, cover=None):
+    im = shoot(output)
+    if cover:
+        x, y, w, h = cover
+        im.paste((0, 0, 0), (int(x * im.width), int(y * im.height), int((x + w) * im.width), int((y + h) * im.height)))
+    have = subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True).stdout.split("\n")
+    lang = "+".join(x for x in ("rus", "ukr", "eng") if x in have) or "eng"
+    step = im.height / BANDS
+    with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 2)) as pool:
+        jobs = []
+        for i in range(BANDS):
+            lo, hi = round(i * step), round((i + 1) * step)
+            top = max(0, lo - LAP)
+            jobs.append(pool.submit(read, im.crop((0, top, im.width, min(im.height, hi + LAP))), top, lo, hi, i == BANDS - 1, lang, False))
+            jobs.append(pool.submit(read, im.crop((0, top, im.width, min(im.height, hi + LAP))), top, lo, hi, i == BANDS - 1, lang, True))
+        words = [w for j in jobs[::2] for w in j.result()]
+        words += [w for j in jobs[1::2] for w in j.result() if not any(over(w, v) for v in words)]
+    return im.size, phrases(words)
+
+def phrases(words):
+    """Words that stand close on one line belong to one label."""
+    out = []
+    for w in sorted(words, key=lambda w: w[0]):
+        for p in out:
+            q = p[-1]
+            h = max(q[3], w[3])
+            if abs((q[1] + q[3] / 2) - (w[1] + w[3] / 2)) < h * 0.5 and -4 <= w[0] - (q[0] + q[2]) < h * 1.1:
+                p.append(w)
+                break
+        else:
+            out.append([w])
+    return out
+
+def box(ws):
+    x, y = min(w[0] for w in ws), min(w[1] for w in ws)
+    return [x, y, max(w[0] + w[2] for w in ws) - x, max(w[1] + w[3] for w in ws) - y]
+
+def spot(ask, size, lines):
+    best = (0.0, None)
+    for p in lines:
+        dull = 0 if len(p) <= 4 else min(0.4, 0.07 * (len(p) - 4))
+        for n in range(1, min(4, len(p)) + 1):
+            for i in range(len(p) - n + 1):
+                run = p[i:i + n]
+                s = score(ask, " ".join(w[4] for w in run)) - dull
+                if s > best[0] + 1e-6:
+                    best = (s, run if len(p) > 4 else p)
+    if best[1] is None:
+        return 0.0, None
+    x, y, w, h = box(best[1])
+    return best[0], {"t": "spot", "x": x / size[0], "y": y / size[1], "w": w / size[0], "h": h / size[1], "label": " ".join(q[4] for q in best[1])}
+
+def shell_index(root, lang):
+    """Settings and shortcuts straight from the shell, so the list is never old."""
+    sets, keys = [], []
+    try:
+        with open(f"{root}/lang/{lang}.json") as f:
+            names = json.load(f)
+        with open(f"{root}/panels/Settings.qml") as f:
+            src = f.read()
+        ids = {comp: i for i, comp in re.findall(r'\{ id: "(\w+)".*?comp: (\w+) \}', src)}
+        for page, title in re.findall(r'\{ id: "(\w+)".*?title: I18n\.t\("([\w.]+)"\).*?comp: \w+ \}', src):
+            if title in names:
+                sets.append((page, names[title], names.get("settings.title", "настройки settings")))
+        for part in re.split(r"\n    Component \{\s*\n\s*id: ", src)[1:]:
+            page = ids.get(re.match(r"\w+", part)[0])
+            for m in re.finditer(r'title: I18n\.t\("([\w.]+)"\)(?:,?\s*hint: I18n\.t\("([\w.]+)"\))?', part):
+                if page and m[1] in names:
+                    sets.append((page, names[m[1]], names.get(m[2] or "", "")))
+        with open(f"{root}/panels/Hotkeys.qml") as f:
+            group = ("", "")
+            for line in f:
+                m = re.search(r'\{ ru: "(.*?)", en: "(.*?)", items', line)
+                if m:
+                    group = m.groups()
+                m = re.match(r'\s*\["((?:[^"\\]|\\.)+)", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\]', line)
+                if m:
+                    names = [t.replace('\\"', '"') for t in m.groups()[1:]]
+                    keys.append((m[1], *[t if " " in t or "capture" not in group[1] else f"{g}: {t}" for t, g in zip(names, group)], *names))
+    except (OSError, ValueError):
+        pass
+    return sets, keys
+
+def answer(q, size, lines, sets, keys, lang):
+    ask = [t for t in tokens(q) if t not in EMPTY] or tokens(q)
+    found = []
+    s, o = spot(ask, size, lines)
+    if o:
+        found.append((s + (0.25 if s >= 0.7 else 0.04), o))
+    for page, title, hint in sets:
+        s = max(score(ask, title), score(ask, title + " " + hint) * (0.9 if hint != "настройки settings" else 0.97))
+        found.append((s, {"t": "set", "page": page, "label": title}))
+    for k, ru, en, *bare in keys:
+        s = max(score(ask, t) for t in (ru, en, *bare))
+        found.append((s + 0.02, {"t": "keys", "keys": k, "label": en if lang == "en" else ru}))
+    found.sort(key=lambda x: -x[0])
+    if not found or found[0][0] < 0.56:
+        return {"t": "none"}
+    return dict(found[0][1], score=round(found[0][0], 2))
+
+def say(o):
+    print(json.dumps(o, ensure_ascii=False), flush=True)
+
+def main():
+    if sys.argv[1] == "find":
+        size, lines = screen(sys.argv[2], [max(0.0, float(v)) for v in sys.argv[4:8]] if len(sys.argv) > 7 else None)
+        s, o = spot(tokens(sys.argv[3]), size, lines)
+        say(o if o and s >= 0.6 else {"t": "none"})
+        return
+    output, root, lang = sys.argv[2:5]
+    with ThreadPoolExecutor(2) as pool:
+        seen = pool.submit(screen, output)
+        known = shell_index(root, lang)
+        line = sys.stdin.readline()
+        if not line.strip():
+            os._exit(0)
+        q = json.loads(line)["q"]
+        size, lines = seen.result()
+        say(answer(q, size, lines, *known, lang))
+
+if __name__ == "__main__":
+    main()

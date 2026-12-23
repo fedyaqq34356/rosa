@@ -32,6 +32,9 @@ layout(std140, binding = 0) uniform buf {
     mat4 near;
     mat4 far;
     float live;
+    vec4 sun;
+    vec4 sunTint;
+    vec4 torch;
 };
 
 const float PI = 3.14159265;
@@ -134,10 +137,30 @@ float tall(vec2 p, float lift) {
 }
 
 float softbox(vec3 r) {
-    float top = smoothstep(0.62, 0.90, -r.y) * smoothstep(0.98, 0.55, abs(r.x + 0.12));
-    float side = smoothstep(0.16, 0.03, abs(r.x - 0.76 + r.y * 0.16)) * smoothstep(0.80, 0.25, abs(r.y));
+    float top = smoothstep(0.62, 0.90, -r.y) * smoothstep(0.98, 0.55, abs(r.x - sun.x * 0.34));
+    float turn = smoothstep(-0.30, 0.30, sun.x);
+    float side = (smoothstep(0.16, 0.03, abs(r.x - 0.76 + r.y * 0.16)) * (1.0 - turn)
+                + smoothstep(0.16, 0.03, abs(r.x + 0.76 - r.y * 0.16)) * turn) * smoothstep(0.80, 0.25, abs(r.y));
     float low = smoothstep(0.55, 0.95, r.y);
     return top * 2.7 + side * 0.9 + low * 0.35;
+}
+
+// The edge that faces the sun burns, and a faint haze lies on that side of the pane.
+vec3 sunlight(vec2 p, vec3 n) {
+    float steep = 1.0 - n.z;
+    float face = max(dot(n.xy / max(length(n.xy), 0.02), normalize(sun.xy)), 0.0);
+    vec2 u = (p / size - 0.5) * 2.0;
+    float haze = max(0.0, 0.5 * dot(u, sun.xy) + 0.10);
+    return sunTint.rgb * sun.w * (smoothstep(0.03, 0.55, steep) * pow(face, 5.0) * 0.75 + haze * haze * haze * 0.16);
+}
+
+// The pointer is a small lamp floating over the glass.
+vec3 torchlight(vec2 p, vec3 r, float nz) {
+    vec3 L = vec3(torch.xy - p, 46.0);
+    float away = length(L.xy);
+    float hot = pow(clamp(dot(r, L / length(L)), 0.0, 1.0), 12.0) * 0.10 * exp(-away / 150.0);
+    float rim = (1.0 - nz) * 0.62 * exp(-away / 78.0);
+    return sunTint.rgb * torch.z * (hot + rim + 0.030 * exp(-away * away / 9000.0));
 }
 
 void main() {
@@ -167,14 +190,17 @@ void main() {
         float b = beadAt(q) * lampK;
         float skin = smoothstep(0.0, 0.3, b);
 
-        col = vec3(1.0, 0.985, 0.97) * softbox(r) * fres * 1.7 * (1.0 - 0.75 * skin);
-        col += vec3(1.0) * pow(clamp(dot(r, normalize(vec3(-0.35, -0.80, 0.48))), 0.0, 1.0), 90.0) * 0.38 * (1.0 - 0.6 * skin);
+        col = sunTint.rgb * sun.w * softbox(r) * fres * 1.7 * (1.0 - 0.75 * skin);
+        col += sunTint.rgb * sun.w * pow(clamp(dot(r, sun.xyz), 0.0, 1.0), 90.0) * 0.38 * (1.0 - 0.6 * skin);
 
         // Ripples catch the room light only where the surface really tilts.
         float tilt = dot(slope, normalize(vec2(0.45, 1.0)));
         col += vec3(0.86, 0.93, 1.0) * smoothstep(0.02, 0.30, tilt) * 0.20;
         float crest = dot(rip, normalize(vec2(0.45, 1.0)));
         col += mix(vec3(0.86, 0.93, 1.0), tint.rgb, 0.35) * (smoothstep(0.012, 0.26, crest) * 0.26 + smoothstep(0.012, 0.30, -crest) * 0.07);
+
+        col += sunlight(q, n);
+        if (torch.z > 0.001) col += torchlight(q, r, nz);
 
         if (lampK > 0.001) {
             vec3 L = vec3(lamp.xy, 34.0) - vec3(q, 0.0);

@@ -156,6 +156,8 @@ Scope {
         onTriggered: {
             if (root.seen.indexOf(WhatsNew.chapter) !== -1)
                 WhatsNew.seen();
+            else if (root.quiet && Night.ahead)
+                Night.open();
             else if (root.quiet && !film.running)
                 film.running = true;
         }
@@ -164,7 +166,7 @@ Scope {
         id: film
         command: ["pgrep", "-x", "rosa-film"]
         onExited: code => {
-            if (code !== 0 && root.quiet && WhatsNew.pending && WhatsNew.chapter !== "")
+            if (code !== 0 && root.quiet && !Night.ahead && WhatsNew.pending && WhatsNew.chapter !== "")
                 root.open(WhatsNew.chapter, true);
         }
     }

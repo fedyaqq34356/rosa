@@ -1,0 +1,32 @@
+#!/bin/bash
+set -u
+D=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/rosa-paste.XXXXXX") || exit 1
+trap 'rm -rf "$D"' EXIT
+cat > "$D/text"
+[ -s "$D/text" ] || exit 0
+
+copy() { wl-copy --sensitive "$@" 2>/dev/null || wl-copy "$@"; }
+
+types=$(timeout 1 wl-paste --list-types 2>/dev/null)
+kind=
+for t in image/png image/jpeg text/uri-list 'text/plain;charset=utf-8' text/plain UTF8_STRING; do
+    grep -qixF -- "$t" <<<"$types" && { kind=$t; break; }
+done
+secret=
+grep -qi passwordManagerHint <<<"$types" && secret=1
+if [ -n "$kind" ]; then timeout 2 wl-paste -n --type "$kind" > "$D/old" 2>/dev/null || kind=; fi
+
+copy --type 'text/plain;charset=utf-8' < "$D/text" || { echo keep; exit 1; }
+sleep 0.05
+out=$(hyprctl eval 'local w = hl.get_active_window() if not w then error("nowhere") end local c = (w.class or ""):lower() local t = c:find("kitty") or c:find("rosa%-term") or c:find("alacritty") or c:find("foot") or c:find("wezterm") or c:find("ghostty") or c:find("konsole") hl.dispatch(hl.dsp.send_shortcut({ mods = t and "CTRL SHIFT" or "CTRL", key = "code:55", window = "address:" .. w.address }))' 2>&1)
+if [ "$out" != ok ]; then
+    wl-copy < "$D/text"
+    echo keep
+    exit 0
+fi
+echo sent
+sleep "${ROSA_PASTE_WAIT:-0.6}"
+[ "$(timeout 1 wl-paste -n 2>/dev/null | cksum)" = "$(cksum < "$D/text")" ] || exit 0
+if [ -z "$kind" ]; then wl-copy --clear
+elif [ -n "$secret" ]; then copy --type "$kind" < "$D/old"
+else wl-copy --type "$kind" < "$D/old"; fi

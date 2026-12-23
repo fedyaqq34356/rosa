@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""Named sets of windows: save, list, open, forget, and a glance at where you stopped."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+HOME = os.path.expanduser("~")
+STORE = os.path.join(HOME, ".local/share/rosa/constellations.json")
+HYPRCTL = os.environ.get("ROSA_HYPRCTL") or "hyprctl"
+PROC = os.environ.get("ROSA_PROC") or "/proc"
+WAIT = float(os.environ.get("ROSA_OPEN_WAIT") or 12)
+
+TERMS = {"kitty": ("--class", "kitty"), "foot": ("--app-id", "foot"), "alacritty": ("--class", "Alacritty")}
+SHELLS = {"zsh", "bash", "fish", "sh", "dash", "nu", "ksh", "tcsh", "elvish", "xonsh"}
+
+SECRET = re.compile(r"token|passw|passphrase|secret|key=|[-_]key\b|api[-_]?key|bearer|cookie|credential|authorization|://[^/\s]*:[^/\s]*@", re.I)
+HARMLESS = re.compile(r"^--password-store=[\w-]+$")
+
+class Fail(Exception):
+    def __init__(self, code, need=""):
+        super().__init__(code)
+        self.code, self.need = code, need
+
+def out(obj):
+    print(json.dumps(obj, ensure_ascii=False), flush=True)
+
+def hyprctl(*args):
+    try:
+        r = subprocess.run([HYPRCTL, *args], capture_output=True, text=True, errors="replace", timeout=5)
+    except FileNotFoundError:
+        raise Fail("no_hyprctl", "hyprland")
+    except (OSError, subprocess.SubprocessError):
+        raise Fail("hyprland_unavailable")
+    if r.returncode:
+        raise Fail("hyprland_unavailable")
+    return r.stdout
+
+def query(what):
+    try:
+        return json.loads(hyprctl("-j", what))
+    except ValueError:
+        raise Fail("hyprland_unavailable")
+
+def windows():
+    return [c for c in query("clients") if c.get("mapped", True) and c.get("class")]
+
+def read(pid, name):
+    try:
+        with open(f"{PROC}/{pid}/{name}", "rb") as f:
+            return f.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+def cwd_of(pid):
+    try:
+        path = os.readlink(f"{PROC}/{pid}/cwd")
+    except OSError:
+        return ""
+    return path if os.path.isdir(path) else ""
+
+def argv_of(pid):
+    argv = read(pid, "cmdline").rstrip("\0").split("\0")
+    if len(argv) == 1 and " " in argv[0] and not os.path.exists(argv[0]):
+        argv = argv[0].split()
+    return argv if argv != [""] else []
+
+def stat_of(pid):
+    """(ppid, pgrp, tpgid, starttime) or None."""
+    f = read(pid, "stat").rpartition(")")[2].split()
+    try:
+        return int(f[1]), int(f[2]), int(f[5]), int(f[19])
+    except (IndexError, ValueError):
+        return None
+
+def shells_of(pid):
+    """Child processes of a terminal, shells first, newest first."""
+    kids = []
+    try:
+        entries = os.listdir(PROC)
+    except OSError:
+        return []
+    for e in entries:
+        if not e.isdigit():
+            continue
+        s = stat_of(e)
+        if s and s[0] == pid:
+            shell = read(e, "comm").strip() in SHELLS
+            kids.append((shell, s[3], int(e)))
+    shells = [k for k in kids if k[0]]
+    return [k[2] for k in sorted(shells or kids, reverse=True)]
+
+def shell_cwd(shell):
+    s = stat_of(shell)
+    if s and s[2] > 0 and s[2] != s[1] and read(s[2], "comm").strip() in SHELLS:
+        return cwd_of(s[2]) or cwd_of(shell)
+    return cwd_of(shell)
+
+def terminal_of(client):
+    argv = argv_of(client.get("pid", 0))
+    for name in (os.path.basename(argv[0]) if argv else "", client["class"].lower()):
+        name = "foot" if name == "footclient" else name
+        if name in TERMS:
+            return name
+    return ""
+
+def cwds(clients):
+    """address -> (terminal name or "", cwd). Windows sharing a terminal process get different shells."""
+    res, used = {}, {}
+    for c in clients:
+        term, pid = terminal_of(c), c.get("pid", 0)
+        cwd = ""
+        if term:
+            kids = shells_of(pid)
+            if kids:
+                n = used.get(pid, 0)
+                used[pid] = n + 1
+                cwd = shell_cwd(kids[min(n, len(kids) - 1)])
+        res[c["address"]] = (term, cwd or cwd_of(pid))
+    return res
+
+def random_looking(word):
+    if len(word) < 20 or not re.search(r"\d", word) or not re.search(r"[A-Za-z]", word):
+        return False
+    if re.fullmatch(r"[0-9a-fA-F-]{24,}", word):
+        return True
+    return len(re.findall(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", word)) >= 4
+
+def is_secret(arg):
+    if HARMLESS.match(arg):
+        return False
+    return bool(SECRET.search(arg)) or any(map(random_looking, re.split(r"[^A-Za-z0-9+_-]+", arg)))
+
+def safe_argv(argv):
+    return argv[:1] if any(map(is_secret, argv[1:])) else argv
+
+def load():
+    try:
+        with open(STORE, encoding="utf-8", errors="surrogateescape") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        return {}
+    except (OSError, UnicodeError):
+        raise Fail("bad_store")
+    try:
+        data = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        raise Fail("bad_store")
+    if not isinstance(data, dict):
+        raise Fail("bad_store")
+    return data
+
+def store(data):
+    folder = os.path.dirname(STORE)
+    try:
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=folder, prefix=".constellations-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", errors="surrogateescape") as f:
+                json.dump(data, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, STORE)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+    except OSError:
+        raise Fail("write_failed")
+
+def summary(name, s):
+    return {"name": name, "at": s["at"], "n": len(s["windows"]),
+            "windows": [{k: w[k] for k in ("class", "x", "y", "w", "h")} for w in s["windows"]]}
+
+def save(name, ws=None):
+    if ws is None:
+        ws = str(query("activeworkspace").get("id", ""))
+    here = [c for c in windows() if ws in (str(c["workspace"]["id"]), c["workspace"]["name"])]
+    if not here:
+        raise Fail("empty")
+    mons = {m["id"]: m for m in query("monitors")}
+    where = cwds(here)
+    items = []
+    for c in sorted(here, key=lambda c: (c["at"][0], c["at"][1])):
+        term, cwd = where[c["address"]]
+        if term:
+            flag, default = TERMS[term]
+            cmd = [term] if c["class"] == default else [term, flag, c["class"]]
+        else:
+            cmd = safe_argv(argv_of(c.get("pid", 0)))
+        mon = mons.get(c.get("monitor"), {})
+        items.append({"class": c["class"], "cmd": cmd, "cwd": cwd, "term": bool(term),
+                      "x": c["at"][0] - mon.get("x", 0), "y": c["at"][1] - mon.get("y", 0),
+                      "w": c["size"][0], "h": c["size"][1], "floating": bool(c.get("floating"))})
+    data = load()
+    old = data.get(name)
+    if old and sorted(w["class"] for w in old["windows"]) != sorted(w["class"] for w in items):
+        base = f"{name} {time.strftime('%d.%m %H:%M', time.localtime(old['at'] / 1000))}"
+        kept, n = base, 2
+        while kept in data:
+            kept, n = f"{base} ({n})", n + 1
+        data[kept] = old
+    data[name] = {"at": int(time.time() * 1000), "ws": ws, "windows": items}
+    store(data)
+    out(summary(name, data[name]))
+
+def show():
+    for name, s in load().items():
+        try:
+            out(summary(name, s))
+        except (KeyError, TypeError):
+            raise Fail("bad_store")
+
+def forget(name):
+    data = load()
+    if data.pop(name, None) is None:
+        raise Fail("not_found")
+    store(data)
+    out({"name": name, "forgotten": True})
+
+def lua(value):
+    return json.dumps(str(value), ensure_ascii=False)
+
+def dispatch(expr):
+    return hyprctl("dispatch", expr).strip() == "ok"
+
+def target_origin(ws):
+    mons = query("monitors")
+    name = next((w.get("monitor") for w in query("workspaces") if ws in (str(w["id"]), w["name"])), None)
+    mon = next((m for m in mons if m.get("name") == name), None) \
+        or next((m for m in mons if m.get("focused")), mons[0] if mons else {})
+    return mon.get("x", 0), mon.get("y", 0)
+
+def place(address, item, ws, origin):
+    if not re.fullmatch(r"0x[0-9a-fA-F]+", address):
+        return False
+    win = f"window = {lua('address:' + address)}"
+    ok = dispatch(f"hl.dsp.window.move({{ workspace = {lua(ws)}, follow = false, {win} }})")
+    ok &= dispatch(f'hl.dsp.window.float({{ action = "{"set" if item["floating"] else "unset"}", {win} }})')
+    if item["floating"]:
+        ok &= dispatch(f"hl.dsp.window.resize({{ x = {int(item['w'])}, y = {int(item['h'])}, {win} }})")
+        x, y = origin[0] + int(item["x"]), origin[1] + int(item["y"])
+        ok &= dispatch(f"hl.dsp.window.move({{ x = {x}, y = {y}, {win} }})")
+    return bool(ok)
+
+def start(item):
+    if not item["cmd"]:
+        return False
+    cwd = item["cwd"] if os.path.isdir(item["cwd"]) else HOME
+    try:
+        subprocess.Popen(item["cmd"], cwd=cwd, start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, ValueError):
+        return False
+    return True
+
+def open_set(name, ws=None):
+    s = load().get(name)
+    if s is None:
+        raise Fail("not_found")
+    ws = ws or str(s["ws"])
+    items = s["windows"]
+    before = windows()
+    where = cwds(before)
+    free = sorted(before, key=lambda c: ws not in (str(c["workspace"]["id"]), c["workspace"]["name"]))
+    origin = target_origin(ws)
+    state = [None] * len(items)
+    found = {}
+
+    for i, item in enumerate(items):
+        for c in free:
+            if c["class"] == item["class"] and (not item["term"] or where[c["address"]][1] == item["cwd"]):
+                found[i] = c["address"]
+                free.remove(c)
+                break
+
+    def finish(i, result):
+        state[i] = result
+        out({"class": items[i]["class"], "state": result})
+
+    for i, address in found.items():
+        finish(i, "moved" if place(address, items[i], ws, origin) else "failed")
+
+    waiting = []
+    for i, item in enumerate(items):
+        if i in found:
+            continue
+        if start(item):
+            waiting.append(i)
+        else:
+            finish(i, "failed")
+
+    taken = {c["address"] for c in before}
+    deadline = time.monotonic() + WAIT
+    while waiting:
+        late = time.monotonic() >= deadline
+        new = [c for c in windows() if c["address"] not in taken]
+        where = cwds(new)
+        for i in list(waiting):
+            item = items[i]
+            same = [c for c in new if c["class"] == item["class"] and c["address"] not in taken]
+            if item["term"]:
+                exact = [c for c in same if where[c["address"]][1] == item["cwd"]]
+                same = exact or (same if late or len(waiting) == 1 else [])
+            if same:
+                taken.add(same[0]["address"])
+                waiting.remove(i)
+                finish(i, "opened" if place(same[0]["address"], item, ws, origin) else "failed")
+        if late:
+            break
+        if waiting:
+            time.sleep(0.15)
+    for i in waiting:
+        finish(i, "failed")
+
+def git(cwd, *args):
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    try:
+        r = subprocess.run(["git", "-C", cwd, "-c", "core.fsmonitor=false", *args],
+                           capture_output=True, timeout=2, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return None if r.returncode else os.fsdecode(r.stdout)
+
+def repo_state(cwd):
+    info = {"branch": "", "changed": 0, "newest": ""}
+    top = git(cwd, "rev-parse", "--show-toplevel")
+    if not top:
+        return info
+    top = top.rstrip("\n")
+    branch = git(top, "symbolic-ref", "--short", "-q", "HEAD") or git(top, "rev-parse", "--short", "HEAD")
+    info["branch"] = (branch or "").strip()
+    status = git(top, "status", "--porcelain", "-z")
+    if status is None:
+        info["changed"] = -1
+    else:
+        entries = iter(status.split("\0"))
+        for e in entries:
+            if not e:
+                continue
+            info["changed"] += 1
+            if e[0] in "RC":
+                next(entries, None)
+    files = git(top, "ls-files", "-z", "--cached", "--others", "--exclude-standard") or ""
+    best = 0
+    for rel in files.split("\0")[:20000]:
+        try:
+            mtime = os.lstat(os.path.join(top, rel)).st_mtime if rel else 0
+        except OSError:
+            continue
+        if mtime > best:
+            best, info["newest"] = mtime, os.path.join(top, rel)
+    return info
+
+def glance():
+    recent = sorted((c for c in windows() if c.get("focusHistoryID", -1) >= 0), key=lambda c: c["focusHistoryID"])[:5]
+    where = cwds(recent)
+    repos = {}
+    for c in recent:
+        cwd = where[c["address"]][1]
+        if cwd == "/" or (cwd == HOME and not where[c["address"]][0]):
+            cwd = ""
+        if cwd and cwd not in repos:
+            repos[cwd] = repo_state(cwd)
+        out({"class": c["class"], "ws": c["workspace"]["name"], "cwd": cwd,
+             **repos.get(cwd, {"branch": "", "changed": 0, "newest": ""})})
+
+def now():
+    """The windows in front of you with their places, then one line per project folder."""
+    ws = query("activeworkspace").get("id", "")
+    here = [c for c in windows() if c["workspace"]["id"] == ws]
+    mons = {m["id"]: m for m in query("monitors")}
+    where = cwds(here)
+    items, folders = [], []
+    for c in sorted(here, key=lambda c: c.get("focusHistoryID", 99)):
+        mon, cwd = mons.get(c.get("monitor"), {}), where[c["address"]][1]
+        if cwd in ("/", HOME):
+            cwd = ""
+        if cwd and cwd not in folders:
+            folders.append(cwd)
+        items.append({"class": c["class"], "cwd": cwd, "x": c["at"][0] - mon.get("x", 0),
+                      "y": c["at"][1] - mon.get("y", 0), "w": c["size"][0], "h": c["size"][1]})
+    out({"now": True, "windows": items})
+    for cwd in folders[:5]:
+        out({"cwd": cwd, **repo_state(cwd)})
+
+def run(args):
+    cmd, rest = (args[0], args[1:]) if args else ("", [])
+    ws = None
+    if cmd == "open" and "--ws" in rest:
+        i = rest.index("--ws")
+        if i + 1 >= len(rest) or not rest[i + 1]:
+            raise Fail("usage")
+        ws, rest = rest[i + 1], rest[:i] + rest[i + 2:]
+    if rest and not rest[0]:
+        raise Fail("usage")
+    if cmd == "save" and len(rest) in (1, 2):
+        save(*rest)
+    elif cmd == "open" and len(rest) == 1:
+        open_set(rest[0], ws)
+    elif cmd == "forget" and len(rest) == 1:
+        forget(rest[0])
+    elif cmd == "list" and not rest:
+        show()
+    elif cmd == "now" and not rest:
+        now()
+    elif cmd == "glance" and not rest:
+        glance()
+    else:
+        raise Fail("usage")
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    try:
+        run(sys.argv[1:])
+        return 0
+    except Fail as e:
+        out({"error": e.code, "need": e.need})
+    except (KeyError, TypeError, IndexError, AttributeError) as e:
+        print(f"rosa-constellation: {type(e).__name__}", file=sys.stderr)
+        out({"error": "bad_data", "need": ""})
+    except KeyboardInterrupt:
+        pass
+    return 1
+
+if __name__ == "__main__":
+    sys.exit(main())

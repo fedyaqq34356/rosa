@@ -78,10 +78,11 @@ Singleton {
         return out;
     }
 
-    function start(seconds, label) {
+    function start(seconds, label, hung) {
         const total = Math.max(1, Math.round(seconds));
         const t = {
             id: root.seq++,
+            hung: hung === true,
             label: label || "",
             total: total,
             endsAt: Date.now() + total * 1000,
@@ -386,6 +387,7 @@ Singleton {
     function persist() {
         const rows = root.items.filter(t => !t.ringing).map(t => ({
             id: t.id,
+            hung: t.hung === true,
             label: t.label,
             total: t.total,
             endsAt: t.endsAt,
@@ -415,7 +417,7 @@ Singleton {
             if (rest <= 0)
                 continue;
             out.push({
-                id: r.id, label: r.label || "", total: r.total,
+                id: r.id, hung: r.hung === true, label: r.label || "", total: r.total,
                 endsAt: r.running ? r.endsAt : now + rest * 1000,
                 left: rest, running: !!r.running, ringing: false,
                 muted: false, lastSec: rest,

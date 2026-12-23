@@ -45,8 +45,9 @@ Row {
                 font.weight: root.weight
                 text: cell.ch
             }
-            visible: cell.index < root.text.length
-            width: !cell.visible ? 0 : cell.digit ? metrics.width : Math.max(1, own.advanceWidth)
+            readonly property bool used: cell.index < root.text.length
+            visible: cell.used
+            width: !cell.used ? 0 : cell.digit ? metrics.width : Math.max(1, own.advanceWidth)
             height: metrics.height * 1.25
 
             readonly property real pad: Math.ceil(root.pixelSize * root.melt) + 2

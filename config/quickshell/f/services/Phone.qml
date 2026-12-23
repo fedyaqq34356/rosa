@@ -108,10 +108,10 @@ Singleton {
                 root.ring(root.plain(n.body || n.summary).replace(/^(incoming call from|входящий (звонок|вызов) от|вхідний (дзвінок|виклик) від)\s*:?\s*/i, ""));
             return "call";
         }
-        if (g === null)
-            return "";
         if (Prefs.phoneCodes)
             root.sniff(text);
+        if (g === null)
+            return "";
         return root.twin(g) ? "drop" : "";
     }
 

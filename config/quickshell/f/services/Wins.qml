@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import Quickshell.Io
 import QtQuick
 
@@ -12,6 +13,12 @@ Singleton {
 
     function lua(expr) { Hyprland.dispatch(expr); }
     function run(code) { Quickshell.execDetached(["hyprctl", "eval", code]); }
+
+    readonly property string active: {
+        const w = ToplevelManager.activeToplevel;
+        const t = w ? Hyprland.toplevels.values.find(t => t.wayland === w) : Hyprland.activeToplevel;
+        return t ? root.clean(t.address) : "";
+    }
 
     function clean(addr) { return "" + addr === "" ? "" : "0x" + String(addr).replace(/^0x/, "").replace(/[^0-9a-f]/gi, ""); }
 
@@ -66,6 +73,24 @@ Singleton {
     }
     function bring(addr, ws) {
         root.lua('hl.dsp.window.move({ workspace = "' + ws + '", follow = false, window = "address:' + root.clean(addr) + '" })');
+    }
+
+    function bringWhole(addr, ws) {
+        const w = "address:" + root.clean(addr);
+        root.run('(function() pcall(hl.dispatch, hl.dsp.window.move({ workspace = "' + ws + '", follow = false, window = "' + w + '" }))'
+            + ' pcall(function() local w = hl.get_window("' + w + '") if not w or not w.floating or not w.monitor then return end'
+            + ' local m = w.monitor local k = m.scale or 1 local r = type(m.reserved) == "table" and m.reserved or {}'
+            + ' local x0, y0 = m.position.x + (r.left or 0) + 8, m.position.y + (r.top or 0) + 8'
+            + ' local x1, y1 = m.position.x + (m.size.width or m.size.x) / k - (r.right or 0) - 8, m.position.y + (m.size.height or m.size.y) / k - (r.bottom or 0) - 8'
+            + ' local x = math.floor(math.max(x0, math.min(w.at.x, x1 - w.size.x))) local y = math.floor(math.max(y0, math.min(w.at.y, y1 - w.size.y)))'
+            + ' if x ~= w.at.x or y ~= w.at.y then hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = "' + w + '" })) end end) end)()');
+    }
+
+    function unveil(place, ws) {
+        root.run('(function() local w = hl.get_active_window() if w and w.workspace and w.workspace.name == "' + place + '" then'
+            + ' pcall(hl.dispatch, hl.dsp.window.move({ workspace = "' + ws + '", follow = true, window = "address:" .. w.address })) end'
+            + ' for _, m in ipairs(hl.get_monitors()) do local s = m.active_special_workspace if s and s.name == "' + place + '" then'
+            + ' pcall(hl.dispatch, hl.dsp.workspace.toggle_special("' + place.replace("special:", "") + '")) end end end)()');
     }
 
     function focus(addr) { if (root.wsOverride === "") root.lua('hl.dsp.focus({ window = "address:' + root.clean(addr) + '" })'); }

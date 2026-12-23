@@ -10,18 +10,23 @@ Item {
     id: face
 
     property bool live: true
+    property real fail: 0
+    property real open: 0
+    property real beads: 0
+    property real gather: 0
+    property string line: ""
+    property string word: ""
+    property real wordK: 0
+    property bool bad: false
 
-    property real ms: Date.now()
-    FrameAnimation {
-        running: face.live && face.visible && !Idle.screenOff
-        onRunningChanged: if (running) face.ms = Date.now()
-        onTriggered: face.ms = Date.now()
-    }
-    readonly property real ph: (face.ms % 48000) / 48000 * Math.PI * 2
+    readonly property real rad: Math.min(face.height * 0.335, face.width * 0.30)
+    readonly property real cx: face.width / 2
+    readonly property real cy: face.height * 0.475
+    readonly property real ink: (1 - face.open) * shade.k
 
     SystemClock {
         id: clock
-        precision: SystemClock.Seconds
+        precision: SystemClock.Minutes
         enabled: face.live
     }
 
@@ -41,304 +46,161 @@ Item {
         color: "black"
     }
 
-    Item {
+    Image {
         id: wallSrc
         anchors.fill: parent
         visible: false
-        layer.enabled: true
-
-        Image {
-            id: wallImg
-            anchors.fill: parent
-            source: face.wall
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: false
-            cache: true
-            sourceSize.width: 1920
-            scale: 1.07 + 0.035 * Math.sin(face.ph)
-            transform: Translate {
-                x: 16 * Math.sin(face.ph * 2 + 0.6)
-                y: 9 * Math.cos(face.ph * 2)
-            }
-        }
+        source: face.wall
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: false
+        cache: true
+        smooth: true
+        sourceSize.width: 480
     }
-
-    Item {
-        id: bgSrc
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-        layer.textureSize: Qt.size(320, 180)
-
-        Image {
-            anchors.fill: parent
-            source: face.wall
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: false
-            cache: true
-            smooth: true
-            sourceSize.width: 480
-            scale: wallImg.scale
-            transform: Translate {
-                x: 16 * Math.sin(face.ph * 2 + 0.6)
-                y: 9 * Math.cos(face.ph * 2)
-            }
-        }
-    }
-
-    MultiEffect {
-        anchors.fill: parent
-        source: bgSrc
-        autoPaddingEnabled: false
-        blurEnabled: true
-        blurMax: 32
-        blur: 1.0
-        brightness: -0.22
-        saturation: 0.25
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.34) }
-            GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.16) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.58) }
-        }
-    }
-
-    RectangularShadow {
-        x: face.width * (0.18 + 0.10 * Math.sin(face.ph * 3)) - 300
-        y: face.height * (0.20 + 0.08 * Math.cos(face.ph * 2)) - 200
-        width: 600
-        height: 400
-        radius: 200
-        blur: 220
-        color: Colors.alpha(Colors.accent, 0.22)
-    }
-    RectangularShadow {
-        x: face.width * (0.78 + 0.08 * Math.cos(face.ph * 3 + 1)) - 320
-        y: face.height * (0.62 + 0.10 * Math.sin(face.ph * 2 + 2)) - 220
-        width: 640
-        height: 440
-        radius: 220
-        blur: 240
-        color: Colors.alpha(Colors.accentAlt, 0.16)
-    }
-
-    Column {
-        id: stack
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: face.height * 0.13
-        spacing: -6
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-            color: Qt.rgba(1, 1, 1, 0.82)
-            font.family: Fonts.display
-            font.features: { "tnum": 1 }
-            font.pixelSize: 22
-            font.weight: Font.Medium
-            font.letterSpacing: 0.5
-        }
-
-        Row {
-            id: digits
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 8
-
-            opacity: 0
-
-            LiquidText {
-                text: Qt.formatDateTime(clock.date, "HH")
-                color: "white"
-                family: Fonts.display
-                pixelSize: 220
-                weight: Font.DemiBold
-                rollDuration: 700
-                overshoot: 0.4
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -14
-                text: ":"
-                color: "white"
-                opacity: 0.55 + 0.35 * (0.5 + 0.5 * Math.cos(face.ms / 1000 * Math.PI))
-                font.family: Fonts.display
-                font.features: { "tnum": 1 }
-                font.pixelSize: 190
-                font.weight: Font.DemiBold
-            }
-
-            LiquidText {
-                text: Qt.formatDateTime(clock.date, "mm")
-                color: "white"
-                family: Fonts.display
-                pixelSize: 220
-                weight: Font.DemiBold
-                rollDuration: 700
-                overshoot: 0.4
-            }
-        }
-
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: Weather.ready
-            spacing: 8
-            topPadding: 6
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Weather.glyph
-                color: Qt.rgba(1, 1, 1, 0.8)
-                font.family: Fonts.glyph
-                font.pixelSize: 17
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Math.round(Weather.temp) + "°"
-                color: Qt.rgba(1, 1, 1, 0.8)
-                font.family: Fonts.display
-                font.features: { "tnum": 1 }
-                font.pixelSize: 17
-                font.weight: Font.Medium
-            }
-        }
-
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            readonly property var next: {
-                Reminders.items;
-                const now = face.ms;
-                let best = null;
-                for (const r of Reminders.items) {
-                    if (r.done || r.at < now - 60000 || r.at - now > 36 * 3600000)
-                        continue;
-                    if (!best || r.at < best.at)
-                        best = r;
-                }
-                return best;
-            }
-            visible: next !== null
-            spacing: 8
-            topPadding: 10
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "󰂚"
-                color: Qt.lighter(Colors.warn, 1.15)
-                font.family: Fonts.glyph
-                font.pixelSize: 15
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: parent.next ? Qt.formatDateTime(new Date(parent.next.at), "HH:mm") : ""
-                color: Qt.lighter(Colors.warn, 1.15)
-                font.family: Fonts.display
-                font.features: { "tnum": 1 }
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: parent.next ? parent.next.title : ""
-                color: Qt.rgba(1, 1, 1, 0.8)
-                font.family: Fonts.display
-                font.features: { "tnum": 1 }
-                font.pixelSize: 16
-            }
-        }
-    }
-
-    Item {
-        id: clockMask
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-
-        Row {
-            x: stack.x + digits.x
-            y: stack.y + digits.y
-            spacing: digits.spacing
-
-            LiquidText {
-                text: Qt.formatDateTime(clock.date, "HH")
-                color: "white"
-                family: Fonts.display
-                pixelSize: 220
-                weight: Font.Bold
-                rollDuration: 700
-                overshoot: 0.4
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -14
-                text: ":"
-                color: "white"
-                opacity: 0.55 + 0.45 * (0.5 + 0.5 * Math.cos(face.ms / 1000 * Math.PI))
-                font.family: Fonts.display
-                font.features: { "tnum": 1 }
-                font.pixelSize: 190
-                font.weight: Font.Bold
-            }
-            LiquidText {
-                text: Qt.formatDateTime(clock.date, "mm")
-                color: "white"
-                family: Fonts.display
-                pixelSize: 220
-                weight: Font.Bold
-                rollDuration: 700
-                overshoot: 0.4
-            }
-        }
-    }
-
     MultiEffect {
         anchors.fill: parent
         source: wallSrc
         autoPaddingEnabled: false
-        maskEnabled: true
-        maskSource: clockMask
-        maskThresholdMin: 0.3
-        maskSpreadAtMin: 0.3
-        brightness: 0.24
-        saturation: 0.7
-        contrast: 0.22
-        shadowEnabled: true
-        shadowColor: Colors.alpha(Colors.accent, 0.55)
-        shadowBlur: 1.0
-        shadowVerticalOffset: 0
+        blurEnabled: true
+        blurMax: 32
+        blur: 1.0
+        saturation: 0.15
+    }
+    Image {
+        anchors.fill: parent
+        opacity: face.open * face.open * (3 - 2 * face.open)
+        visible: opacity > 0.001
+        source: face.wall
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: true
+        sourceSize.width: Math.max(1, Math.round(face.width))
     }
 
-    MultiEffect {
+    ShaderEffect {
+        id: shade
         anchors.fill: parent
-        source: sheenSrc
-        autoPaddingEnabled: false
-        maskEnabled: true
-        maskSource: clockMask
-        maskThresholdMin: 0.3
-        maskSpreadAtMin: 0.3
+        property vector2d size: Qt.vector2d(width, height)
+        property vector2d c: Qt.vector2d(face.cx, face.cy)
+        property real rad: face.rad
+        property real t: 0
+        property real k: 0
+        property real fail: face.fail
+        property real open: face.open
+        property real beads: face.beads
+        property real gap: 0.004 + 0.096 * (1 - face.gather)
+        property real charge: Math.min(1, face.beads / 10)
+        property vector4d sun: Sun.key
+        property color sunTint: Sun.tint
+        fragmentShader: "root:/design/shaders/eclipse.frag.qsb"
+
+        NumberAnimation on k { from: 0; to: 1; duration: 1500; easing.type: Easing.InOutCubic }
+        FrameAnimation {
+            running: face.live && face.visible && !Idle.screenOff
+            onTriggered: shade.t += Math.min(0.05, frameTime)
+        }
     }
+
     Item {
-        id: sheenSrc
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        Rectangle {
-            readonly property real k: ((face.ms % 30000) / 30000)
-            width: 260
-            height: face.height * 2
-            rotation: 20
-            y: -face.height / 2
-            x: -400 + (face.width + 800) * Math.min(1, k * 3)
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.22) }
-                GradientStop { position: 1.0; color: "transparent" }
+        id: disc
+        x: face.cx - face.rad
+        y: face.cy - face.rad
+        width: face.rad * 2
+        height: face.rad * 2
+        opacity: face.ink
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: time.top
+            anchors.bottomMargin: -face.rad * 0.015
+            text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+            color: Qt.rgba(1, 1, 1, 0.62)
+            font.family: Fonts.display
+            font.pixelSize: Math.round(face.rad * 0.062)
+            font.weight: Font.Medium
+        }
+
+        Row {
+            id: time
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -face.rad * 0.06
+            spacing: face.rad * 0.012
+
+            LiquidText {
+                text: Qt.formatDateTime(clock.date, "HH")
+                color: "white"
+                family: Fonts.display
+                pixelSize: Math.round(face.rad * 0.60)
+                weight: Font.Medium
+                rollDuration: 700
             }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -face.rad * 0.045
+                text: ":"
+                color: Qt.rgba(1, 1, 1, 0.55)
+                font.family: Fonts.display
+                font.pixelSize: Math.round(face.rad * 0.52)
+                font.weight: Font.Medium
+            }
+            LiquidText {
+                text: Qt.formatDateTime(clock.date, "mm")
+                color: "white"
+                family: Fonts.display
+                pixelSize: Math.round(face.rad * 0.60)
+                weight: Font.Medium
+                rollDuration: 700
+            }
+        }
+
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: time.bottom
+            spacing: face.rad * 0.035
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: text !== ""
+                text: face.line
+                color: Qt.rgba(1, 1, 1, 0.55)
+                font.family: Fonts.display
+                font.features: { "tnum": 1 }
+                font.pixelSize: Math.round(face.rad * 0.052)
+            }
+
+            Text {
+                readonly property var next: {
+                    const now = clock.date.getTime();
+                    let best = null;
+                    for (const r of Reminders.items) {
+                        if (r.done || r.at < now - 60000 || r.at - now > 36 * 3600000)
+                            continue;
+                        if (!best || r.at < best.at)
+                            best = r;
+                    }
+                    return best;
+                }
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: next !== null
+                width: Math.min(implicitWidth, face.rad * 1.35)
+                elide: Text.ElideRight
+                text: next ? Qt.formatDateTime(new Date(next.at), "HH:mm") + "  " + next.title : ""
+                color: Qt.lighter(Colors.warn, 1.15)
+                font.family: Fonts.display
+                font.features: { "tnum": 1 }
+                font.pixelSize: Math.round(face.rad * 0.050)
+            }
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: face.rad * 1.80 - height / 2
+            text: face.word
+            color: face.bad ? Qt.lighter(Colors.bad, 1.15) : Qt.rgba(1, 1, 1, 0.50)
+            opacity: face.wordK
+            font.family: Fonts.display
+            font.pixelSize: Math.round(face.rad * 0.046)
+            Behavior on color { ColorAnimation { duration: 400 } }
         }
     }
 }

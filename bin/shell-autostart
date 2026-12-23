@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 
 start_watchdog() {
-    pgrep -f "$HOME/.local/bin/shell-watchdog" >/dev/null && return 0
+    local p stale=0
+    for p in $(pgrep -f "$HOME/.local/bin/shell-watchdog"); do
+        [[ "$(readlink "/proc/$p/exe" 2>/dev/null)" == *" (deleted)" ]] || return 0
+        kill "$p" 2>/dev/null && stale=1
+    done
+    ((stale)) && sleep 0.3
     setsid -f "$HOME/.local/bin/shell-watchdog" >/dev/null 2>&1
 }
 

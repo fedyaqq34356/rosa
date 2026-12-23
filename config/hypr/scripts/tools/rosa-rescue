@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Who eats the memory, and a way to stop it for a while.
+list            JSON with the three heaviest apps
+freeze PID...   stop these processes with all their children
+thaw [PID]      wake one app, or everything that was frozen here; prints the windows
+quit PID        ask a process without a window to finish"""
+import json
+import os
+import signal
+import subprocess
+import sys
+
+HOLD = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "rosa-frozen")
+KEEP = {"hyprland", "start-hyprland", "xwayland", "quickshell", "qs", "pipewire", "wireplumber", "pipewire-pulse", "islandd",
+        "dbus-daemon", "dbus-broker", "systemd", "init", "login", "seatd", "gnome-keyring-d", "ssh-agent", "gpg-agent", "rosa-hear"}
+
+def scan():
+    procs = {}
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        try:
+            if os.stat("/proc/" + name).st_uid != os.getuid():
+                continue
+            with open(f"/proc/{name}/stat") as f:
+                raw = f.read()
+            with open(f"/proc/{name}/status") as f:
+                rows = dict(r.split(":", 1) for r in f if ":" in r)
+        except (OSError, ValueError):
+            continue
+        tail = raw[raw.rindex(")") + 2:].split()
+        kb = sum(int(rows.get(k, "0").split()[0]) for k in ("RssAnon", "VmSwap"))
+        procs[int(name)] = {"name": raw[raw.index("(") + 1:raw.rindex(")")], "state": tail[0], "ppid": int(tail[1]),
+                            "start": tail[19], "kb": kb}
+    return procs
+
+def tree(procs, pid):
+    kids = {}
+    for p, d in procs.items():
+        kids.setdefault(d["ppid"], []).append(p)
+    out, todo = [], [pid]
+    while todo:
+        p = todo.pop(0)
+        if p in procs and p not in out:
+            out.append(p)
+            todo += kids.get(p, [])
+    return out
+
+def ours(procs):
+    """This script and everything above it must stay alive."""
+    out, p = set(), os.getpid()
+    while p in procs:
+        out.add(p)
+        p = procs[p]["ppid"]
+    return out
+
+def safe(procs, pids, mine):
+    return not mine & set(pids) and not any(procs[p]["name"].lower() in KEEP for p in pids)
+
+def clients():
+    try:
+        return json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, timeout=3).stdout)
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return []
+
+def listing():
+    procs, found, seen = scan(), [], set()
+    mine = ours(procs)
+    wins = clients()
+    by_pid = {}
+    for w in wins:
+        by_pid.setdefault(w["pid"], []).append(w)
+    for pid, ws in by_pid.items():
+        pids = tree(procs, pid)
+        seen.update(pids)
+        if not pids or not safe(procs, pids, mine) or procs[pid]["state"] == "T":
+            continue
+        found.append({"pid": pid, "app": ws[0]["class"] or procs[pid]["name"], "title": ws[0]["title"],
+                      "windows": [w["address"] for w in ws], "kb": sum(procs[p]["kb"] for p in pids)})
+    for pid, d in procs.items():
+        if pid not in seen and pid not in mine and d["state"] != "T" and safe(procs, tree(procs, pid), mine):
+            found.append({"pid": pid, "app": d["name"], "title": "", "windows": [], "kb": d["kb"]})
+    found.sort(key=lambda x: -x["kb"])
+    print(json.dumps(found[:3], ensure_ascii=False))
+
+def held():
+    try:
+        with open(HOLD) as f:
+            return [r.split() for r in f if len(r.split()) == 3]
+    except OSError:
+        return []
+
+def freeze(roots):
+    procs = scan()
+    mine = ours(procs)
+    for root in roots:
+        pids = tree(procs, root)
+        if not pids or not safe(procs, pids, mine):
+            print("no")
+            return
+        with open(HOLD, "a") as f:
+            f.writelines(f"{p} {procs[p]['start']} {root}\n" for p in pids)
+        for p in pids:
+            try:
+                os.kill(p, signal.SIGSTOP)
+            except OSError:
+                pass
+    print("ok")
+
+def thaw(only=None):
+    procs, rows, woken = scan(), held(), set()
+    keep = [r for r in rows if only and r[2] != only]
+    for pid, start, root in reversed(rows):
+        if only and root != only:
+            continue
+        if int(pid) in procs and procs[int(pid)]["start"] == start:
+            try:
+                os.kill(int(pid), signal.SIGCONT)
+                woken.add(int(pid))
+            except OSError:
+                pass
+    if keep:
+        with open(HOLD, "w") as f:
+            f.writelines(" ".join(r) + "\n" for r in keep)
+    elif os.path.exists(HOLD):
+        os.remove(HOLD)
+    print(json.dumps([w["address"] for w in clients() if w["pid"] in woken] if woken else []))
+
+def leave(pid):
+    procs = scan()
+    if pid in procs and safe(procs, tree(procs, pid), ours(procs)):
+        os.kill(pid, signal.SIGTERM)
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "list"
+    if what == "freeze":
+        freeze([int(a) for a in sys.argv[2:]])
+    elif what == "thaw":
+        thaw(sys.argv[2] if len(sys.argv) > 2 else None)
+    elif what == "quit":
+        leave(int(sys.argv[2]))
+    else:
+        listing()
