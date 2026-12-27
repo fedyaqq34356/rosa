@@ -1,6 +1,8 @@
 .pragma library
 
 var SHOWS = [
+    { id: "bones", from: "2026-12-27", when: "back", mode: "plain", soft: 45 },
+    { id: "bones", from: "2026-12-27", when: "power", mode: "plain", soft: 45 },
     { id: "fall", from: "2026-12-22", when: "power", mode: "torch" },
     { id: "seat", from: "2026-12-24", when: "back", mode: "plain", was: "chair", again: "2026-12-25", soft: 45 },
     { id: "spot", from: "2026-12-26", when: "late", mode: "plain", was: "blind", soft: 45 },
