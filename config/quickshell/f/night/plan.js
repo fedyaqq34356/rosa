@@ -18,9 +18,6 @@ function pick(when, s) {
     if (!s.loaded || s.stopped)
         return null;
     const today = day(s.now);
-    if (when !== "update") for (const k in s.seen)
-        if (day(s.seen[k]) === today)
-            return null;
     for (const e of SHOWS)
         if (e.when === when && s.have.indexOf(e.id) !== -1 && !s.seen[e.id] && !(e.was && s.seen[e.was]) && today >= e.from)
             return e;
