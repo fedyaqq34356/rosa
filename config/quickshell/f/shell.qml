@@ -299,6 +299,7 @@ ShellRoot {
     Fresh {}
     Chapter {}
     readonly property bool nightOn: Night.loaded
+    LazyLoader { active: Night.loaded; source: Qt.resolvedUrl("trip/Start.qml") }
     LensScan {}
     ShotPin { id: pins }
     Drops { rescue: true }
